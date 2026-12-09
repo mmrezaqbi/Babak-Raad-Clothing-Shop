@@ -1,0 +1,293 @@
+{% extends "base.html" %}
+{% load i18n money %}
+{% block title %}{% trans 'Cart' %} - {{ site.site_name|default:"Babak Raad" }}{% endblock %}
+{% block body_class %}cart-page{% endblock %}
+{% block robots %}noindex{% endblock %}
+{% block seo_links %}{% endblock %}
+
+{% block extra_css %}
+  <style>
+    .bk-cart { --line: color-mix(in srgb, var(--default-color), transparent 90%); --muted: color-mix(in srgb, var(--default-color), transparent 38%);
+      --soft: color-mix(in srgb, var(--accent-color), transparent 94%); padding: 2rem 0 3.5rem;
+      background: color-mix(in srgb, var(--default-color) 3%, var(--background-color)); min-height: 60vh; }
+    .bk-cart a { text-decoration: none; }
+    .bk-card { background: var(--surface-color); border: 1px solid var(--line); border-radius: 20px; box-shadow: 0 6px 24px rgba(0, 0, 0, .05); }
+
+    .bk-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.5rem; }
+    .bk-top h1 { display: flex; align-items: center; gap: .6rem; margin: 0; font-size: 1.6rem; font-weight: 800; }
+    .bk-count { display: inline-grid; place-items: center; min-width: 30px; height: 30px; padding: 0 .5rem; border-radius: 99px; font-size: .9rem;
+      color: var(--contrast-color); background: var(--accent-color); }
+    .bk-steps { display: flex; align-items: center; gap: .6rem; margin: 0; padding: 0; list-style: none; font-size: .88rem; color: var(--muted); }
+    .bk-steps li { display: flex; align-items: center; gap: .45rem; }
+    .bk-steps i { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--surface-color); border: 1px solid var(--line); }
+    .bk-steps .is-current { color: var(--heading-color); font-weight: 700; }
+    .bk-steps .is-current i { color: var(--contrast-color); background: var(--accent-color); border-color: var(--accent-color); }
+    .bk-steps .bk-sep { width: 36px; border-top: 2px dashed var(--line); }
+
+    .bk-line { display: grid; grid-template-columns: 112px 1fr auto; gap: 1.1rem; padding: 1rem; margin-bottom: .9rem; transition: box-shadow .2s ease, opacity .2s ease; }
+    .bk-line:hover { box-shadow: 0 10px 30px rgba(0, 0, 0, .09); }
+    .bk-line.is-problem { border-color: color-mix(in srgb, #dc3545, transparent 60%); }
+    .bk-thumb { display: grid; place-items: center; width: 112px; height: 132px; overflow: hidden; border-radius: 14px; background: var(--soft); color: var(--muted); font-size: 1.8rem; }
+    .bk-thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .bk-info { display: flex; flex-direction: column; align-items: flex-start; gap: .55rem; min-width: 0; }
+    .bk-title { margin: 0; font-size: 1rem; font-weight: 700; line-height: 1.6; }
+    .bk-title a { color: var(--heading-color); }
+    .bk-chips { display: flex; flex-wrap: wrap; gap: .4rem; }
+    .bk-chip { display: inline-flex; align-items: center; gap: .4rem; padding: .2rem .65rem; border-radius: 99px; border: 1px solid var(--line); font-size: .8rem; }
+    .bk-dot { width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, .2); }
+    .bk-unit { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; font-size: .88rem; color: var(--muted); }
+    .bk-unit del { opacity: .65; }
+    .bk-sale { padding: .05rem .5rem; border-radius: 99px; font-size: .72rem; font-weight: 700; color: #fff; background: #dc3545; }
+    .bk-warn { display: flex; align-items: center; gap: .35rem; font-size: .82rem; font-weight: 600; color: #c02636; }
+
+    .bk-side { display: flex; flex-direction: column; align-items: flex-end; justify-content: space-between; gap: .75rem; }
+    .bk-line-total { font-size: 1.1rem; font-weight: 800; color: var(--heading-color); white-space: nowrap; }
+    .bk-remove { display: grid; place-items: center; width: 38px; height: 38px; border: 0; border-radius: 12px; color: #c02636; background: color-mix(in srgb, #dc3545, transparent 91%); }
+    .bk-remove:hover { color: #fff; background: #dc3545; }
+    .bk-qty { display: inline-flex; align-items: center; padding: 3px; border-radius: 14px; background: var(--soft); }
+    .bk-qty button { width: 34px; height: 34px; border: 0; border-radius: 11px; color: var(--heading-color); background: var(--surface-color); box-shadow: 0 1px 4px rgba(0, 0, 0, .08); }
+    .bk-qty button:disabled { opacity: .35; box-shadow: none; }
+    .bk-qty input { width: 42px; border: 0; background: none; text-align: center; font-weight: 700; color: var(--heading-color); appearance: textfield; -moz-appearance: textfield; }
+    .bk-qty input::-webkit-inner-spin-button, .bk-qty input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+
+    .bk-list-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .75rem; margin-top: 1.25rem; }
+    .bk-ghost { display: inline-flex; align-items: center; gap: .45rem; padding: .6rem 1rem; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-color); color: var(--heading-color); font-size: .9rem; font-weight: 600; }
+    .bk-ghost.is-danger { color: #c02636; }
+    [dir="rtl"] .bk-flip { transform: scaleX(-1); }
+
+    .bk-summary { position: sticky; top: 130px; overflow: hidden; }
+    .bk-summary-head { display: flex; justify-content: space-between; align-items: center; gap: .75rem; padding: 1rem 1.25rem; color: var(--contrast-color);
+      background: linear-gradient(135deg, var(--accent-color), color-mix(in srgb, var(--accent-color), #000 20%)); }
+    .bk-summary-head h2 { display: flex; align-items: center; gap: .5rem; margin: 0; font-size: 1.05rem; color: inherit; }
+    .bk-summary-head select { max-width: 130px; }
+    .bk-summary-body { padding: 1.25rem; }
+    .bk-row { display: flex; justify-content: space-between; gap: 1rem; margin-bottom: .75rem; color: var(--muted); }
+    .bk-row b { color: var(--heading-color); font-weight: 600; white-space: nowrap; }
+    .bk-row.is-discount, .bk-row.is-discount b { color: #1a8a4a; }
+    .bk-total { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin-top: 1rem; padding-top: 1rem; border-top: 2px dashed var(--line); font-weight: 700; color: var(--heading-color); }
+    .bk-total b { font-size: 1.5rem; font-weight: 800; white-space: nowrap; }
+    .bk-saving { display: flex; align-items: center; gap: .5rem; margin-top: 1rem; padding: .65rem .85rem; border-radius: 12px; font-size: .88rem; font-weight: 600; color: #146c3a; background: #e8f7ee; }
+    .bk-primary { display: flex; align-items: center; justify-content: center; gap: .5rem; min-height: 52px; padding: 0 1.4rem; border-radius: 14px; font-weight: 700;
+      color: var(--contrast-color); background: linear-gradient(135deg, var(--accent-color), color-mix(in srgb, var(--accent-color), #000 18%)); transition: transform .2s ease, box-shadow .2s ease; }
+    .bk-primary:hover { color: var(--contrast-color); transform: translateY(-2px); box-shadow: 0 10px 24px color-mix(in srgb, var(--accent-color), transparent 65%); }
+
+    .bk-empty { max-width: 460px; margin: 2rem auto; padding: 3rem 1.5rem; text-align: center; }
+    .bk-empty-icon { display: grid; place-items: center; width: 108px; height: 108px; margin: 0 auto 1.25rem; border-radius: 50%; font-size: 3rem; color: var(--accent-color); background: var(--soft); box-shadow: 0 0 0 12px color-mix(in srgb, var(--accent-color), transparent 97%); }
+    .bk-empty h2 { margin-bottom: 1.5rem; font-size: 1.2rem; }
+
+    .bk-alert { margin-bottom: 1rem; border-radius: 14px; }
+    #bk-cart-root.is-busy { opacity: .55; pointer-events: none; transition: opacity .15s ease; }
+    .bk-paybar { display: none; }
+
+    @media (max-width: 991.98px) {
+      body.cart-page { padding-bottom: calc(var(--bk-bar-h, 64px) + 90px + env(safe-area-inset-bottom, 0px)); }
+      body.cart-page .scroll-top { z-index: 998; bottom: calc(var(--bk-bar-h, 64px) + 100px + env(safe-area-inset-bottom, 0px)); }
+      .bk-cart { padding: 1rem 0 1.5rem; }
+      .bk-top { justify-content: center; margin-bottom: 1rem; }
+      .bk-top h1 { width: 100%; font-size: 1.2rem; }
+      .bk-steps { font-size: .78rem; }
+      .bk-steps i { width: 30px; height: 30px; }
+      .bk-summary { position: static; }
+      .bk-summary-body > .bk-primary { display: none; }   /* the fixed bar below has the button */
+      .bk-paybar { display: flex; align-items: center; gap: 1rem; position: fixed; inset-inline: 10px; z-index: 999; padding: .55rem; padding-inline-start: 1rem;
+        bottom: calc(var(--bk-bar-h, 64px) + 20px + env(safe-area-inset-bottom, 0px)); border-radius: 18px; border: 1px solid var(--line);
+        background: color-mix(in srgb, var(--surface-color), transparent 5%); backdrop-filter: blur(12px); box-shadow: 0 10px 30px rgba(0, 0, 0, .16); }
+      body.bk-kb-open .bk-paybar { display: none; }
+      .bk-paybar div { flex: 1; line-height: 1.5; }
+      .bk-paybar small { display: block; color: var(--muted); font-size: .72rem; }
+      .bk-paybar b { color: var(--heading-color); font-size: .98rem; white-space: nowrap; }
+      .bk-paybar .bk-primary { min-height: 48px; padding: 0 1rem; font-size: .88rem; }
+    }
+    @media (max-width: 575.98px) {
+      .bk-line { grid-template-columns: 84px 1fr; gap: .75rem; padding: .75rem; border-radius: 18px; }
+      .bk-thumb { width: 84px; height: 104px; }
+      .bk-info { gap: .35rem; }
+      .bk-title { font-size: .9rem; }
+      .bk-chip { font-size: .74rem; }
+      .bk-unit { font-size: .78rem; }
+      .bk-side { grid-column: 1 / -1; flex-direction: row; align-items: center; padding-top: .65rem; border-top: 1px solid var(--line); }
+      .bk-line-total { order: 2; margin-inline-start: auto; font-size: .98rem; }
+      .bk-total b { font-size: 1.25rem; }
+    }
+  </style>
+{% endblock %}
+
+{% block content %}
+  <main class="main">
+    <section id="cart" class="bk-cart">
+      <div class="container" id="bk-cart-root">
+
+        <div class="bk-top">
+          <h1>{% trans 'Cart' %}{% if cart_lines %} <span class="bk-count">{{ cart.total_quantity }}</span>{% endif %}</h1>
+          {% if cart_lines %}
+          <ol class="bk-steps">
+            <li class="is-current" aria-current="step"><i class="bi bi-bag-check"></i>{% trans 'Cart' %}</li>
+            <li class="bk-sep" aria-hidden="true"></li>
+            <li><i class="bi bi-credit-card"></i>{% trans 'Checkout' %}</li>
+          </ol>
+          {% endif %}
+        </div>
+
+        <div class="alert alert-danger bk-alert" id="bk-cart-error" role="alert" hidden></div>
+
+        {% if not cart_lines %}
+        <div class="bk-card bk-empty">
+          <div class="bk-empty-icon"><i class="bi bi-bag" aria-hidden="true"></i></div>
+          <h2>{% trans 'Your cart is empty.' %}</h2>
+          <a href="{% url 'shop:list' %}" class="bk-primary">{% trans 'Continue shopping' %}</a>
+          <div class="d-flex justify-content-center mt-3">{% include "partials/currency_form.html" %}</div>
+        </div>
+        {% else %}
+        <div class="row g-4">
+          <div class="col-lg-8">
+            {% for item in cart_lines %}
+            <article class="bk-card bk-line{% if not item.is_available or item.exceeds_stock %} is-problem{% endif %}">
+              <a class="bk-thumb" href="{{ item.product.get_absolute_url }}">
+                {% with img=item.product.display_image %}{% if img %}<img src="{{ img.url }}" alt="{{ item.product.localized_name }}" loading="lazy">{% else %}<i class="bi bi-image" aria-hidden="true"></i>{% endif %}{% endwith %}
+              </a>
+
+              <div class="bk-info">
+                <h2 class="bk-title"><a href="{{ item.product.get_absolute_url }}">{{ item.product.localized_name }}</a></h2>
+                {% if item.color or item.size %}
+                <div class="bk-chips">
+                  {% if item.color %}<span class="bk-chip">{% if item.color.hex_code %}<span class="bk-dot" style="background-color: {{ item.color.hex_code }};"></span>{% endif %}{{ item.color.localized_name }}</span>{% endif %}
+                  {% if item.size %}<span class="bk-chip">{% trans 'Size' %}: <b>{{ item.size.localized_name }}</b></span>{% endif %}
+                </div>
+                {% endif %}
+                {% if item.has_price %}
+                <div class="bk-unit">
+                  <span>{{ item.unit_price|money:cart.currency }}</span>
+                  {% if item.has_discount %}<del>{{ item.unit_original_price|money:cart.currency }}</del><span class="bk-sale">{% trans 'Discount' %}</span>{% endif %}
+                </div>
+                {% endif %}
+                {% if not item.has_price %}
+                <div class="bk-warn"><i class="bi bi-exclamation-triangle"></i>{% trans 'Not priced in this currency.' %}</div>
+                {% elif not item.is_available %}
+                <div class="bk-warn"><i class="bi bi-exclamation-triangle"></i>{% trans 'Unavailable' %}</div>
+                {% elif item.exceeds_stock %}
+                <div class="bk-warn"><i class="bi bi-exclamation-triangle"></i>{% trans 'Not enough stock. Please lower the quantity.' %}</div>
+                {% endif %}
+              </div>
+
+              <div class="bk-side">
+                <form action="{% url 'cart:remove' item.pk %}" method="post" class="bk-remove-form js-cart">
+                  {% csrf_token %}
+                  <button type="submit" class="bk-remove" aria-label="{% trans 'Remove' %}" title="{% trans 'Remove' %}"><i class="bi bi-trash3"></i></button>
+                </form>
+                {% if item.is_available %}<div class="bk-line-total">{{ item.line_total|money:cart.currency }}</div>{% endif %}
+                <form action="{% url 'cart:update' item.pk %}" method="post" class="js-cart">
+                  {% csrf_token %}
+                  <div class="bk-qty" role="group" aria-label="{% trans 'Quantity' %}">
+                    <button type="button" data-step="1" aria-label="{% trans 'Increase' %}"><i class="bi bi-plus-lg"></i></button>
+                    <input type="number" name="quantity" value="{{ item.quantity }}" min="1" max="{{ item.max_allowed }}" inputmode="numeric" aria-label="{% trans 'Quantity' %}">
+                    <button type="button" data-step="-1" aria-label="{% trans 'Decrease' %}"><i class="bi bi-dash-lg"></i></button>
+                  </div>
+                  <noscript><button type="submit" class="btn btn-link btn-sm">{% trans 'Update' %}</button></noscript>
+                </form>
+              </div>
+            </article>
+            {% endfor %}
+
+            <div class="bk-list-foot">
+              <a href="{% url 'shop:list' %}" class="bk-ghost"><i class="bi bi-arrow-left bk-flip"></i>{% trans 'Continue shopping' %}</a>
+              <form action="{% url 'cart:clear' %}" method="post">
+                {% csrf_token %}
+                <button type="submit" class="bk-ghost is-danger"><i class="bi bi-trash3"></i>{% trans 'Clear cart' %}</button>
+              </form>
+            </div>
+          </div>
+
+          <div class="col-lg-4">
+            <aside class="bk-card bk-summary">
+              <div class="bk-summary-head">
+                <h2><i class="bi bi-receipt" aria-hidden="true"></i>{% trans 'Total' %}</h2>
+                {% include "partials/currency_form.html" %}
+              </div>
+              <div class="bk-summary-body">
+                <div class="bk-row"><span>{% trans 'Subtotal' %}</span><b>{{ cart.subtotal|money:cart.currency }}</b></div>
+                {% if cart.discount_total %}<div class="bk-row is-discount"><span>{% trans 'Discount' %}</span><b>{{ cart.discount_total|money:cart.currency }}</b></div>{% endif %}
+                <div class="bk-total"><span>{% trans 'Total' %}</span><b>{{ cart.total|money:cart.currency }}</b></div>
+                {% if cart.discount_total %}<div class="bk-saving"><i class="bi bi-gift"></i>{% trans 'You save' %} {{ cart.discount_total|money:cart.currency }}</div>{% endif %}
+                <a href="{% url 'orders:checkout' %}" class="bk-primary mt-3">{% trans 'Proceed to checkout' %}<i class="bi bi-arrow-right bk-flip"></i></a>
+              </div>
+            </aside>
+          </div>
+        </div>
+
+        <div class="bk-paybar">
+          <div><small>{% trans 'Total' %}</small><b>{{ cart.total|money:cart.currency }}</b></div>
+          <a href="{% url 'orders:checkout' %}" class="bk-primary">{% trans 'Proceed to checkout' %}</a>
+        </div>
+        {% endif %}
+      </div>
+    </section>
+  </main>
+{% endblock %}
+
+{% block extra_js %}
+  <script>
+  // Quantity / remove without a page reload. The server stays the only place that calculates prices:
+  // after each change the cart is fetched again and swapped in. Without JS the forms post normally.
+  (function () {
+    var root = document.getElementById('bk-cart-root');
+    if (!root || !window.fetch || !window.DOMParser) return;
+    var timer, busy = false;
+
+    function showError(text) {
+      var box = document.getElementById('bk-cart-error');
+      box.textContent = text;
+      box.hidden = false;
+    }
+    function reload() {
+      return fetch(location.href, { credentials: 'same-origin' }).then(function (r) { return r.text(); }).then(function (html) {
+        var fresh = new DOMParser().parseFromString(html, 'text/html').getElementById('bk-cart-root');
+        if (!fresh) throw new Error('no cart');
+        root.innerHTML = fresh.innerHTML;
+      });
+    }
+    function send(form) {
+      if (busy) return;
+      busy = true;
+      root.classList.add('is-busy');
+      var error = '';
+      fetch(form.getAttribute('action'), {
+        method: 'POST', body: new FormData(form), credentials: 'same-origin',
+        headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
+      }).then(function (r) { return r.json(); }).then(function (d) {
+        if (!d.ok) error = d.message;
+        document.querySelectorAll('[data-cart-count]').forEach(function (b) { b.textContent = d.count; });
+        return reload();
+      }).then(function () {
+        if (error) showError(error);
+        busy = false;
+        root.classList.remove('is-busy');
+      }).catch(function () { location.reload(); });
+    }
+
+    root.addEventListener('click', function (e) {
+      var button = e.target.closest('[data-step]');
+      if (!button) return;
+      var form = button.closest('form'), input = form.querySelector('input[name="quantity"]');
+      var max = parseInt(input.max, 10) || 0, now = parseInt(input.value, 10) || 1;
+      var next = now + parseInt(button.getAttribute('data-step'), 10);
+      if (next > now && next > max) return;
+      next = Math.max(1, Math.min(next, max || 1));     // also pulls a too-large quantity back to the stock
+      if (next === now) return;
+      input.value = next;
+      clearTimeout(timer);
+      timer = setTimeout(function () { send(form); }, 400);    // several quick taps = one request
+    });
+    root.addEventListener('change', function (e) {
+      if (e.target.name !== 'quantity') return;
+      if (!(parseInt(e.target.value, 10) >= 1)) e.target.value = 1;
+      send(e.target.closest('form'));
+    });
+    root.addEventListener('submit', function (e) {
+      if (!e.target.classList.contains('js-cart')) return;
+      e.preventDefault();
+      clearTimeout(timer);
+      send(e.target);
+    });
+  })();
+  </script>
+{% endblock %}

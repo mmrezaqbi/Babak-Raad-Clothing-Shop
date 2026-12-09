@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% load i18n money %}
+{% block title %}{% trans 'Wishlist' %} - {{ site.site_name|default:"Babak Raad" }}{% endblock %}
+{% block body_class %}wishlist-page{% endblock %}
+{% block robots %}noindex{% endblock %}
+{% block seo_links %}{% endblock %}
+
+{% block content %}
+  <main class="main">
+    <div class="page-title light-background">
+      <div class="container d-lg-flex justify-content-between align-items-center">
+        <h1 class="mb-2 mb-lg-0">{% trans 'Wishlist' %}</h1>
+        <nav class="breadcrumbs">
+          <ol>
+            <li><a href="{% url 'home' %}">{% trans 'Home' %}</a></li>
+            <li class="current">{% trans 'Wishlist' %}</li>
+          </ol>
+        </nav>
+      </div>
+    </div>
+
+    {# .best-sellers carries the product-card styles #}
+    <section class="best-sellers section">
+      <div class="container">
+        <div class="d-flex justify-content-end mb-3">{% include "partials/currency_form.html" %}</div>
+        <div class="row gy-4" id="wishlist-grid">
+          {% for card in cards %}{% include "partials/home_product_item.html" with remove_on_toggle=True %}{% endfor %}
+        </div>
+        <div class="text-center py-5" id="wishlist-empty"{% if cards %} hidden{% endif %}>
+          <i class="bi bi-heart display-4 d-block mb-3"></i>
+          <p>{% trans 'Your wishlist is empty.' %}</p>
+          <p class="text-muted">{% trans 'Tap the heart on a product to save it here for later.' %}</p>
+          <a href="{% url 'home' %}" class="btn btn-primary">{% trans 'Continue shopping' %}</a>
+        </div>
+      </div>
+    </section>
+  </main>
+{% endblock %}

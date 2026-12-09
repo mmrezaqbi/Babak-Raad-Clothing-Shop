@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% trans 'Login' %} - {{ site.site_name|default:"Babak Raad" }}{% endblock %}
+{% block robots %}noindex, follow{% endblock %}
+{% block seo_links %}{% endblock %}
+{% block body_class %}login-page{% endblock %}
+
+{% block content %}
+  <main class="main">
+
+    <!-- Page Title -->
+    <div class="page-title light-background">
+      <div class="container d-lg-flex justify-content-between align-items-center">
+        <h1 class="mb-2 mb-lg-0">{% trans 'Login' %}</h1>
+        <nav class="breadcrumbs">
+          <ol>
+            <li><a href="{% url 'home' %}">{% trans 'Home' %}</a></li>
+            <li class="current">{% trans 'Login' %}</li>
+          </ol>
+        </nav>
+      </div>
+    </div><!-- End Page Title -->
+
+    <!-- Login Section -->
+    <section id="login" class="login section">
+
+      <div class="container" data-aos="fade-up" data-aos-delay="100">
+
+        <div class="row justify-content-center">
+          <div class="col-lg-8 col-md-10">
+            <div class="auth-container" data-aos="fade-in" data-aos-delay="200">
+
+              <!-- Login Form -->
+              <div class="auth-form login-form active">
+                <div class="form-header">
+                  <h3>{% trans 'Welcome Back' %}</h3>
+                  <p>{% trans 'Sign in to your account' %}</p>
+                </div>
+
+                {# Django messages are already rendered by base.html #}
+                {% if form.non_field_errors %}
+                <div class="alert alert-danger py-2" role="alert">
+                  {% for error in form.non_field_errors %}{{ error }}{% if not forloop.last %}<br>{% endif %}{% endfor %}
+                </div>
+                {% endif %}
+
+                <form class="auth-form-content" method="post" action="{% url 'accounts:login' %}" novalidate>
+                  {% csrf_token %}
+                  {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+
+                  <div class="input-group mb-3">
+                    <span class="input-icon">
+                      <i class="bi bi-envelope"></i>
+                    </span>
+                    <input type="email" name="{{ form.email.html_name }}" id="{{ form.email.id_for_label }}" value="{{ form.email.value|default_if_none:'' }}" class="form-control{% if form.email.errors %} is-invalid{% endif %}" placeholder="{% trans 'Email address' %}" required autocomplete="email" autofocus>
+                  </div>
+                  {% for error in form.email.errors %}<div class="text-danger small mb-2">{{ error }}</div>{% endfor %}
+
+                  <div class="input-group mb-3">
+                    <span class="input-icon">
+                      <i class="bi bi-lock"></i>
+                    </span>
+                    <input type="password" name="{{ form.password.html_name }}" id="{{ form.password.id_for_label }}" class="form-control{% if form.password.errors %} is-invalid{% endif %}" placeholder="{% trans 'Password' %}" required autocomplete="current-password">
+                    <span class="password-toggle" role="button" aria-label="{% trans 'Show password' %}">
+                      <i class="bi bi-eye"></i>
+                    </span>
+                  </div>
+                  {% for error in form.password.errors %}<div class="text-danger small mb-2">{{ error }}</div>{% endfor %}
+
+                  <div class="form-options mb-4">
+                    <div class="remember-me">
+                      <input type="checkbox" name="{{ form.remember.html_name }}" id="rememberLogin"{% if form.remember.value %} checked{% endif %}>
+                      <label for="rememberLogin">{% trans 'Remember me' %}</label>
+                    </div>
+                    {# TODO: no password-reset view exists yet #}
+                    <a href="#" class="forgot-password">{% trans 'Forgot password?' %}</a>
+                  </div>
+
+                  <button type="submit" class="auth-btn primary-btn mb-3">
+                    {% trans 'Sign In' %}
+                    <i class="bi bi-arrow-right"></i>
+                  </button>
+
+                  <div class="switch-form">
+                    <span>{% trans "Don't have an account?" %}</span>
+                    <a href="{% url 'accounts:register' %}{% if next %}?next={{ next|urlencode }}{% endif %}" class="switch-btn">{% trans 'Create account' %}</a>
+                  </div>
+                </form>
+              </div>
+
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+    </section><!-- /Login Section -->
+
+  </main>
+{% endblock %}
+
+{% block extra_js %}
+  <script>
+    document.querySelectorAll('.password-toggle').forEach(function (toggle) {
+      toggle.addEventListener('click', function () {
+        var input = toggle.parentElement.querySelector('input');
+        var icon = toggle.querySelector('i');
+        var show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        icon.classList.toggle('bi-eye', !show);
+        icon.classList.toggle('bi-eye-slash', show);
+      });
+    });
+  </script>
+{% endblock %}

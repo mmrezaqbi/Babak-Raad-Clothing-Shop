@@ -1,0 +1,12 @@
+{% load i18n %}
+<form action="{% url 'set_language' %}" method="post" class="dropdown-menu dropdown-menu-end">
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ request.get_full_path }}">
+  {% get_current_language as CURRENT_LANG %}
+  {% get_available_languages as LANGS %}
+  {% for code, name in LANGS %}
+    <button type="submit" name="language" value="{{ code }}" class="dropdown-item" lang="{{ code }}">
+      {% if code == CURRENT_LANG %}<i class="bi bi-check2 me-2"></i>{% endif %}{{ name }}
+    </button>
+  {% endfor %}
+</form>

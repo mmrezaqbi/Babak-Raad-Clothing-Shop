@@ -1,0 +1,63 @@
+{% load i18n static money %}
+{# Single sizes: colours with a saved single-size price (panel > تک‌سایزها). The price applies in the cart: deals/pricing.py #}
+{% if onesize %}
+<section id="deals-onesize" class="deals-section deals-onesize" aria-labelledby="deals-onesize-title">
+  <div class="container">
+
+    <header class="deals-head">
+      <div>
+        <h2 id="deals-onesize-title">{% trans 'Single sizes' %}</h2>
+        <p>{% trans 'The last remaining sizes at a special price.' %}</p>
+      </div>
+    </header>
+
+    <div class="row g-3 g-lg-4 deals-grid">
+      {% for o in onesize %}
+      <div class="col-6 col-md-4 col-xl-3">
+        <article class="one-card" data-deals-tilt style="--i: {{ forloop.counter0 }}">
+          <div class="one-card-in">
+            <div class="one-media">
+              <a href="{{ o.product.get_absolute_url }}" class="deal-link" aria-label="{{ o.product.localized_name }}">
+                <img src="{% if o.image %}{{ o.image.url }}{% else %}{% static 'img/logo.webp' %}{% endif %}" class="deal-img deal-img-main" alt="{{ o.product.localized_name }}" loading="lazy">
+              </a>
+              <span class="one-tag">{% if o.sizes|length == 1 %}{% trans 'Single size' %}{% else %}{% trans 'Last sizes' %}{% endif %}</span>
+              <span class="deal-off" dir="ltr">-{{ o.percent }}%</span>
+              <span class="one-size"><small>{% trans 'Size' %}</small><b dir="auto">{% for s in o.sizes %}{{ s.localized_name }}{% if not forloop.last %} · {% endif %}{% endfor %}</b></span>
+              <span class="deal-glare" aria-hidden="true"></span>
+            </div>
+
+            <div class="one-body">
+              <h3 class="deal-title"><a href="{{ o.product.get_absolute_url }}">{{ o.product.localized_name }}</a></h3>
+              {% if o.color %}
+              <p class="one-color">{% if o.color.hex_code %}<span class="dot" style="background-color: {{ o.color.hex_code }};"></span>{% endif %}{{ o.color.localized_name }}</p>
+              {% endif %}
+              <div class="deal-price">
+                <strong>{{ o.price|money:currency }}</strong>
+                <del>{{ o.regular|money:currency }}</del>
+              </div>
+              <p class="one-left{% if o.left <= 2 %} is-low{% endif %}"><i class="bi bi-fire"></i> {% blocktrans with n=o.left %}Only {{ n }} left{% endblocktrans %}</p>
+
+              <form action="{% url 'cart:add' o.product.pk %}" method="post" class="one-buy">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                {% if o.color %}<input type="hidden" name="color" value="{{ o.color.pk }}">{% endif %}
+                {% if o.sizes|length == 1 %}
+                <input type="hidden" name="size" value="{{ o.sizes.0.pk }}">
+                {% else %}
+                <label class="visually-hidden" for="one-size-{{ o.offer.pk }}">{% trans 'Size' %}</label>
+                <select name="size" id="one-size-{{ o.offer.pk }}" class="one-select">
+                  {% for s in o.sizes %}<option value="{{ s.pk }}">{{ s.localized_name }}</option>{% endfor %}
+                </select>
+                {% endif %}
+                <button type="submit" class="deals-btn deals-btn-primary deals-btn-sm w-100"><i class="bi bi-cart-plus"></i> {% trans 'Add to Cart' %}</button>
+              </form>
+            </div>
+          </div>
+        </article>
+      </div>
+      {% endfor %}
+    </div>
+
+  </div>
+</section>
+{% endif %}

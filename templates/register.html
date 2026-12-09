@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% trans 'Register' %} - {{ site.site_name|default:"Babak Raad" }}{% endblock %}
+{% block robots %}noindex, follow{% endblock %}
+{% block seo_links %}{% endblock %}
+{% block body_class %}register-page{% endblock %}
+
+{% block content %}
+  <main class="main">
+
+    <!-- Page Title -->
+    <div class="page-title light-background">
+      <div class="container d-lg-flex justify-content-between align-items-center">
+        <h1 class="mb-2 mb-lg-0">{% trans 'Register' %}</h1>
+        <nav class="breadcrumbs">
+          <ol>
+            <li><a href="{% url 'home' %}">{% trans 'Home' %}</a></li>
+            <li class="current">{% trans 'Register' %}</li>
+          </ol>
+        </nav>
+      </div>
+    </div><!-- End Page Title -->
+
+    <!-- Register Section -->
+    <section id="register" class="register section">
+
+      <div class="container" data-aos="fade-up" data-aos-delay="100">
+
+        <div class="row justify-content-center">
+          <div class="col-lg-10">
+            <div class="registration-form-wrapper">
+              <div class="form-header text-center">
+                <h2>{% trans 'Create Your Account' %}</h2>
+                <p>{% trans 'Create your account and start shopping with us' %}</p>
+              </div>
+
+              <div class="row">
+                <div class="col-lg-8 mx-auto">
+                  {# Django messages are already rendered by base.html #}
+                  {% if form.non_field_errors %}
+                  <div class="alert alert-danger py-2" role="alert">
+                    {% for error in form.non_field_errors %}{{ error }}{% if not forloop.last %}<br>{% endif %}{% endfor %}
+                  </div>
+                  {% endif %}
+
+                  <form action="{% url 'accounts:register' %}" method="post" novalidate>
+                    {% csrf_token %}
+                    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+
+                    <div class="form-floating mb-3">
+                      <input type="text" class="form-control{% if form.full_name.errors %} is-invalid{% endif %}" id="{{ form.full_name.id_for_label }}" name="{{ form.full_name.html_name }}" value="{{ form.full_name.value|default_if_none:'' }}" placeholder="{% trans 'Full Name' %}" required autocomplete="name" autofocus>
+                      <label for="{{ form.full_name.id_for_label }}">{% trans 'Full Name' %}</label>
+                      {% for error in form.full_name.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                    </div>
+
+                    <div class="form-floating mb-3">
+                      <input type="email" class="form-control{% if form.email.errors %} is-invalid{% endif %}" id="{{ form.email.id_for_label }}" name="{{ form.email.html_name }}" value="{{ form.email.value|default_if_none:'' }}" placeholder="{% trans 'Email address' %}" required autocomplete="email">
+                      <label for="{{ form.email.id_for_label }}">{% trans 'Email address' %}</label>
+                      {% for error in form.email.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                    </div>
+
+                    <div class="row mb-3">
+                      <div class="col-md-6">
+                        <div class="form-floating mb-3 mb-md-0">
+                          <input type="password" class="form-control{% if form.password.errors %} is-invalid{% endif %}" id="{{ form.password.id_for_label }}" name="{{ form.password.html_name }}" placeholder="{% trans 'Password' %}" required autocomplete="new-password" minlength="8">
+                          <label for="{{ form.password.id_for_label }}">{% trans 'Password' %}</label>
+                          {% for error in form.password.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                        </div>
+                      </div>
+                      <div class="col-md-6">
+                        <div class="form-floating ">
+                          <input type="password" class="form-control{% if form.confirm_password.errors %} is-invalid{% endif %}" id="{{ form.confirm_password.id_for_label }}" name="{{ form.confirm_password.html_name }}" placeholder="{% trans 'Confirm Password' %}" required autocomplete="new-password" minlength="8">
+                          <label for="{{ form.confirm_password.id_for_label }}">{% trans 'Confirm Password' %}</label>
+                          {% for error in form.confirm_password.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="form-check mb-4">
+                      <input class="form-check-input{% if form.terms.errors %} is-invalid{% endif %}" type="checkbox" id="termsCheck" name="{{ form.terms.html_name }}" required{% if form.terms.value %} checked{% endif %}>
+                      <label class="form-check-label" for="termsCheck">
+                        {# TODO: point these links to the real Terms / Privacy pages when they exist #}
+                        {% blocktrans %}I agree to the <a href="#">Terms of Service</a> and <a href="#">Privacy Policy</a>{% endblocktrans %}
+                      </label>
+                      {% for error in form.terms.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                    </div>
+
+                    <div class="d-grid mb-4">
+                      <button type="submit" class="btn btn-register">{% trans 'Create Account' %}</button>
+                    </div>
+
+                    <div class="login-link text-center">
+                      <p>{% trans 'Already have an account?' %} <a href="{% url 'accounts:login' %}{% if next %}?next={{ next|urlencode }}{% endif %}">{% trans 'Sign In' %}</a></p>
+                    </div>
+                  </form>
+                </div>
+              </div>
+
+              <div class="decorative-elements">
+                <div class="circle circle-1"></div>
+                <div class="circle circle-2"></div>
+                <div class="circle circle-3"></div>
+                <div class="square square-1"></div>
+                <div class="square square-2"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+    </section><!-- /Register Section -->
+
+  </main>
+{% endblock %}

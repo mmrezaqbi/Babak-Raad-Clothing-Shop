@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% load i18n seo_tags %}
+{# All published articles. Context: blog.views.article_list; articles are written in the panel (محتوا › مقالات) #}
+{% block title %}{% if category %}{{ category.seo_title_or_name }}{% else %}{% trans 'Articles' %}{% endif %} - {{ site.site_name|default:"Babak Raad" }}{% endblock %}
+{% block meta_description %}{% if category %}{{ category.meta_description_or_excerpt }}{% else %}{{ site.default_meta_description }}{% endif %}{% endblock %}
+{% block og_title %}{% trans 'Articles' %}{% endblock %}
+{% block body_class %}articles-page{% endblock %}
+{# filtered and later pages: followed but not indexed, so they do not compete with the main list #}
+{% block robots %}{% if category or page_obj.number > 1 %}noindex, follow{% else %}{{ block.super }}{% endif %}{% endblock %}
+{% block jsonld %}{% url 'home' as home_url %}{% trans 'Articles' as articles_label %}{% breadcrumb_jsonld _('Home') home_url articles_label %}{% endblock %}
+
+{% block content %}
+<main class="main">
+  <div class="page-title light-background">
+    <div class="container d-lg-flex justify-content-between align-items-center">
+      <h1 class="mb-2 mb-lg-0">{% if category %}{{ category.name }}{% else %}{% trans 'Articles' %}{% endif %}</h1>
+      <nav class="breadcrumbs">
+        <ol>
+          <li><a href="{% url 'home' %}">{% trans 'Home' %}</a></li>
+          <li class="current">{% trans 'Articles' %}</li>
+        </ol>
+      </nav>
+    </div>
+  </div>
+
+  <section class="section">
+    <div class="container">
+      {% if categories %}
+      <nav class="d-flex flex-wrap gap-2 mb-4" aria-label="{% trans 'Categories' %}">
+        <a class="btn btn-sm {% if category %}btn-outline-secondary{% else %}btn-dark{% endif %}" href="{% url 'article_list' %}">{% trans 'All' %}</a>
+        {% for c in categories %}
+        <a class="btn btn-sm {% if c == category %}btn-dark{% else %}btn-outline-secondary{% endif %}" href="?category={{ c.slug|urlencode }}">{{ c.name }}</a>
+        {% endfor %}
+      </nav>
+      {% endif %}
+
+      <div class="row g-4">
+        {% for a in page_obj %}
+        {% include "partials/article_card.html" %}
+        {% empty %}
+        <p class="text-center text-muted py-5">{% trans 'No articles yet.' %}</p>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+  {% if pages %}
+  <section class="category-pagination section">
+    <div class="container">
+      <nav class="d-flex justify-content-center" aria-label="{% trans 'Pages' %}">
+        <ul>
+          {% if page_obj.has_previous %}
+          <li><a href="?{% if category %}category={{ category.slug|urlencode }}&amp;{% endif %}page={{ page_obj.previous_page_number }}" aria-label="{% trans 'Previous' %}"><i class="bi {% if LANGUAGE_BIDI %}bi-arrow-right{% else %}bi-arrow-left{% endif %}"></i></a></li>
+          {% endif %}
+          {% for n in pages %}
+          {% if n %}<li><a href="?{% if category %}category={{ category.slug|urlencode }}&amp;{% endif %}page={{ n }}"{% if n == page_obj.number %} class="active" aria-current="page"{% endif %}>{{ n }}</a></li>
+          {% else %}<li class="ellipsis">…</li>{% endif %}
+          {% endfor %}
+          {% if page_obj.has_next %}
+          <li><a href="?{% if category %}category={{ category.slug|urlencode }}&amp;{% endif %}page={{ page_obj.next_page_number }}" aria-label="{% trans 'Next' %}"><i class="bi {% if LANGUAGE_BIDI %}bi-arrow-left{% else %}bi-arrow-right{% endif %}"></i></a></li>
+          {% endif %}
+        </ul>
+      </nav>
+    </div>
+  </section>
+  {% endif %}
+</main>
+{% endblock %}

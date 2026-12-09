@@ -1,0 +1,269 @@
+{% extends "base.html" %}
+{% load i18n money %}
+{% block title %}{% trans 'Checkout' %} - {{ site.site_name|default:"Babak Raad" }}{% endblock %}
+{% block body_class %}checkout-page{% endblock %}
+{% block robots %}noindex{% endblock %}
+{% block seo_links %}{% endblock %}
+
+{% block extra_css %}
+  <style>
+    .bk-co { --line: color-mix(in srgb, var(--default-color), transparent 90%); --muted: color-mix(in srgb, var(--default-color), transparent 38%);
+      --soft: color-mix(in srgb, var(--accent-color), transparent 94%); padding: 2rem 0 3.5rem;
+      background: color-mix(in srgb, var(--default-color) 3%, var(--background-color)); }
+    .bk-co a { text-decoration: none; }
+    .bk-card { background: var(--surface-color); border: 1px solid var(--line); border-radius: 20px; box-shadow: 0 6px 24px rgba(0, 0, 0, .05); }
+
+    .bk-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.5rem; }
+    .bk-top h1 { margin: 0; font-size: 1.6rem; font-weight: 800; }
+    .bk-steps { display: flex; align-items: center; gap: .6rem; margin: 0; padding: 0; list-style: none; font-size: .88rem; color: var(--muted); }
+    .bk-steps li, .bk-steps a { display: flex; align-items: center; gap: .45rem; color: inherit; }
+    .bk-steps i { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--surface-color); border: 1px solid var(--line); }
+    .bk-steps .is-done i { color: #fff; background: #1a8a4a; border-color: #1a8a4a; }
+    .bk-steps .is-current { color: var(--heading-color); font-weight: 700; }
+    .bk-steps .is-current i { color: var(--contrast-color); background: var(--accent-color); border-color: var(--accent-color); }
+    .bk-steps .bk-sep { width: 36px; border-top: 2px dashed var(--line); }
+
+    .bk-section { padding: 1.35rem; margin-bottom: 1rem; }
+    .bk-section-head { display: flex; align-items: center; gap: .75rem; margin-bottom: 1.15rem; }
+    .bk-section-head i { display: grid; place-items: center; flex: none; width: 42px; height: 42px; border-radius: 13px; font-size: 1.15rem;
+      color: var(--contrast-color); background: linear-gradient(135deg, var(--accent-color), color-mix(in srgb, var(--accent-color), #000 20%)); }
+    .bk-section-head h2 { margin: 0; font-size: 1.05rem; font-weight: 700; }
+
+    .bk-field label { margin-bottom: .35rem; font-size: .85rem; font-weight: 600; color: var(--heading-color); }
+    .bk-field .form-control, .bk-field .form-select { min-height: 50px; border-radius: 13px; border: 1.5px solid var(--line); background-color: var(--soft); color: var(--heading-color); }
+    .bk-field textarea.form-control { min-height: 96px; }
+    .bk-field .form-control:focus, .bk-field .form-select:focus { border-color: var(--accent-color); background-color: var(--surface-color); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent-color), transparent 88%); }
+    [dir="rtl"] .bk-field input[dir="ltr"] { text-align: right; }
+    .bk-field.has-error .form-control, .bk-field.has-error .form-select { border-color: #dc3545; background-color: color-mix(in srgb, #dc3545, transparent 95%); }
+    .bk-error { display: flex; gap: .35rem; margin-top: .3rem; font-size: .8rem; color: #c02636; }
+
+    .bk-pay { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: .75rem; }
+    .bk-pay input { position: absolute; opacity: 0; pointer-events: none; }
+    .bk-pay label { display: flex; align-items: center; gap: .7rem; height: 100%; min-height: 66px; padding: .8rem 1rem; cursor: pointer; border-radius: 15px; border: 1.5px solid var(--line); font-weight: 600; color: var(--heading-color); transition: all .2s ease; }
+    .bk-pay label > i:first-child { font-size: 1.35rem; color: var(--accent-color); }
+    .bk-pay label span { flex: 1; }
+    .bk-pay .bk-check { opacity: 0; color: var(--accent-color); font-size: 1.2rem; }
+    .bk-pay input:checked + label { border-color: var(--accent-color); background: var(--soft); box-shadow: 0 0 0 1px var(--accent-color); }
+    .bk-pay input:checked + label .bk-check { opacity: 1; }
+    .bk-pay input:focus-visible + label { outline: 2px solid var(--accent-color); outline-offset: 2px; }
+
+    .bk-summary { position: sticky; top: 130px; overflow: hidden; }
+    .bk-summary-head { display: flex; justify-content: space-between; align-items: center; gap: .75rem; padding: .9rem 1.15rem; color: var(--contrast-color);
+      background: linear-gradient(135deg, var(--accent-color), color-mix(in srgb, var(--accent-color), #000 20%)); }
+    .bk-summary-head h2 { display: flex; align-items: center; gap: .5rem; margin: 0; font-size: 1.02rem; color: inherit; }
+    .bk-summary-head select { max-width: 130px; }
+    .bk-items summary { display: flex; align-items: center; justify-content: space-between; padding: .85rem 1.15rem; cursor: pointer; list-style: none; font-weight: 700; color: var(--heading-color); }
+    .bk-items summary::-webkit-details-marker { display: none; }
+    .bk-items[open] summary .bi { transform: rotate(180deg); }
+    .bk-items ul { max-height: 290px; overflow-y: auto; margin: 0; padding: 0 1.15rem .5rem; list-style: none; }
+    .bk-items li { display: flex; align-items: center; gap: .75rem; padding: .6rem 0; border-top: 1px solid var(--line); }
+    .bk-thumb { position: relative; flex: none; width: 58px; height: 68px; margin-top: 4px; }
+    .bk-thumb img, .bk-thumb > i { width: 100%; height: 100%; object-fit: cover; border-radius: 11px; background: var(--soft); display: grid; place-items: center; }
+    .bk-thumb b { position: absolute; top: -6px; inset-inline-end: -6px; display: grid; place-items: center; min-width: 21px; height: 21px; border-radius: 99px; font-size: .72rem; color: var(--contrast-color); background: var(--accent-color); }
+    .bk-item-text { flex: 1; min-width: 0; font-size: .86rem; line-height: 1.6; }
+    .bk-item-text a { display: block; color: var(--heading-color); font-weight: 600; }
+    .bk-item-text small { color: var(--muted); }
+    .bk-item-price { font-size: .86rem; font-weight: 700; color: var(--heading-color); white-space: nowrap; }
+    .bk-totals { padding: 1rem 1.15rem 1.15rem; border-top: 1px solid var(--line); }
+    .bk-row { display: flex; justify-content: space-between; gap: 1rem; margin-bottom: .6rem; color: var(--muted); }
+    .bk-row b { color: var(--heading-color); font-weight: 600; white-space: nowrap; }
+    .bk-row.is-discount, .bk-row.is-discount b { color: #1a8a4a; }
+    .bk-total { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding-top: .85rem; border-top: 2px dashed var(--line); font-weight: 700; color: var(--heading-color); }
+    .bk-total b { font-size: 1.4rem; font-weight: 800; white-space: nowrap; }
+    .bk-primary { display: flex; align-items: center; justify-content: center; gap: .5rem; min-height: 52px; padding: 0 1.4rem; border: 0; border-radius: 14px; font-weight: 700;
+      color: var(--contrast-color); background: linear-gradient(135deg, var(--accent-color), color-mix(in srgb, var(--accent-color), #000 18%)); transition: transform .2s ease, box-shadow .2s ease; }
+    .bk-primary:hover { transform: translateY(-2px); box-shadow: 0 10px 24px color-mix(in srgb, var(--accent-color), transparent 65%); }
+    .bk-primary:disabled { opacity: .65; transform: none; cursor: wait; }
+    .bk-paybar { display: none; }
+
+    @media (max-width: 991.98px) {
+      body.checkout-page { padding-bottom: calc(var(--bk-bar-h, 64px) + 90px + env(safe-area-inset-bottom, 0px)); }
+      body.checkout-page .scroll-top { z-index: 998; bottom: calc(var(--bk-bar-h, 64px) + 100px + env(safe-area-inset-bottom, 0px)); }
+      .bk-co { padding: 1rem 0 1.5rem; }
+      .bk-top { justify-content: center; margin-bottom: 1rem; }
+      .bk-top h1 { width: 100%; font-size: 1.2rem; }
+      .bk-steps { font-size: .78rem; }
+      .bk-steps i { width: 30px; height: 30px; }
+      .bk-summary { position: static; }
+      .bk-totals .bk-primary { display: none; }   /* the fixed bar has the button */
+      .bk-section { padding: 1rem; border-radius: 18px; }
+      .bk-section-head { margin-bottom: .9rem; }
+      .bk-section-head i { width: 36px; height: 36px; font-size: 1rem; border-radius: 11px; }
+      .bk-section-head h2 { font-size: .95rem; }
+      .bk-field label { font-size: .8rem; }
+      .bk-field .form-control, .bk-field .form-select { min-height: 46px; font-size: 16px; }   /* below 16px iPhone zooms in */
+      .bk-pay { grid-template-columns: 1fr; gap: .55rem; }
+      .bk-pay label { min-height: 56px; font-size: .9rem; }
+      .bk-total b { font-size: 1.2rem; }
+      .bk-paybar { display: flex; align-items: center; gap: 1rem; position: fixed; inset-inline: 10px; z-index: 999; padding: .55rem; padding-inline-start: 1rem;
+        bottom: calc(var(--bk-bar-h, 64px) + 20px + env(safe-area-inset-bottom, 0px)); border-radius: 18px; border: 1px solid var(--line);
+        background: color-mix(in srgb, var(--surface-color), transparent 5%); backdrop-filter: blur(12px); box-shadow: 0 10px 30px rgba(0, 0, 0, .16); }
+      body.bk-kb-open .bk-paybar { display: none; }
+      .bk-paybar div { flex: 1; line-height: 1.5; }
+      .bk-paybar small { display: block; color: var(--muted); font-size: .72rem; }
+      .bk-paybar b { color: var(--heading-color); font-size: .98rem; white-space: nowrap; }
+      .bk-paybar .bk-primary { min-height: 48px; }
+    }
+  </style>
+{% endblock %}
+
+{% block content %}
+  <main class="main">
+    <section class="bk-co">
+      <div class="container">
+
+        <div class="bk-top">
+          <h1>{% trans 'Checkout' %}</h1>
+          <ol class="bk-steps">
+            <li class="is-done"><a href="{% url 'cart:detail' %}"><i class="bi bi-check-lg"></i>{% trans 'Cart' %}</a></li>
+            <li class="bk-sep" aria-hidden="true"></li>
+            <li class="is-current" aria-current="step"><i class="bi bi-credit-card"></i>{% trans 'Checkout' %}</li>
+          </ol>
+        </div>
+
+        <div class="row g-3 g-lg-4">
+          <div class="col-lg-4 order-lg-2">
+            <aside class="bk-card bk-summary">
+              <div class="bk-summary-head">
+                <h2><i class="bi bi-receipt" aria-hidden="true"></i>{% trans 'Total' %}</h2>
+                {% include "partials/currency_form.html" %}
+              </div>
+              <details class="bk-items" open>
+                <summary><span>{% trans 'Items' %} ({{ cart.total_quantity }})</span><i class="bi bi-chevron-down" aria-hidden="true"></i></summary>
+                <ul>
+                  {% for item in cart_lines %}{% if item.is_available %}
+                  <li>
+                    <span class="bk-thumb">
+                      {% with img=item.product.display_image %}{% if img %}<img src="{{ img.url }}" alt="">{% else %}<i class="bi bi-image" aria-hidden="true"></i>{% endif %}{% endwith %}
+                      <b>{{ item.quantity }}</b>
+                    </span>
+                    <span class="bk-item-text">
+                      <a href="{{ item.product.get_absolute_url }}">{{ item.product.localized_name }}</a>
+                      <small>{% if item.color %}{{ item.color.localized_name }}{% endif %}{% if item.color and item.size %} · {% endif %}{% if item.size %}{{ item.size.localized_name }}{% endif %}</small>
+                    </span>
+                    <span class="bk-item-price">{{ item.line_total|money:cart.currency }}</span>
+                  </li>
+                  {% endif %}{% endfor %}
+                </ul>
+              </details>
+              <div class="bk-totals">
+                <div class="bk-row"><span>{% trans 'Subtotal' %}</span><b>{{ cart.subtotal|money:cart.currency }}</b></div>
+                {% if cart.discount_total %}<div class="bk-row is-discount"><span>{% trans 'Discount' %}</span><b>{{ cart.discount_total|money:cart.currency }}</b></div>{% endif %}
+                <div class="bk-total"><span>{% trans 'Total' %}</span><b>{{ cart.total|money:cart.currency }}</b></div>
+                <button type="submit" form="bk-checkout-form" class="bk-primary w-100 mt-3 js-place"><i class="bi bi-shield-lock"></i>{% trans 'Place order' %}</button>
+              </div>
+            </aside>
+          </div>
+
+          <div class="col-lg-8 order-lg-1">
+            {# main.js blocks submit on the demo template's checkout classes, so they are not used here #}
+            <form method="post" action="{% url 'orders:checkout' %}" id="bk-checkout-form" novalidate>
+              {% csrf_token %}
+              <input type="hidden" name="currency" value="{{ cart.currency }}">
+              {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+
+              <div class="bk-card bk-section">
+                <div class="bk-section-head"><i class="bi bi-person" aria-hidden="true"></i><h2>{% trans 'Contact Information' %}</h2></div>
+                <div class="row g-3">
+                  {% for field in form %}{% if field.name in 'first_name last_name phone email' %}
+                  <div class="col-sm-6 bk-field{% if field.errors %} has-error{% endif %}">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% for error in field.errors %}<div class="bk-error"><i class="bi bi-exclamation-circle"></i>{{ error }}</div>{% endfor %}
+                  </div>
+                  {% endif %}{% endfor %}
+                </div>
+              </div>
+
+              <div class="bk-card bk-section">
+                <div class="bk-section-head"><i class="bi bi-geo-alt" aria-hidden="true"></i><h2>{% trans 'Shipping Address' %}</h2></div>
+                <div class="row g-3">
+                  {% for field in form %}{% if field.name not in 'first_name last_name phone email' and field.name != 'payment_method' and field.name != 'gateway' %}
+                  <div class="{% if field.name == 'address' or field.name == 'note' %}col-12{% elif field.name in 'country province city' %}col-sm-4{% else %}col-sm-6{% endif %} bk-field{% if field.errors %} has-error{% endif %}">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% for error in field.errors %}<div class="bk-error"><i class="bi bi-exclamation-circle"></i>{{ error }}</div>{% endfor %}
+                  </div>
+                  {% endif %}{% endfor %}
+                </div>
+              </div>
+
+              <div class="bk-card bk-section">
+                <div class="bk-section-head"><i class="bi bi-wallet2" aria-hidden="true"></i><h2>{% trans 'Payment method' %}</h2></div>
+                <div class="bk-pay" role="radiogroup" aria-label="{% trans 'Payment method' %}">
+                  {% for value, label in form.payment_method.field.choices %}{% if value %}
+                  <div>
+                    <input type="radio" name="payment_method" id="pay-{{ value }}" value="{{ value }}"{% if form.payment_method.value == value %} checked{% endif %}>
+                    <label for="pay-{{ value }}">
+                      <i class="bi {% if value == 'online' %}bi-credit-card-2-front{% elif value == 'cash_on_delivery' %}bi-cash-coin{% else %}bi-arrow-left-right{% endif %}" aria-hidden="true"></i>
+                      <span>{{ label }}</span>
+                      <i class="bi bi-check-circle-fill bk-check" aria-hidden="true"></i>
+                    </label>
+                  </div>
+                  {% endif %}{% endfor %}
+                </div>
+                {% for error in form.payment_method.errors %}<div class="bk-error"><i class="bi bi-exclamation-circle"></i>{{ error }}</div>{% endfor %}
+                {% for field in form %}{% if field.name == 'gateway' %}
+                <div class="bk-field mt-3" id="bk-gateway">
+                  <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                  {{ field }}
+                  {% for error in field.errors %}<div class="bk-error"><i class="bi bi-exclamation-circle"></i>{{ error }}</div>{% endfor %}
+                </div>
+                {% endif %}{% endfor %}
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <div class="bk-paybar">
+          <div><small>{% trans 'Total' %}</small><b>{{ cart.total|money:cart.currency }}</b></div>
+          <button type="submit" form="bk-checkout-form" class="bk-primary js-place"><i class="bi bi-shield-lock"></i>{% trans 'Place order' %}</button>
+        </div>
+      </div>
+    </section>
+  </main>
+{% endblock %}
+
+{% block extra_js %}
+  <script>
+  (function () {
+    var form = document.getElementById('bk-checkout-form');
+    if (!form) return;
+
+    // phones: right keyboard + autofill for each field
+    var hints = {
+      first_name: ['given-name'], last_name: ['family-name'], phone: ['tel', 'tel', true], email: ['email', 'email', true],
+      country: ['country-name'], province: ['address-level1'], city: ['address-level2'], address: ['street-address'],
+      address_line2: ['address-line2'], postal_code: ['postal-code', 'numeric', true]
+    };
+    Object.keys(hints).forEach(function (name) {
+      var field = form.elements[name], h = hints[name];
+      if (!field) return;
+      field.setAttribute('autocomplete', h[0]);
+      if (h[1]) field.setAttribute('inputmode', h[1]);
+      if (h[2]) field.setAttribute('dir', 'ltr');
+    });
+
+    // the gateway list only matters for online payment
+    var gateway = document.getElementById('bk-gateway');
+    function sync() {
+      var picked = form.querySelector('input[name="payment_method"]:checked');
+      if (gateway) gateway.hidden = !!picked && picked.value !== 'online';
+    }
+    form.addEventListener('change', sync);
+    sync();
+
+    // phones: the item list starts closed so the form is near the top
+    var items = document.querySelector('.bk-items');
+    if (items && window.matchMedia && window.matchMedia('(max-width: 991.98px)').matches) items.open = false;
+
+    var bad = form.querySelector('.has-error');
+    if (bad) bad.scrollIntoView({ block: 'center' });
+
+    // no double orders from a double tap
+    var buttons = document.querySelectorAll('.js-place');
+    form.addEventListener('submit', function () { buttons.forEach(function (b) { b.disabled = true; }); });
+    window.addEventListener('pageshow', function () { buttons.forEach(function (b) { b.disabled = false; }); });
+  })();
+  </script>
+{% endblock %}

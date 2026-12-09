@@ -1,0 +1,26 @@
+{% load i18n %}
+{% if show_language_popup %}
+<div class="modal fade" id="langModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content text-center p-4">
+      <h5 class="mb-1">زبان خود را انتخاب کنید</h5>
+      <p class="mb-1 text-muted">Choose your language</p>
+      <p class="mb-3 text-muted">اختر لغتك</p>
+      <form action="{% url 'set_language' %}" method="post">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        {% get_available_languages as LANGS %}
+        {% for code, name in LANGS %}
+          <button type="submit" name="language" value="{{ code }}"
+                  class="btn btn-outline-primary w-100 mb-2" lang="{{ code }}">{{ name }}</button>
+        {% endfor %}
+      </form>
+    </div>
+  </div>
+</div>
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    new bootstrap.Modal('#langModal').show();
+  });
+</script>
+{% endif %}

@@ -1,0 +1,116 @@
+{% load i18n static money %}
+{# Discounted products: category chips, sorting, 3D cards, pagination. Needs the context of deals.views.deals_page #}
+{% if cfg.show_discounts and deal_count %}
+<section id="deals-products" class="deals-section" aria-labelledby="deals-products-title">
+  <div class="container">
+
+    <header class="deals-head">
+      <div>
+        <h2 id="deals-products-title">{{ copy.discounts_title }}</h2>
+        {% if copy.discounts_subtitle %}<p>{{ copy.discounts_subtitle }}</p>{% endif %}
+      </div>
+      <p class="deals-count"><i class="bi bi-tags"></i> {% blocktrans with n=total %}{{ n }} products{% endblocktrans %}</p>
+    </header>
+
+    <div class="deals-toolbar">
+      {% if category_chips %}
+      <nav class="deals-chips" aria-label="{% trans 'Categories' %}">
+        <a class="deals-chip{% if not category %} is-active{% endif %}" href="{% url 'deals:list' %}{% if sort != cfg.default_sort %}?sort={{ sort }}{% endif %}#deals-products"{% if not category %} aria-current="true"{% endif %}>{% trans 'All' %} <span>{{ deal_count }}</span></a>
+        {% for chip in category_chips %}
+        <a class="deals-chip{% if chip.slug == category %} is-active{% endif %}" href="?category={{ chip.slug|urlencode }}{% if sort != cfg.default_sort %}&amp;sort={{ sort }}{% endif %}#deals-products"{% if chip.slug == category %} aria-current="true"{% endif %}>{{ chip.name }} <span>{{ chip.count }}</span></a>
+        {% endfor %}
+      </nav>
+      {% endif %}
+
+      <form method="get" action="{% url 'deals:list' %}#deals-products" class="deals-sort">
+        {% if category %}<input type="hidden" name="category" value="{{ category }}">{% endif %}
+        <label for="deals-sort">{% trans 'Sort by' %}</label>
+        <select id="deals-sort" name="sort" data-deals-autosubmit>
+          {% for key, label in sorts %}<option value="{{ key }}"{% if key == sort %} selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+        <noscript><button type="submit">{% trans 'Update' %}</button></noscript>
+      </form>
+    </div>
+
+    <div class="row g-3 g-lg-4 deals-grid">
+      {% for item in items %}{% with card=item.card %}
+      <div class="col-6 col-md-4 col-xl-3">
+        <article class="deal-card" data-deals-tilt style="--i: {{ forloop.counter0 }}">
+          <div class="deal-card-in">
+            <div class="deal-media">
+              <a href="{{ card.product.get_absolute_url }}" class="deal-link" aria-label="{{ card.product.localized_name }}">
+                <img src="{% if card.image %}{{ card.image.url }}{% else %}{% static 'img/logo.webp' %}{% endif %}" class="deal-img deal-img-main" alt="{{ card.product.localized_name }}" loading="lazy">
+                {% if item.hover %}<img src="{{ item.hover.url }}" class="deal-img deal-img-hover" alt="" loading="lazy">{% endif %}
+              </a>
+              <span class="deal-off" dir="ltr">-{{ card.percent }}%</span>
+              <div class="deal-actions">
+                <form method="post" action="{% url 'wishlist:toggle' card.product.pk %}" class="action-form js-toggle-form">
+                  {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+                  {% if card.product.pk in wishlist_ids %}
+                  <button type="submit" class="deal-act wishlist-btn active" aria-pressed="true" aria-label="{% trans 'Remove from wishlist' %}"><i class="bi bi-heart-fill"></i></button>
+                  {% else %}
+                  <button type="submit" class="deal-act wishlist-btn" aria-pressed="false" aria-label="{% trans 'Add to wishlist' %}"><i class="bi bi-heart"></i></button>
+                  {% endif %}
+                </form>
+                <form method="post" action="{% url 'wishlist:compare_toggle' card.product.pk %}" class="action-form js-toggle-form">
+                  {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+                  <button type="submit" class="deal-act compare-btn{% if card.product.pk in compare_ids %} active{% endif %}" aria-pressed="{% if card.product.pk in compare_ids %}true{% else %}false{% endif %}" aria-label="{% trans 'Compare' %}"><i class="bi bi-arrow-left-right"></i></button>
+                </form>
+              </div>
+              <span class="deal-glare" aria-hidden="true"></span>
+            </div>
+
+            <div class="deal-body">
+              {% if card.category %}<p class="deal-cat">{{ card.category }}</p>{% endif %}
+              <h3 class="deal-title"><a href="{{ card.product.get_absolute_url }}">{{ card.product.localized_name }}</a></h3>
+              <div class="deal-price">
+                <strong>{{ card.final|money:currency }}</strong>
+                <del>{{ card.regular|money:currency }}</del>
+              </div>
+              {% if item.reviews %}<p class="deal-rating"><i class="bi bi-star-fill"></i> {{ item.rating }} <span>({{ item.reviews }})</span></p>{% endif %}
+              {% if item.low %}
+              <ul class="deal-left" aria-label="{% trans 'Available sizes' %}">
+                {% for e in item.low|slice:":3" %}
+                <li>{% if e.color %}<span class="dot"{% if e.color.hex_code %} style="background-color: {{ e.color.hex_code }};"{% endif %} title="{{ e.color.localized_name }}"></span>{% endif %}{% for s in e.sizes %}<b dir="auto">{{ s.localized_name }}</b>{% endfor %}</li>
+                {% endfor %}
+              </ul>
+              <p class="deal-left-hint">{% trans 'Only these sizes are left' %}</p>
+              {% endif %}
+              {% if card.colors %}
+              <div class="deal-colors">{% for name, hex in card.colors %}<span class="dot" title="{{ name }}" style="background-color: {{ hex }};"></span>{% endfor %}</div>
+              {% endif %}
+              {% if card.needs_options %}
+              <a href="{{ card.product.get_absolute_url }}" class="deals-btn deals-btn-dark deals-btn-sm w-100">{% trans 'Select Options' %}</a>
+              {% else %}
+              <form action="{% url 'cart:add' card.product.pk %}" method="post">
+                {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <button type="submit" class="deals-btn deals-btn-dark deals-btn-sm w-100"><i class="bi bi-cart-plus"></i> {% trans 'Add to Cart' %}</button>
+              </form>
+              {% endif %}
+            </div>
+          </div>
+        </article>
+      </div>
+      {% endwith %}{% endfor %}
+    </div>
+
+    {% if page_obj and page_obj.paginator.num_pages > 1 %}
+    <nav class="deals-pages" aria-label="{% trans 'Pages' %}">
+      <ul>
+        {% if page_obj.has_previous %}
+        <li><a href="?{% if base_qs %}{{ base_qs }}&amp;{% endif %}page={{ page_obj.previous_page_number }}#deals-products" rel="prev" aria-label="{% trans 'Previous' %}"><i class="bi {% if LANGUAGE_BIDI %}bi-arrow-right{% else %}bi-arrow-left{% endif %}"></i><span class="d-none d-sm-inline">{% trans 'Previous' %}</span></a></li>
+        {% endif %}
+        {% for n in pages %}
+        {% if n %}<li><a href="?{% if base_qs %}{{ base_qs }}&amp;{% endif %}page={{ n }}#deals-products"{% if n == page_obj.number %} class="active" aria-current="page"{% endif %}>{{ n }}</a></li>
+        {% else %}<li class="ellipsis" aria-hidden="true">…</li>{% endif %}
+        {% endfor %}
+        {% if page_obj.has_next %}
+        <li><a href="?{% if base_qs %}{{ base_qs }}&amp;{% endif %}page={{ page_obj.next_page_number }}#deals-products" rel="next" aria-label="{% trans 'Next' %}"><span class="d-none d-sm-inline">{% trans 'Next' %}</span><i class="bi {% if LANGUAGE_BIDI %}bi-arrow-left{% else %}bi-arrow-right{% endif %}"></i></a></li>
+        {% endif %}
+      </ul>
+    </nav>
+    {% endif %}
+
+  </div>
+</section>
+{% endif %}

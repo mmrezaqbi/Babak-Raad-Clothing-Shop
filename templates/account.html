@@ -1,0 +1,744 @@
+{% extends "base.html" %}
+{% load static i18n money local_dates %}
+{% block title %}{% trans 'Account' %} - {{ site.site_name|default:"Babak Raad" }}{% endblock %}
+{% block body_class %}account-page{% endblock %}
+{% block robots %}noindex{% endblock %}
+{% block seo_links %}{% endblock %}
+
+{% block extra_css %}
+<style>
+  /* Additions for the data-driven account page (the demo template only had static markup). */
+  .account .profile-menu .user-info .user-avatar .avatar-initials {
+    width: 100%; height: 100%; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font-size: 32px; font-weight: 600; color: var(--accent-color);
+    background-color: color-mix(in srgb, var(--accent-color), transparent 88%);
+    border: 4px solid var(--surface-color); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  }
+  .account .profile-menu .menu-footer form { margin: 0; }
+  .account .profile-menu .menu-footer button.logout-link {
+    display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 16px; border: 0; border-radius: 12px;
+    background: transparent; color: #ef4444; text-align: start; transition: all 0.3s ease;
+  }
+  .account .profile-menu .menu-footer button.logout-link i { font-size: 20px; }
+  .account .profile-menu .menu-footer button.logout-link:hover { background-color: rgba(239, 68, 68, 0.08); }
+  /* forms sit inside flex rows of buttons: let their button take part in the row */
+  .account .order-footer form, .account .card-actions form, .account .review-footer form,
+  .account .header-actions form.inline-form { display: contents; }
+  .account .content-area .search-box { margin: 0; }
+  .account .content-area .pagination-wrapper a {
+    min-width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center;
+    font-size: 14px; font-weight: 500; text-decoration: none; transition: all 0.3s ease; color: var(--default-color);
+  }
+  .account .content-area .pagination-wrapper a:hover { background-color: color-mix(in srgb, var(--accent-color), transparent 92%); color: var(--accent-color); }
+  .account .content-area .pagination-wrapper a.active { background-color: var(--accent-color); color: var(--contrast-color); }
+  [dir="rtl"] .account .pagination-wrapper .bi-chevron-left,
+  [dir="rtl"] .account .pagination-wrapper .bi-chevron-right { transform: scaleX(-1); }
+  .account .wishlist-grid .wishlist-card .wishlist-content h4 a { color: inherit; text-decoration: none; }
+  /* "Select Options" is a link, not a <button>: the card's button styles gave it a fixed 40px height but, being a
+     block <a>, its text stuck to the top and turned the link colour on hover. Centre it like the real buttons. */
+  .account .wishlist-grid .wishlist-card .wishlist-content a.btn-add-cart {
+    display: flex; align-items: center; justify-content: center; box-sizing: border-box;
+    text-align: center; text-decoration: none; line-height: 1.2; padding: 0 12px;
+    color: var(--contrast-color);
+  }
+  .account .wishlist-grid .wishlist-card .wishlist-content a.btn-add-cart:hover,
+  .account .wishlist-grid .wishlist-card .wishlist-content a.btn-add-cart:focus { color: var(--contrast-color); text-decoration: none; }
+  .account .reviews-grid .review-card .review-meta h4 a { color: inherit; text-decoration: none; }
+  .account .reviews-grid .review-card .review-content strong { display: block; margin-bottom: 4px; }
+  /* header action buttons of the Wishlist ("Add All to Cart") and Addresses ("Add New Address") tabs:
+     they had no styles, so the browser's default (bevelled) button showed. Match the site's accent buttons. */
+  .account .content-area .section-header .header-actions .btn-add-all,
+  .account .content-area .section-header .header-actions .btn-add-new {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    height: 44px; padding: 0 20px; border: none; border-radius: 12px; cursor: pointer;
+    background-color: var(--accent-color); color: var(--contrast-color);
+    font-family: inherit; font-size: 14px; font-weight: 500; line-height: 1; white-space: nowrap;
+    box-shadow: none; -webkit-appearance: none; appearance: none; transition: all 0.3s ease;
+  }
+  .account .content-area .section-header .header-actions .btn-add-all:hover,
+  .account .content-area .section-header .header-actions .btn-add-new:hover {
+    background-color: color-mix(in srgb, var(--accent-color), transparent 15%); color: var(--contrast-color);
+  }
+  .account .content-area .section-header .header-actions .btn-add-all:focus-visible,
+  .account .content-area .section-header .header-actions .btn-add-new:focus-visible {
+    outline: 2px solid var(--accent-color); outline-offset: 2px;
+  }
+  .account .content-area .section-header .header-actions .btn-add-new i { font-size: 16px; }
+  .account .review-status { display: inline-block; padding: 1px 10px; border-radius: 20px; font-size: 12px; }
+  .account .review-status.pending { background: rgba(245, 158, 11, 0.12); color: #b45309; }
+  .account .review-status.approved { background: rgba(34, 197, 94, 0.12); color: #15803d; }
+  .account .review-status.rejected { background: rgba(239, 68, 68, 0.12); color: #b91c1c; }
+  .account .order-items .item-meta a { color: var(--accent-color); text-decoration: none; }
+  .account .item h6 a { color: inherit; text-decoration: none; }
+  .account .empty-state { text-align: center; padding: 48px 16px; }
+  .account .empty-state i { font-size: 48px; display: block; margin-bottom: 12px; color: color-mix(in srgb, var(--default-color), transparent 50%); }
+  .account .edit-panel { margin-top: 16px; }
+</style>
+{% endblock %}
+
+{% block content %}
+  <main class="main">
+
+    <!-- Page Title -->
+    <div class="page-title light-background">
+      <div class="container d-lg-flex justify-content-between align-items-center">
+        <h1 class="mb-2 mb-lg-0">{% trans 'Account' %}</h1>
+        <nav class="breadcrumbs">
+          <ol>
+            <li><a href="{% url 'home' %}">{% trans 'Home' %}</a></li>
+            <li class="current">{% trans 'Account' %}</li>
+          </ol>
+        </nav>
+      </div>
+    </div><!-- End Page Title -->
+
+    <!-- Account Section -->
+    <section id="account" class="account section">
+
+      <div class="container" data-aos="fade-up" data-aos-delay="100">
+
+        <!-- Mobile Menu Toggle -->
+        <div class="mobile-menu d-lg-none mb-4">
+          <button class="mobile-menu-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#profileMenu">
+            <i class="bi bi-grid"></i>
+            <span>{% trans 'Menu' %}</span>
+          </button>
+        </div>
+
+        <div class="row g-4">
+          <!-- Profile Menu -->
+          <div class="col-lg-3">
+            <div class="profile-menu collapse d-lg-block" id="profileMenu">
+              <!-- User Info -->
+              <div class="user-info">
+                <div class="user-avatar">
+                  <div class="avatar-initials" aria-hidden="true">{{ initials }}</div>
+                  <span class="status-badge"><i class="bi bi-shield-check"></i></span>
+                </div>
+                <h4>{{ user.get_full_name|default:user.email }}</h4>
+                <div class="user-status">
+                  <i class="bi bi-calendar-check"></i>
+                  <span>{% blocktrans with year=user.date_joined|local_date:"Y" %}Member since {{ year }}{% endblocktrans %}</span>
+                </div>
+              </div>
+
+              <!-- Navigation Menu -->
+              <nav class="menu-nav">
+                <ul class="nav flex-column" role="tablist">
+                  <li class="nav-item">
+                    <a class="nav-link{% if active_tab == 'orders' %} active{% endif %}" data-bs-toggle="tab" href="#orders">
+                      <i class="bi bi-box-seam"></i>
+                      <span>{% trans 'My Orders' %}</span>
+                      {% if orders_total %}<span class="badge">{{ orders_total }}</span>{% endif %}
+                    </a>
+                  </li>
+                  <li class="nav-item">
+                    <a class="nav-link{% if active_tab == 'wishlist' %} active{% endif %}" data-bs-toggle="tab" href="#wishlist">
+                      <i class="bi bi-heart"></i>
+                      <span>{% trans 'Wishlist' %}</span>
+                      {% if wishlist_total %}<span class="badge">{{ wishlist_total }}</span>{% endif %}
+                    </a>
+                  </li>
+                  <li class="nav-item">
+                    <a class="nav-link{% if active_tab == 'reviews' %} active{% endif %}" data-bs-toggle="tab" href="#reviews">
+                      <i class="bi bi-star"></i>
+                      <span>{% trans 'My Reviews' %}</span>
+                      {% if reviews %}<span class="badge">{{ reviews|length }}</span>{% endif %}
+                    </a>
+                  </li>
+                  <li class="nav-item">
+                    <a class="nav-link{% if active_tab == 'addresses' %} active{% endif %}" data-bs-toggle="tab" href="#addresses">
+                      <i class="bi bi-geo-alt"></i>
+                      <span>{% trans 'Addresses' %}</span>
+                      {% if addresses %}<span class="badge">{{ addresses|length }}</span>{% endif %}
+                    </a>
+                  </li>
+                  <li class="nav-item">
+                    <a class="nav-link{% if active_tab == 'settings' %} active{% endif %}" data-bs-toggle="tab" href="#settings">
+                      <i class="bi bi-gear"></i>
+                      <span>{% trans 'Account Settings' %}</span>
+                    </a>
+                  </li>
+                </ul>
+
+                <div class="menu-footer">
+                  <form method="post" action="{% url 'accounts:logout' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="logout-link">
+                      <i class="bi bi-box-arrow-right"></i>
+                      <span>{% trans 'Log Out' %}</span>
+                    </button>
+                  </form>
+                </div>
+              </nav>
+            </div>
+          </div>
+
+          <!-- Content Area -->
+          <div class="col-lg-9">
+            <div class="content-area">
+              <div class="tab-content">
+
+                <!-- Orders Tab -->
+                <div class="tab-pane fade{% if active_tab == 'orders' %} show active{% endif %}" id="orders">
+                  <div class="section-header">
+                    <h2>{% trans 'My Orders' %}</h2>
+                    <div class="header-actions">
+                      <form method="get" action="{% url 'accounts:account' %}" class="search-box" role="search">
+                        <input type="hidden" name="tab" value="orders">
+                        {% if order_status %}<input type="hidden" name="status" value="{{ order_status }}">{% endif %}
+                        <i class="bi bi-search"></i>
+                        <input type="text" name="q" value="{{ order_query }}" placeholder="{% trans 'Search orders...' %}" aria-label="{% trans 'Search orders...' %}">
+                      </form>
+                      <div class="dropdown">
+                        <button class="filter-btn" type="button" data-bs-toggle="dropdown">
+                          <i class="bi bi-funnel"></i>
+                          <span>{{ order_filter_label }}</span>
+                        </button>
+                        <ul class="dropdown-menu">
+                          {% for f in order_filters %}
+                          <li><a class="dropdown-item{% if f.active %} active{% endif %}" href="{{ f.url }}">{{ f.label }}</a></li>
+                          {% endfor %}
+                        </ul>
+                      </div>
+                    </div>
+                  </div>
+
+                  {% if orders %}
+                  <div class="orders-grid">
+                    {% for order in orders %}
+                    <div class="order-card" id="order-{{ order.pk }}">
+                      <div class="order-header">
+                        <div class="order-id">
+                          <span class="label">{% trans 'Order number' %}:</span>
+                          <span class="value" dir="ltr">#{{ order.number }}</span>
+                        </div>
+                        <div class="order-date">{{ order.created_at|local_date:"j F Y" }}</div>
+                      </div>
+                      <div class="order-content">
+                        <div class="product-grid">
+                          {% for item in order.preview_items %}
+                          <img src="{% if item.product and item.product.display_image %}{{ item.product.display_image.url }}{% else %}{% static 'img/logo.webp' %}{% endif %}" alt="{{ item.product_name }}" loading="lazy">
+                          {% endfor %}
+                          {% if order.more_items %}<span class="more-items">+{{ order.more_items }}</span>{% endif %}
+                        </div>
+                        <div class="order-info">
+                          <div class="info-row">
+                            <span>{% trans 'Status' %}</span>
+                            <span class="status {{ order.status_css }}">{{ order.status_label }}</span>
+                          </div>
+                          <div class="info-row">
+                            <span>{% trans 'Items' %}</span>
+                            <span>{{ order.items_count }}</span>
+                          </div>
+                          <div class="info-row">
+                            <span>{% trans 'Total' %}</span>
+                            <span class="price">{{ order.total|money:order.currency }}</span>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="order-footer">
+                        {% if order.in_progress %}
+                        <button type="button" class="btn-track" data-bs-toggle="collapse" data-bs-target="#tracking{{ order.pk }}" aria-expanded="false">{% trans 'Track Order' %}</button>
+                        {% else %}
+                        <form method="post" action="{% url 'accounts:order_reorder' order.pk %}">
+                          {% csrf_token %}
+                          <button type="submit" class="btn-reorder">{% trans 'Reorder' %}</button>
+                        </form>
+                        {% endif %}
+                        <button type="button" class="btn-details" data-bs-toggle="collapse" data-bs-target="#details{{ order.pk }}" aria-expanded="false">{% trans 'View Details' %}</button>
+                      </div>
+
+                      {% if order.in_progress %}
+                      <!-- Order Tracking -->
+                      <div class="collapse tracking-info" id="tracking{{ order.pk }}">
+                        <div class="tracking-timeline">
+                          {% for step in order.timeline %}
+                          <div class="timeline-item{% if step.state %} {{ step.state }}{% endif %}">
+                            <div class="timeline-icon">
+                              <i class="bi {{ step.icon }}"></i>
+                            </div>
+                            <div class="timeline-content">
+                              <h5>{{ step.title }}</h5>
+                              <p>{{ step.text }}</p>
+                              {% if step.date %}<span class="timeline-date">{{ step.date|local_date:"j F Y - H:i" }}</span>{% endif %}
+                            </div>
+                          </div>
+                          {% endfor %}
+                        </div>
+                      </div>
+                      {% endif %}
+
+                      <!-- Order Details -->
+                      <div class="collapse order-details" id="details{{ order.pk }}">
+                        <div class="details-content">
+                          <div class="detail-section">
+                            <h5>{% trans 'Order Information' %}</h5>
+                            <div class="info-grid">
+                              <div class="info-item">
+                                <span class="label">{% trans 'Payment method' %}</span>
+                                <span class="value">{{ order.payment_method_label }}</span>
+                              </div>
+                              <div class="info-item">
+                                <span class="label">{% trans 'Payment status' %}</span>
+                                <span class="value">{{ order.payment_status_label }}</span>
+                              </div>
+                            </div>
+                          </div>
+
+                          <div class="detail-section">
+                            <h5>{% trans 'Items' %} ({{ order.items_count }})</h5>
+                            <div class="order-items">
+                              {% for item in order.items.all %}
+                              <div class="item">
+                                <img src="{% if item.product and item.product.display_image %}{{ item.product.display_image.url }}{% else %}{% static 'img/logo.webp' %}{% endif %}" alt="{{ item.product_name }}" loading="lazy">
+                                <div class="item-info">
+                                  <h6>{% if item.product and item.product.is_active %}<a href="{{ item.product.get_absolute_url }}">{{ item.product_name }}</a>{% else %}{{ item.product_name }}{% endif %}</h6>
+                                  <div class="item-meta">
+                                    {% if item.sku %}<span class="sku" dir="ltr">{% trans 'SKU' %}: {{ item.sku }}</span>{% endif %}
+                                    {% if item.color_name %}<span>{{ item.localized_color_name }}</span>{% endif %}
+                                    {% if item.size_name %}<span>{{ item.localized_size_name }}</span>{% endif %}
+                                    <span class="qty">{% trans 'Quantity' %}: {{ item.quantity }}</span>
+                                    {% if order.status == 'delivered' and item.product and item.product.is_active %}
+                                    <a href="{{ item.product.get_absolute_url }}#reviews">{% trans 'Write a review' %}</a>
+                                    {% endif %}
+                                  </div>
+                                </div>
+                                <div class="item-price">{{ item.line_total|money:order.currency }}</div>
+                              </div>
+                              {% endfor %}
+                            </div>
+                          </div>
+
+                          <div class="detail-section">
+                            <h5>{% trans 'Price Details' %}</h5>
+                            <div class="price-breakdown">
+                              <div class="price-row">
+                                <span>{% trans 'Subtotal' %}</span>
+                                <span>{{ order.subtotal|money:order.currency }}</span>
+                              </div>
+                              {% if order.discount_total %}
+                              <div class="price-row">
+                                <span>{% trans 'Discount' %}</span>
+                                <span>{{ order.discount_total|money:order.currency }}</span>
+                              </div>
+                              {% endif %}
+                              <div class="price-row">
+                                <span>{% trans 'Shipping' %}</span>
+                                <span>{{ order.shipping_cost|money:order.currency }}</span>
+                              </div>
+                              <div class="price-row total">
+                                <span>{% trans 'Total' %}</span>
+                                <span>{{ order.total|money:order.currency }}</span>
+                              </div>
+                            </div>
+                          </div>
+
+                          <div class="detail-section">
+                            <h5>{% trans 'Shipping Address' %}</h5>
+                            <div class="address-info">
+                              <p>{{ order.full_name }}<br>{{ order.address }}{% if order.address_line2 %}, {{ order.address_line2 }}{% endif %}<br>{{ order.city }}, {{ order.province }}{% if order.postal_code %} {{ order.postal_code }}{% endif %}<br>{{ order.country_name }}</p>
+                              <p class="contact" dir="ltr">{{ order.phone }}</p>
+                            </div>
+                          </div>
+
+                          {% if order.note %}
+                          <div class="detail-section">
+                            <h5>{% trans 'Order notes' %}</h5>
+                            <div class="address-info"><p>{{ order.note|linebreaksbr }}</p></div>
+                          </div>
+                          {% endif %}
+                        </div>
+                      </div>
+                    </div>
+                    {% endfor %}
+                  </div>
+
+                  {% if order_pages %}
+                  <!-- Pagination -->
+                  <div class="pagination-wrapper">
+                    {% if order_prev_url %}
+                    <a href="{{ order_prev_url }}" aria-label="{% trans 'Previous' %}"><i class="bi bi-chevron-left"></i></a>
+                    {% else %}
+                    <button type="button" class="btn-prev" disabled aria-label="{% trans 'Previous' %}"><i class="bi bi-chevron-left"></i></button>
+                    {% endif %}
+                    <div class="page-numbers">
+                      {% for page in order_pages %}
+                      {% if page %}
+                      <a href="{{ page.url }}"{% if page.current %} class="active" aria-current="page"{% endif %}>{{ page.number }}</a>
+                      {% else %}
+                      <span>&hellip;</span>
+                      {% endif %}
+                      {% endfor %}
+                    </div>
+                    {% if order_next_url %}
+                    <a href="{{ order_next_url }}" aria-label="{% trans 'Next' %}"><i class="bi bi-chevron-right"></i></a>
+                    {% else %}
+                    <button type="button" class="btn-next" disabled aria-label="{% trans 'Next' %}"><i class="bi bi-chevron-right"></i></button>
+                    {% endif %}
+                  </div>
+                  {% endif %}
+
+                  {% else %}
+                  <div class="empty-state">
+                    <i class="bi bi-box-seam"></i>
+                    <p>{% if order_query or order_status %}{% trans 'No orders match your search.' %}{% else %}{% trans "You haven't placed any orders yet." %}{% endif %}</p>
+                    <a href="{% url 'home' %}" class="btn btn-primary">{% trans 'Continue shopping' %}</a>
+                  </div>
+                  {% endif %}
+                </div>
+
+                <!-- Wishlist Tab -->
+                <div class="tab-pane fade{% if active_tab == 'wishlist' %} show active{% endif %}" id="wishlist">
+                  <div class="section-header">
+                    <h2>{% trans 'My Wishlist' %}</h2>
+                    {% if wishlist_entries %}
+                    <div class="header-actions">
+                      <form method="post" action="{% url 'accounts:wishlist_add_all' %}" class="inline-form">
+                        {% csrf_token %}
+                        <button type="submit" class="btn-add-all">{% trans 'Add All to Cart' %}</button>
+                      </form>
+                    </div>
+                    {% endif %}
+                  </div>
+
+                  {% if wishlist_entries %}
+                  <div class="wishlist-grid">
+                    {% for entry in wishlist_entries %}
+                    {% with card=entry.card rating=entry.rating %}
+                    <div class="wishlist-card">
+                      <div class="wishlist-image">
+                        <a href="{{ card.product.get_absolute_url }}"><img src="{% if card.image %}{{ card.image.url }}{% else %}{% static 'img/logo.webp' %}{% endif %}" alt="{{ card.product.localized_name }}" loading="lazy"></a>
+                        <form method="post" action="{% url 'wishlist:toggle' card.product.pk %}" style="display: contents">
+                          {% csrf_token %}
+                          <input type="hidden" name="next" value="{{ tab_urls.wishlist }}">
+                          <button class="btn-remove" type="submit" aria-label="{% trans 'Remove from wishlist' %}">
+                            <i class="bi bi-trash"></i>
+                          </button>
+                        </form>
+                        {% if not card.in_stock %}
+                        <div class="out-of-stock-badge">{% trans 'Unavailable' %}</div>
+                        {% elif card.on_sale %}
+                        <div class="sale-badge"><span dir="ltr">-{{ card.percent }}%</span></div>
+                        {% endif %}
+                      </div>
+                      <div class="wishlist-content">
+                        <h4><a href="{{ card.product.get_absolute_url }}">{{ card.product.localized_name }}</a></h4>
+                        <div class="product-meta">
+                          {% if rating %}
+                          <div class="rating">
+                            {% for star in rating.full %}<i class="bi bi-star-fill"></i>{% endfor %}{% for star in rating.half %}<i class="bi bi-star-half"></i>{% endfor %}{% for star in rating.empty %}<i class="bi bi-star"></i>{% endfor %}
+                            <span dir="ltr">({{ rating.average }})</span>
+                          </div>
+                          {% endif %}
+                          <div class="price">
+                            <span class="current">{{ card.final|money:currency }}</span>
+                            {% if card.on_sale %}<span class="original">{{ card.regular|money:currency }}</span>{% endif %}
+                          </div>
+                        </div>
+                        {% if not card.in_stock %}
+                        <button type="button" class="btn-notify" disabled>{% trans 'Unavailable' %}</button>
+                        {% elif card.needs_options %}
+                        <a href="{{ card.product.get_absolute_url }}" class="btn-add-cart">{% trans 'Select Options' %}</a>
+                        {% else %}
+                        <form method="post" action="{% url 'cart:add' card.product.pk %}" style="display: contents">
+                          {% csrf_token %}
+                          <input type="hidden" name="next" value="{{ tab_urls.wishlist }}">
+                          <button type="submit" class="btn-add-cart">{% trans 'Add to Cart' %}</button>
+                        </form>
+                        {% endif %}
+                      </div>
+                    </div>
+                    {% endwith %}
+                    {% endfor %}
+                  </div>
+                  {% else %}
+                  <div class="empty-state">
+                    <i class="bi bi-heart"></i>
+                    <p>{% trans 'Your wishlist is empty.' %}</p>
+                    <p class="text-muted">{% trans 'Tap the heart on a product to save it here for later.' %}</p>
+                    <a href="{% url 'home' %}" class="btn btn-primary">{% trans 'Continue shopping' %}</a>
+                  </div>
+                  {% endif %}
+                </div>
+
+                <!-- Reviews Tab -->
+                <div class="tab-pane fade{% if active_tab == 'reviews' %} show active{% endif %}" id="reviews">
+                  <div class="section-header">
+                    <h2>{% trans 'My Reviews' %}</h2>
+                  </div>
+
+                  {% if reviews %}
+                  <div class="reviews-grid">
+                    {% for review in reviews %}
+                    <div class="review-card" id="review-{{ review.pk }}">
+                      <div class="review-header">
+                        <img src="{% if review.product.display_image %}{{ review.product.display_image.url }}{% else %}{% static 'img/logo.webp' %}{% endif %}" alt="{{ review.product.localized_name }}" class="product-image" loading="lazy">
+                        <div class="review-meta">
+                          <h4>{% if review.product.is_active %}<a href="{{ review.product.get_absolute_url }}">{{ review.product.localized_name }}</a>{% else %}{{ review.product.localized_name }}{% endif %}</h4>
+                          <div class="rating">
+                            {% for star in review.stars_filled %}<i class="bi bi-star-fill"></i>{% endfor %}{% for star in review.stars_empty %}<i class="bi bi-star"></i>{% endfor %}
+                            <span dir="ltr">({{ review.rating }}.0)</span>
+                          </div>
+                          <div class="review-date">{{ review.created_at|local_date:"j F Y" }} &middot; <span class="review-status {{ review.status_css }}">{{ review.status_label }}</span></div>
+                        </div>
+                      </div>
+                      <div class="review-content">
+                        {% if review.title %}<strong>{{ review.title }}</strong>{% endif %}
+                        <p>{{ review.body|linebreaksbr }}</p>
+                      </div>
+                      <div class="review-footer">
+                        <button type="button" class="btn-edit" data-bs-toggle="collapse" data-bs-target="#reviewEdit{{ review.pk }}" aria-expanded="false">{% trans 'Edit Review' %}</button>
+                        <form method="post" action="{% url 'accounts:review_delete' review.pk %}" data-confirm="{% trans 'Delete this review?' %}">
+                          {% csrf_token %}
+                          <button type="submit" class="btn-delete">{% trans 'Delete' %}</button>
+                        </form>
+                      </div>
+                      <div class="collapse settings-content edit-panel" id="reviewEdit{{ review.pk }}">
+                        <form method="post" action="{% url 'accounts:review_edit' review.pk %}" class="settings-form" novalidate>
+                          {% csrf_token %}
+                          <div class="row g-3">
+                            <div class="col-md-4">
+                              <label for="reviewRating{{ review.pk }}" class="form-label">{% trans 'Your rating' %}</label>
+                              <select name="rating" id="reviewRating{{ review.pk }}" class="form-select">
+                                {% for n in "54321" %}<option value="{{ n }}"{% if review.rating|stringformat:"d" == n %} selected{% endif %}>{{ n }} &#9733;</option>{% endfor %}
+                              </select>
+                            </div>
+                            <div class="col-md-8">
+                              <label for="reviewTitle{{ review.pk }}" class="form-label">{% trans 'Review title' %}</label>
+                              <input type="text" name="title" id="reviewTitle{{ review.pk }}" value="{{ review.title }}" maxlength="100" class="form-control">
+                            </div>
+                            <div class="col-12">
+                              <label for="reviewBody{{ review.pk }}" class="form-label">{% trans 'Your review' %}</label>
+                              <textarea name="body" id="reviewBody{{ review.pk }}" rows="4" maxlength="2000" required class="form-control">{{ review.body }}</textarea>
+                            </div>
+                          </div>
+                          <p class="small text-muted mt-2 mb-0">{% trans 'An edited review is published again after it has been approved.' %}</p>
+                          <div class="form-buttons mt-3">
+                            <button type="submit" class="btn-save">{% trans 'Save Changes' %}</button>
+                          </div>
+                        </form>
+                      </div>
+                    </div>
+                    {% endfor %}
+                  </div>
+                  {% else %}
+                  <div class="empty-state">
+                    <i class="bi bi-star"></i>
+                    <p>{% trans "You haven't written any reviews yet." %}</p>
+                    <p class="text-muted">{% trans 'You can review a product from its page.' %}</p>
+                  </div>
+                  {% endif %}
+                </div>
+
+                <!-- Addresses Tab -->
+                <div class="tab-pane fade{% if active_tab == 'addresses' %} show active{% endif %}" id="addresses">
+                  <div class="section-header">
+                    <h2>{% trans 'My Addresses' %}</h2>
+                    <div class="header-actions">
+                      <button type="button" class="btn-add-new" data-bs-toggle="collapse" data-bs-target="#addressAddPanel" aria-expanded="{% if open_panel == 'addressAddPanel' %}true{% else %}false{% endif %}">
+                        <i class="bi bi-plus-lg"></i>
+                        {% trans 'Add New Address' %}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="collapse settings-content{% if open_panel == 'addressAddPanel' %} show{% endif %}" id="addressAddPanel">
+                    <div class="settings-section">
+                      <h3>{% trans 'Add New Address' %}</h3>
+                      {% url 'accounts:address_add' as address_add_url %}
+                      {% include "partials/account_address_form.html" with form=address_add_form action=address_add_url submit_label=_("Save address") %}
+                    </div>
+                  </div>
+
+                  {% if address_forms %}
+                  <div class="addresses-grid">
+                    {% for address, form in address_forms %}
+                    <div class="address-card{% if address.is_default %} default{% endif %}">
+                      <div class="card-header">
+                        <h4>{{ address.label }}</h4>
+                        {% if address.is_default %}<span class="default-badge">{% trans 'Default' %}</span>{% endif %}
+                      </div>
+                      <div class="card-body">
+                        <p class="address-text">{{ address.street }}<br>{{ address.city }}, {{ address.province }}{% if address.postal_code %} {{ address.postal_code }}{% endif %}<br>{{ address.country_name }}</p>
+                        <div class="contact-info">
+                          <div><i class="bi bi-person"></i> {{ address.full_name }}</div>
+                          <div><i class="bi bi-telephone"></i> <span dir="ltr">{{ address.phone }}</span></div>
+                        </div>
+                      </div>
+                      <div class="card-actions">
+                        <button type="button" class="btn-edit" data-bs-toggle="collapse" data-bs-target="#addressEdit{{ address.pk }}" aria-expanded="{% if address_edit_pk == address.pk %}true{% else %}false{% endif %}">
+                          <i class="bi bi-pencil"></i>
+                          {% trans 'Edit' %}
+                        </button>
+                        <form method="post" action="{% url 'accounts:address_delete' address.pk %}" data-confirm="{% trans 'Remove this address?' %}">
+                          {% csrf_token %}
+                          <button type="submit" class="btn-remove">
+                            <i class="bi bi-trash"></i>
+                            {% trans 'Remove' %}
+                          </button>
+                        </form>
+                        {% if not address.is_default %}
+                        <form method="post" action="{% url 'accounts:address_default' address.pk %}">
+                          {% csrf_token %}
+                          <button type="submit" class="btn-make-default">{% trans 'Make Default' %}</button>
+                        </form>
+                        {% endif %}
+                      </div>
+                      <div class="collapse settings-content edit-panel{% if address_edit_pk == address.pk %} show{% endif %}" id="addressEdit{{ address.pk }}">
+                        {% url 'accounts:address_edit' address.pk as address_edit_url %}
+                        {% include "partials/account_address_form.html" with form=form action=address_edit_url submit_label=_("Save Changes") %}
+                      </div>
+                    </div>
+                    {% endfor %}
+                  </div>
+                  {% else %}
+                  <div class="empty-state">
+                    <i class="bi bi-geo-alt"></i>
+                    <p>{% trans "You haven't saved any addresses yet." %}</p>
+                  </div>
+                  {% endif %}
+                </div>
+
+                <!-- Settings Tab -->
+                <div class="tab-pane fade{% if active_tab == 'settings' %} show active{% endif %}" id="settings">
+                  <div class="section-header">
+                    <h2>{% trans 'Account Settings' %}</h2>
+                  </div>
+
+                  <div class="settings-content">
+                    <!-- Personal Information -->
+                    <div class="settings-section">
+                      <h3>{% trans 'Personal Information' %}</h3>
+                      <form method="post" action="{% url 'accounts:profile_update' %}" class="settings-form" novalidate>
+                        {% csrf_token %}
+                        {% if profile_form.non_field_errors %}<div class="alert alert-danger py-2" role="alert">{{ profile_form.non_field_errors }}</div>{% endif %}
+                        <div class="row g-3">
+                          {% include "partials/account_field.html" with field=profile_form.first_name %}
+                          {% include "partials/account_field.html" with field=profile_form.last_name %}
+                          {% include "partials/account_field.html" with field=profile_form.email %}
+                          {% include "partials/account_field.html" with field=profile_form.phone %}
+                        </div>
+                        <div class="form-buttons">
+                          <button type="submit" class="btn-save">{% trans 'Save Changes' %}</button>
+                        </div>
+                      </form>
+                    </div>
+
+                    <!-- Email Preferences -->
+                    <div class="settings-section">
+                      <h3>{% trans 'Email Preferences' %}</h3>
+                      <form method="post" action="{% url 'accounts:preferences_update' %}" class="settings-form">
+                        {% csrf_token %}
+                        <div class="preferences-list">
+                          <div class="preference-item">
+                            <div class="preference-info">
+                              <h4>{{ preferences_form.email_order_updates.label }}</h4>
+                              <p>{% trans 'Receive notifications about your order status' %}</p>
+                            </div>
+                            <div class="form-check form-switch">{{ preferences_form.email_order_updates }}</div>
+                          </div>
+                          <div class="preference-item">
+                            <div class="preference-info">
+                              <h4>{{ preferences_form.email_promotions.label }}</h4>
+                              <p>{% trans 'Receive emails about new promotions and deals' %}</p>
+                            </div>
+                            <div class="form-check form-switch">{{ preferences_form.email_promotions }}</div>
+                          </div>
+                          <div class="preference-item">
+                            <div class="preference-info">
+                              <h4>{{ preferences_form.email_newsletter.label }}</h4>
+                              <p>{% trans 'Subscribe to our weekly newsletter' %}</p>
+                            </div>
+                            <div class="form-check form-switch">{{ preferences_form.email_newsletter }}</div>
+                          </div>
+                        </div>
+                        <div class="form-buttons">
+                          <button type="submit" class="btn-save">{% trans 'Save Preferences' %}</button>
+                        </div>
+                      </form>
+                    </div>
+
+                    <!-- Security Settings -->
+                    <div class="settings-section">
+                      <h3>{% trans 'Security' %}</h3>
+                      <form method="post" action="{% url 'accounts:password_change' %}" class="settings-form" novalidate>
+                        {% csrf_token %}
+                        {% if password_form.non_field_errors %}<div class="alert alert-danger py-2" role="alert">{{ password_form.non_field_errors }}</div>{% endif %}
+                        <div class="row g-3">
+                          {% include "partials/account_field.html" with field=password_form.old_password cols="col-md-12" %}
+                          {% include "partials/account_field.html" with field=password_form.new_password1 %}
+                          {% include "partials/account_field.html" with field=password_form.new_password2 %}
+                        </div>
+                        <div class="form-buttons">
+                          <button type="submit" class="btn-save">{% trans 'Update Password' %}</button>
+                        </div>
+                      </form>
+                    </div>
+
+                    <!-- Delete Account -->
+                    <div class="settings-section danger-zone">
+                      <h3>{% trans 'Delete Account' %}</h3>
+                      <div class="danger-zone-content">
+                        <p>{% trans 'Once you delete your account, there is no going back. Your cart, wishlist, addresses and reviews are removed. Past orders are kept for our records.' %}</p>
+                        {% if can_delete_account %}
+                        <button type="button" class="btn-danger" data-bs-toggle="collapse" data-bs-target="#deleteAccountPanel" aria-expanded="{% if delete_form.errors %}true{% else %}false{% endif %}">{% trans 'Delete Account' %}</button>
+                        <div class="collapse{% if delete_form.errors %} show{% endif %}" id="deleteAccountPanel">
+                          <form method="post" action="{% url 'accounts:account_delete' %}" class="settings-form edit-panel" novalidate>
+                            {% csrf_token %}
+                            <div class="row g-3">
+                              {% include "partials/account_field.html" with field=delete_form.password cols="col-md-12" %}
+                              <div class="col-12">
+                                <div class="form-check">
+                                  {{ delete_form.confirm }}
+                                  <label class="form-check-label" for="{{ delete_form.confirm.id_for_label }}">{{ delete_form.confirm.label }}</label>
+                                </div>
+                                {% for error in delete_form.confirm.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+                              </div>
+                            </div>
+                            <div class="form-buttons mt-3">
+                              <button type="submit" class="btn-danger">{% trans 'Permanently Delete My Account' %}</button>
+                            </div>
+                          </form>
+                        </div>
+                        {% else %}
+                        <p class="small text-muted mb-0">{% trans 'Staff accounts can only be removed from the admin panel.' %}</p>
+                        {% endif %}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+    </section><!-- /Account Section -->
+
+  </main>
+{% endblock %}
+
+{% block extra_js %}
+  <script>
+    (function () {
+      // Keep the open tab in the address (?tab=...) so a reload or a shared link opens the same tab.
+      document.querySelectorAll('.account .menu-nav a[data-bs-toggle="tab"]').forEach(function (link) {
+        link.addEventListener('shown.bs.tab', function () {
+          try {
+            var url = new URL(window.location.href);
+            url.searchParams.set('tab', link.getAttribute('href').slice(1));
+            window.history.replaceState(null, '', url);
+          } catch (e) { /* old browser: the tab just is not remembered */ }
+        });
+      });
+      // Forms that carry data-confirm ask before they submit (delete review / remove address).
+      document.addEventListener('submit', function (event) {
+        var message = event.target.getAttribute && event.target.getAttribute('data-confirm');
+        if (message && !window.confirm(message)) { event.preventDefault(); }
+      });
+    })();
+  </script>
+{% endblock %}

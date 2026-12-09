@@ -1,0 +1,80 @@
+{% extends "admin/index.html" %}
+{% load i18n static local_dates %}
+
+{% block content %}
+<section class="bk-dash">
+  <div class="bk-hero bk-tilt" data-depth="6">
+    <div class="bk-hero-text">
+      <h2>{% blocktranslate with name=user.get_short_name|default:user.get_username %}Welcome back, {{ name }}{% endblocktranslate %}</h2>
+      <p>{% translate "Here is what is happening in your store today." %}</p>
+    </div>
+    <div class="bk-actions">
+      {% if perms.shop.add_product %}<a class="bk-btn" href="{% url 'admin:shop_product_add' %}">+ {% translate 'Add product' %}</a>{% endif %}
+      {% if perms.orders.add_order %}<a class="bk-btn bk-btn-ghost" href="{% url 'admin:orders_order_add' %}">+ {% translate 'New order' %}</a>{% endif %}
+      {% if perms.blog.add_article %}<a class="bk-btn bk-btn-ghost" href="{% url 'admin:blog_article_add' %}">+ {% translate 'Add article' %}</a>{% endif %}
+    </div>
+  </div>
+
+  <div class="bk-stats">
+    <div class="bk-card bk-tilt"><span class="bk-ico">🧾</span><div class="bk-num">{{ stats.orders }}</div><div class="bk-lbl">{% translate 'Total orders' %}</div></div>
+    <div class="bk-card bk-tilt"><span class="bk-ico">⏳</span><div class="bk-num">{{ stats.pending }}</div><div class="bk-lbl">{% translate 'Pending orders' %}</div></div>
+    <div class="bk-card bk-tilt"><span class="bk-ico">👗</span><div class="bk-num">{{ stats.products }}</div><div class="bk-lbl">{% translate 'Active products' %}</div></div>
+    <div class="bk-card bk-tilt"><span class="bk-ico">👥</span><div class="bk-num">{{ stats.customers }}</div><div class="bk-lbl">{% translate 'Customers' %}</div></div>
+  </div>
+
+  <div class="bk-grid2">
+    <div class="bk-panel bk-tilt" data-depth="3">
+      <h3>{% translate 'Orders in the last 14 days' %} <small>{{ series_total }}</small></h3>
+      <div class="bk-bars" role="img" aria-label="{% translate 'Orders in the last 14 days' %}">
+        {% for s in series %}
+          <div class="bk-bar" style="--h: {{ s.pct }}%; --i: {{ forloop.counter0 }}" title="{{ s.day|local_date:'Y/m/d' }}: {{ s.n }}">
+            <span class="bk-bar-n">{{ s.n }}</span>
+            <i class="bk-bar-body"></i>
+            <em>{{ s.day|local_date:"j" }}</em>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="bk-panel bk-tilt" data-depth="3">
+      <h3>{% translate 'Paid revenue' %}</h3>
+      {% for r in revenue %}
+        <div class="bk-rev"><span>{{ r.code }}</span><strong>{{ r.total|floatformat:r.fmt }}</strong></div>
+      {% empty %}
+        <p class="bk-empty">{% translate 'No paid orders yet.' %}</p>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="bk-panel">
+    <h3>{% translate 'Latest orders' %}
+      {% if perms.orders.view_order or perms.orders.change_order %}<a href="{% url 'admin:orders_order_changelist' %}">{% translate 'View all' %} →</a>{% endif %}
+    </h3>
+    {% if latest_orders %}
+    <div class="bk-table-wrap">
+      <table class="bk-table">
+        <thead><tr>
+          <th>{% translate 'Order' %}</th><th>{% translate 'Customer' %}</th><th>{% translate 'Total' %}</th><th>{% translate 'Status' %}</th><th>{% translate 'Date' %}</th>
+        </tr></thead>
+        <tbody>
+        {% for o in latest_orders %}
+          <tr>
+            <td><a href="{% url 'admin:orders_order_change' o.pk %}">{{ o.number }}</a></td>
+            <td>{{ o.full_name }}</td>
+            <td dir="ltr">{{ o.total|floatformat:"-3g" }} {{ o.currency }}</td>
+            <td><span class="bk-pill bk-st-{{ o.status }}">{{ o.get_status_display }}</span></td>
+            <td>{{ o.created_at|local_date:"Y/m/d" }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+      <p class="bk-empty">{% translate 'No orders yet.' %}</p>
+    {% endif %}
+  </div>
+
+  <h2 class="bk-section-title">{% translate 'All sections' %}</h2>
+</section>
+{{ block.super }}
+{% endblock %}

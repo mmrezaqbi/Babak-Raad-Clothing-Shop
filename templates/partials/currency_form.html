@@ -1,0 +1,13 @@
+{% load i18n %}
+{% if currency_options|length > 1 %}
+<form action="{% url 'set_currency' %}" method="post" class="d-inline-flex align-items-center gap-2">
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ request.get_full_path }}">
+  <select name="currency" class="form-select form-select-sm w-auto" aria-label="{% trans 'Currency' %}" onchange="this.form.submit()">
+    {% for code, name in currency_options %}
+    <option value="{{ code }}"{% if code == currency %} selected{% endif %}>{{ name }}</option>
+    {% endfor %}
+  </select>
+  <noscript><button type="submit" class="btn btn-sm btn-outline-primary">{% trans 'Apply' %}</button></noscript>
+</form>
+{% endif %}

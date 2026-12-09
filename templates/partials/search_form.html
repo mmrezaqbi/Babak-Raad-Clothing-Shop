@@ -1,0 +1,16 @@
+{% load i18n %}
+{# Live (AJAX) search box. Needs: sid (unique id prefix). Optional: extra_class. Without JavaScript it is a normal GET form. #}
+<form class="search-form{% if extra_class %} {{ extra_class }}{% endif %}" action="{% url 'search' %}" method="get" role="search"
+      data-search-form data-suggest-url="{% url 'search_suggest' %}"
+      data-msg-loading="{% trans 'Searching…' %}" data-msg-empty="{% trans 'No results found' %}"
+      data-msg-error="{% trans 'Search failed. Please try again.' %}" data-msg-all="{% trans 'View all results' %}"
+      data-msg-products="{% trans 'Products' %}" data-msg-articles="{% trans 'Articles' %}">
+  <div class="input-group">
+    <input type="text" name="q" id="{{ sid }}-input" class="form-control" value="{{ search_query|default:'' }}"
+           placeholder="{% trans 'Search for products' %}" aria-label="{% trans 'Search for products' %}"
+           autocomplete="off" maxlength="100" enterkeyhint="search"
+           role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="{{ sid }}-panel">
+    <button class="btn" type="submit" aria-label="{% trans 'Search' %}"><i class="bi bi-search"></i></button>
+  </div>
+  <div class="search-suggest" id="{{ sid }}-panel" role="listbox" aria-label="{% trans 'Search results' %}" hidden></div>
+</form>

@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+{% load static i18n money specs l10n %}
+{# Compare page. Context: wishlist.views.compare_page (cards, compare_max). Styles: static/css/compare.css, behaviour: static/js/compare.js #}
+{% block title %}{% trans 'Compare' %} - {{ site.site_name|default:"Babak Raad" }}{% endblock %}
+{% block body_class %}compare-page{% endblock %}
+{% block robots %}noindex{% endblock %}
+{% block seo_links %}{% endblock %}
+{% block extra_css %}<link href="{% static 'css/compare.css' %}" rel="stylesheet">{% endblock %}
+
+{% block content %}
+<main class="main cmp-page" data-cmp data-max="{{ compare_max }}" data-shop="{% url 'shop:list' %}">
+
+  <!-- ============ Hero ============ -->
+  <section class="cmp-hero" aria-labelledby="cmp-title">
+    <span class="cmp-orb cmp-orb-1" aria-hidden="true"></span>
+    <span class="cmp-orb cmp-orb-2" aria-hidden="true"></span>
+    <div class="container">
+      <nav class="cmp-crumbs" aria-label="{% trans 'Breadcrumb' %}">
+        <ol>
+          <li><a href="{% url 'home' %}">{% trans 'Home' %}</a></li>
+          <li class="current" aria-current="page">{% trans 'Compare' %}</li>
+        </ol>
+      </nav>
+      <div class="row align-items-center gy-4">
+        <div class="col-lg-6 cmp-copy">
+          <span class="cmp-badge"><i class="bi bi-arrow-left-right"></i> <span dir="ltr"><b data-cmp-count>{{ cards|length }}</b>/{{ compare_max }}</span></span>
+          <h1 id="cmp-title">{% trans 'Compare' %}</h1>
+          <p class="cmp-lead">{% blocktrans with n=compare_max %}Add up to {{ n }} products to compare them side by side.{% endblocktrans %}</p>
+        </div>
+        <div class="col-lg-6">
+          <div class="cmp-stage" data-cmp-stage aria-hidden="true">
+            {% for card in cards %}
+            <a class="cmp-slot" style="--k:{{ forloop.counter0 }}" href="{{ card.product.get_absolute_url }}" data-pid="{{ card.product.pk }}" tabindex="-1">
+              <img src="{% if card.image %}{{ card.image.url }}{% else %}{% static 'img/logo.webp' %}{% endif %}" alt="" width="160" height="213"{% if not forloop.first %} loading="lazy"{% endif %}>
+              <i class="bi bi-plus-lg"></i>
+            </a>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="cmp-section">
+    <div class="container">
+      {% if not cards %}
+      <!-- ============ Empty ============ -->
+      <div class="cmp-empty">
+        <div class="cmp-empty-art" aria-hidden="true"><span></span><span></span><i class="bi bi-arrow-left-right"></i></div>
+        <h2>{% trans 'Your compare list is empty.' %}</h2>
+        <p>{% blocktrans with n=compare_max %}Add up to {{ n }} products to compare them side by side.{% endblocktrans %}</p>
+        <a href="{% url 'home' %}" class="cmp-btn cmp-btn-primary">{% trans 'Continue shopping' %}</a>
+      </div>
+      {% else %}
+      <!-- ============ Toolbar ============ -->
+      <div class="cmp-bar">
+        <form method="post" action="{% url 'wishlist:compare_clear' %}">
+          {% csrf_token %}
+          <button type="submit" class="cmp-btn cmp-btn-line"><i class="bi bi-trash3"></i> {% trans 'Clear all' %}</button>
+        </form>
+        {% if cards|length > 1 %}
+        <label class="cmp-diffbtn">
+          <input type="checkbox" id="cmp-diff" data-cmp-diff>
+          <span class="cmp-switch" aria-hidden="true"></span>
+          <span>{% trans 'Show differences only' %}</span>
+          <em class="cmp-diffcount" data-cmp-diffcount hidden></em>
+        </label>
+        {% endif %}
+        <div class="cmp-currency">{% include "partials/currency_form.html" %}</div>
+      </div>
+
+      <!-- ============ Board ============ -->
+      <div class="cmp-board" role="table" aria-label="{% trans 'Compare' %}" data-cmp-board style="--n:{{ cards|length }}">
+
+        <div class="cmp-products" role="row" data-cmp-products>
+          <div class="cmp-corner" role="presentation"></div>
+          {% for card in cards %}
+          <div class="cmp-pcard" role="columnheader" data-pid="{{ card.product.pk }}" data-price="{% localize off %}{{ card.final }}{% endlocalize %}" data-cmp-tilt style="--i:{{ forloop.counter0 }}">
+            <div class="cmp-pcard-in">
+              <div class="cmp-media">
+                <a href="{{ card.product.get_absolute_url }}" tabindex="-1" aria-hidden="true"><img src="{% if card.image %}{{ card.image.url }}{% else %}{% static 'img/logo.webp' %}{% endif %}" alt="{{ card.product.localized_name }}" loading="lazy"></a>
+                <span class="cmp-glare" aria-hidden="true"></span>
+                <form method="post" action="{% url 'wishlist:compare_toggle' card.product.pk %}" class="cmp-remove-form" data-pid="{{ card.product.pk }}">
+                  {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+                  <button type="submit" class="cmp-x" aria-label="{% trans 'Remove' %}" title="{% trans 'Remove' %}"><i class="bi bi-x-lg"></i></button>
+                </form>
+                <div class="cmp-tags">
+                  {% if card.on_sale %}<span class="cmp-tag cmp-tag-sale" dir="ltr">-{{ card.percent }}%</span>{% endif %}
+                  {% if card.is_new %}<span class="cmp-tag cmp-tag-new">{% trans 'New' %}</span>{% endif %}
+                </div>
+                <span class="cmp-best" data-cmp-best hidden><i class="bi bi-patch-check-fill"></i> {% trans 'Best price' %}</span>
+              </div>
+              <div class="cmp-pbody">
+                {% if card.category %}<p class="cmp-cat">{{ card.category }}</p>{% endif %}
+                <h2 class="cmp-name"><a href="{{ card.product.get_absolute_url }}">{{ card.product.localized_name }}</a></h2>
+                <p class="cmp-price"><strong>{{ card.final|money:currency }}</strong>{% if card.on_sale %} <del>{{ card.regular|money:currency }}</del>{% endif %}</p>
+                {% if card.colors %}<p class="cmp-dots-colors">{% for name, hex in card.colors|slice:":6" %}<i style="--c:{{ hex }}" title="{{ name }}"></i>{% endfor %}</p>{% endif %}
+                <div class="cmp-cta">{% include "partials/compare_cta.html" %}</div>
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+
+        <div class="cmp-dots" data-cmp-dots aria-hidden="true"></div>
+
+        {# sticky mini header (desktop): shows which column is which once the cards scrolled away #}
+        <div class="cmp-mini" data-cmp-mini aria-hidden="true">
+          <div class="cmp-mini-in">
+            <div></div>
+            {% for card in cards %}
+            <div class="cmp-mini-item" data-pid="{{ card.product.pk }}">
+              <img src="{% if card.image %}{{ card.image.url }}{% else %}{% static 'img/logo.webp' %}{% endif %}" alt="" width="40" height="53">
+              <span><b>{{ card.product.localized_name }}</b><small>{{ card.final|money:currency }}</small></span>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="cmp-list">
+          <div class="cmp-row" role="row" data-cmp-row="price" style="--r:0">
+            <div class="cmp-label" role="rowheader"><i class="bi bi-tag"></i>{% trans 'Price' %}</div>
+            {% for card in cards %}
+            <div class="cmp-cell" role="cell" data-pid="{{ card.product.pk }}"><span class="cmp-who">{{ card.product.localized_name|truncatechars:24 }}</span>
+              <span class="cmp-val">{{ card.final|money:currency }}</span>{% if card.on_sale %}<del class="cmp-old">{{ card.regular|money:currency }}</del>{% endif %}</div>
+            {% endfor %}
+          </div>
+
+          <div class="cmp-row" role="row" data-cmp-row style="--r:1">
+            <div class="cmp-label" role="rowheader"><i class="bi bi-grid"></i>{% trans 'Categories' %}</div>
+            {% for card in cards %}<div class="cmp-cell" role="cell" data-pid="{{ card.product.pk }}"><span class="cmp-who">{{ card.product.localized_name|truncatechars:24 }}</span><span class="cmp-val">{{ card.category|default:"—" }}</span></div>{% endfor %}
+          </div>
+
+          <div class="cmp-row" role="row" data-cmp-row style="--r:2">
+            <div class="cmp-label" role="rowheader"><i class="bi bi-rulers"></i>{% trans 'Size' %}</div>
+            {% for card in cards %}<div class="cmp-cell" role="cell" data-pid="{{ card.product.pk }}"><span class="cmp-who">{{ card.product.localized_name|truncatechars:24 }}</span><span class="cmp-val">{% for s in card.product.sizes.all %}<span class="cmp-chip">{{ s.localized_name }}</span>{% empty %}—{% endfor %}</span></div>{% endfor %}
+          </div>
+
+          <div class="cmp-row" role="row" data-cmp-row style="--r:3">
+            <div class="cmp-label" role="rowheader"><i class="bi bi-palette"></i>{% trans 'Color' %}</div>
+            {% for card in cards %}
+            <div class="cmp-cell" role="cell" data-pid="{{ card.product.pk }}"><span class="cmp-who">{{ card.product.localized_name|truncatechars:24 }}</span>
+              <span class="cmp-val">{% if card.colors %}{% for name, hex in card.colors %}<span class="cmp-chip"><i style="--c:{{ hex }}"></i>{{ name }}</span>{% endfor %}{% else %}{% for c in card.product.colors.all %}<span class="cmp-chip">{{ c.localized_name }}</span>{% empty %}—{% endfor %}{% endif %}</span></div>
+            {% endfor %}
+          </div>
+
+          {% spec_keys as spec_key_list %}
+          {% for key in spec_key_list %}
+          <div class="cmp-row" role="row" data-cmp-row style="--r:{{ forloop.counter|add:3 }}">
+            <div class="cmp-label" role="rowheader"><i class="bi bi-list-check"></i>{% spec_label_for key %}</div>
+            {% for card in cards %}<div class="cmp-cell" role="cell" data-pid="{{ card.product.pk }}"><span class="cmp-who">{{ card.product.localized_name|truncatechars:24 }}</span><span class="cmp-val">{{ card.product|spec_value:key|default:"—" }}</span></div>{% endfor %}
+          </div>
+          {% endfor %}
+
+          <div class="cmp-row" role="row" data-cmp-row style="--r:20">
+            <div class="cmp-label" role="rowheader"><i class="bi bi-box-seam"></i>{% trans 'Availability' %}</div>
+            {% for card in cards %}
+            <div class="cmp-cell" role="cell" data-pid="{{ card.product.pk }}"><span class="cmp-who">{{ card.product.localized_name|truncatechars:24 }}</span>
+              <span class="cmp-val">{% if card.in_stock %}<span class="cmp-pill cmp-pill-ok"><i class="bi bi-check-circle-fill"></i> {% trans 'Available' %}</span>{% else %}<span class="cmp-pill cmp-pill-no"><i class="bi bi-x-circle-fill"></i> {% trans 'Unavailable' %}</span>{% endif %}</span></div>
+            {% endfor %}
+          </div>
+
+          <div class="cmp-row cmp-row-actions" role="row" style="--r:21">
+            <div class="cmp-label" role="rowheader"><i class="bi bi-bag-plus"></i></div>
+            {% for card in cards %}<div class="cmp-cell" role="cell" data-pid="{{ card.product.pk }}">{% include "partials/compare_cta.html" %}</div>{% endfor %}
+          </div>
+        </div>
+
+        <p class="cmp-allsame" data-cmp-allsame hidden><i class="bi bi-emoji-neutral"></i> {% trans 'No differences found' %}</p>
+      </div>
+      {% endif %}
+    </div>
+  </section>
+</main>
+{% endblock %}
+
+{% block extra_js %}<script src="{% static 'js/compare.js' %}" defer></script>{% endblock %}

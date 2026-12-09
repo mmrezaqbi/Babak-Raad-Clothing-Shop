@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% load i18n static money seo_tags %}
+{# The deals page: discounted products + single sizes. Context: deals.views.deals_page #}
+{% block title %}{{ seo.title }}{% endblock %}
+{% block meta_description %}{{ seo.description|truncatechars:320 }}{% endblock %}
+{% block meta_keywords %}{{ seo.keywords }}{% endblock %}
+{% block body_class %}deals-body{% endblock %}
+{% block extra_css %}<link href="{% static 'css/deals.css' %}" rel="stylesheet">{% endblock %}
+
+{# base.html prints the one and only robots tag; this page just gives it its own value #}
+{% block robots %}{{ seo.robots }}{% endblock %}
+
+{% block extra_meta %}
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="{{ seo.site_name }}">
+  <meta property="og:locale" content="{{ seo.og_locale }}">
+  <meta property="og:title" content="{{ seo.title }}">
+  <meta property="og:description" content="{{ seo.description|truncatechars:300 }}">
+  <meta property="og:url" content="{{ seo.canonical }}">
+  {% if seo.og_image %}<meta property="og:image" content="{{ seo.og_image }}">{% endif %}
+  <meta name="twitter:card" content="{% if seo.og_image %}summary_large_image{% else %}summary{% endif %}">
+  <meta name="twitter:title" content="{{ seo.title }}">
+  <meta name="twitter:description" content="{{ seo.description|truncatechars:200 }}">
+  {% if seo.og_image %}<meta name="twitter:image" content="{{ seo.og_image }}">{% endif %}
+  {% if seo.jsonld %}<script type="application/ld+json">{{ seo.jsonld|safe }}</script>{% endif %}
+{% endblock %}
+{# the page writes its own Open Graph tags above; keep the layout's default ones from being added a second time #}
+{% block og_meta %}{% endblock %}
+
+{% block seo_links %}
+  <link rel="canonical" href="{{ seo.canonical }}">
+  {% if seo.alternates %}
+  {% get_available_languages as LANGS %}
+  {% for code, name in LANGS %}
+  <link rel="alternate" hreflang="{{ code }}" href="{% abs_url_for_lang code %}">
+  {% endfor %}
+  <link rel="alternate" hreflang="x-default" href="{% abs_url_for_lang 'fa' %}">
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+<main class="main deals-page{% if cfg.enable_3d %} deals-3d{% endif %}">
+
+  <!-- ============ Hero ============ -->
+  <section class="deals-hero" aria-labelledby="deals-title">
+    <div class="deals-hero-bg"{% if cfg.hero_image %} style="--hero-img: url('{{ cfg.hero_image.url }}')"{% endif %}></div>
+    <span class="deals-orb deals-orb-1" aria-hidden="true"></span>
+    <span class="deals-orb deals-orb-2" aria-hidden="true"></span>
+
+    <div class="container deals-hero-in">
+      <nav class="deals-crumbs" aria-label="{% trans 'Breadcrumb' %}">
+        <ol>
+          <li><a href="{% url 'home' %}">{% trans 'Home' %}</a></li>
+          <li class="current" aria-current="page">{{ copy.title }}</li>
+        </ol>
+      </nav>
+
+      {% if preview_only %}
+      <p class="deals-preview" role="note"><i class="bi bi-eye"></i> {% trans 'Preview: this page is not published yet, only staff can see it.' %}</p>
+      {% endif %}
+
+      <div class="row align-items-center gy-5">
+        <div class="col-lg-{% if hero_cards %}6{% else %}8{% endif %} deals-copy">
+          {% if copy.badge %}<span class="deals-badge"><i class="bi bi-lightning-charge-fill"></i> {{ copy.badge }}</span>{% endif %}
+          <h1 id="deals-title">{{ copy.title }}</h1>
+          {% if copy.subtitle %}<p class="deals-lead">{{ copy.subtitle }}</p>{% endif %}
+
+          {% if max_percent %}
+          <p class="deals-upto"><span>{% trans 'Up to' %}</span><strong dir="ltr">{{ max_percent }}%</strong><span>{% trans 'Off' %}</span></p>
+          {% endif %}
+
+          {% if countdown_end %}
+          <div class="deals-timer">
+            <p class="deals-timer-label"><i class="bi bi-alarm"></i> {% trans 'Ends in' %}</p>
+            {# .countdown + .count-* are filled by main.js #}
+            <div class="countdown deals-clock" data-count="{{ countdown_end|date:'c' }}" dir="ltr" role="timer">
+              <div class="deals-clock-cell"><b class="count-days">0</b><small>{% trans 'Days' %}</small></div>
+              <div class="deals-clock-cell"><b class="count-hours">0</b><small>{% trans 'Hours' %}</small></div>
+              <div class="deals-clock-cell"><b class="count-minutes">0</b><small>{% trans 'Minutes' %}</small></div>
+              <div class="deals-clock-cell"><b class="count-seconds">0</b><small>{% trans 'Seconds' %}</small></div>
+            </div>
+          </div>
+          {% endif %}
+
+          <div class="deals-cta">
+            {% if deal_count and cfg.show_discounts %}<a href="#deals-products" class="deals-btn deals-btn-primary">{% trans 'Shop the deals' %} <i class="bi bi-arrow-down-short"></i></a>{% endif %}
+            {% if onesize %}<a href="#deals-onesize" class="deals-btn deals-btn-ghost">{% trans 'Last sizes' %}</a>{% endif %}
+          </div>
+        </div>
+
+        {% if hero_cards %}
+        <div class="col-lg-6">
+          <div class="deals-stage" data-deals-stage>
+            <span class="deals-ring" aria-hidden="true"></span>
+            {% for card in hero_cards %}
+            <a class="deals-float deals-float-{{ forloop.counter }}" href="{{ card.product.get_absolute_url }}" aria-label="{{ card.product.localized_name }}">
+              <img src="{% if card.image %}{{ card.image.url }}{% else %}{% static 'img/logo.webp' %}{% endif %}" alt="{{ card.product.localized_name }}" width="240" height="320"{% if forloop.first %} fetchpriority="high"{% else %} loading="lazy"{% endif %}>
+              <span class="deals-float-off" dir="ltr">-{{ card.percent }}%</span>
+              <span class="deals-float-price">{{ card.final|money:currency }}</span>
+            </a>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </section><!-- /Hero -->
+
+  {% if not deal_count and not onesize %}
+  <section class="deals-section">
+    <div class="container">
+      <div class="deals-empty">
+        <i class="bi bi-tag"></i>
+        <h2>{% trans 'No deals right now.' %}</h2>
+        <p>{% trans 'Check back soon, new deals land often.' %}</p>
+        <a href="{% url 'shop:list' %}" class="deals-btn deals-btn-primary">{% trans 'Browse all products' %}</a>
+      </div>
+    </div>
+  </section>
+  {% endif %}
+
+  {% include "partials/deals_products.html" %}
+  {% include "partials/deals_onesize.html" %}
+
+</main>
+{% endblock %}
+
+{% block extra_js %}<script src="{% static 'js/deals.js' %}" defer></script>{% endblock %}

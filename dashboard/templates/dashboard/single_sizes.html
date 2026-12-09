@@ -1,0 +1,40 @@
+{% extends "dashboard/base.html" %}
+{% load static panel_i18n %}
+{% block title %}{{ "تک‌سایزها"|pt }}{% endblock %}
+{% block heading %}<i class="bi bi-tags"></i> {{ "تک‌سایزها"|pt }}{% endblock %}
+{% block content %}
+<section class="panel">
+  <div class="toolbar">
+    <nav class="chips">
+      {% for n, count in counts %}
+      <a class="chip{% if n == sizes %} on{% endif %}" href="?sizes={{ n }}"{% if n == sizes %} aria-current="page"{% endif %}>{% if n == 1 %}{{ "تک‌سایزها"|pt }}{% else %}{{ "دو سایز"|pt }}{% endif %} ({{ count }})</a>
+      {% endfor %}
+    </nav>
+    <span class="muted push">{% ptf "{n} مورد" n=items|length %}</span>
+  </div>
+  <p class="muted">{% if sizes == 1 %}{{ "رنگ‌هایی که فقط یک سایزشان موجود است و موجودی سایزهای دیگرشان صفر است."|pt }}{% else %}{{ "رنگ‌هایی که فقط دو سایزشان موجود است و موجودی سایزهای دیگرشان صفر است."|pt }}{% endif %}</p>
+
+  <div class="ss-list" data-loading="{{ 'در حال بارگذاری…'|pt }}" data-error="{{ 'ارتباط با سرور برقرار نشد؛ دوباره تلاش کنید.'|pt }}">
+    {% for r in items %}
+    <div class="ss-item">
+      <button type="button" class="ss-head" aria-expanded="false" aria-controls="ss-{{ r.product.pk }}-{{ r.color_id }}"
+              data-url="{% url 'dashboard:single_size_form' r.product.pk r.color_id %}">
+        {% if r.product.featured_image %}<img class="thumb" src="{{ r.product.featured_image.url }}" alt="">{% else %}<span class="thumb ss-noimg"><i class="bi bi-image"></i></span>{% endif %}
+        <span class="ss-name"><b>{{ r.product.name }}</b>
+          {% if r.color %}<small>{% if r.color.hex_code %}<i class="ss-dot" style="background:{{ r.color.hex_code }}"></i>{% endif %}{{ r.color.name }}</small>{% endif %}</span>
+        <span class="ss-sizes">{% for e in r.sizes %}<span class="badge">{{ e.size }} × {{ e.units }}</span>{% endfor %}</span>
+        <span class="ss-price">
+          <span class="badge" data-v="{% if r.paused %}pending{% else %}approved{% endif %}" data-price{% if not r.offer %} hidden{% endif %}>{{ "قیمت تک‌سایز"|pt }}: <bdi data-amount>{% if r.offer %}{{ r.offer.price|floatformat:"0g" }}{% endif %}</bdi></span>
+          <span class="badge" data-v="pending" data-paused{% if not r.paused %} hidden{% endif %}>{{ "متوقف"|pt }}</span>
+        </span>
+        <i class="bi bi-list ss-burger" aria-hidden="true"></i>
+      </button>
+      <div class="ss-body" id="ss-{{ r.product.pk }}-{{ r.color_id }}" inert><div class="ss-inner"></div></div>
+    </div>
+    {% empty %}
+    <p class="empty">{{ "موردی با این شرایط پیدا نشد."|pt }}</p>
+    {% endfor %}
+  </div>
+</section>
+<script src="{% static 'dashboard/js/single-sizes.js' %}"></script>
+{% endblock %}

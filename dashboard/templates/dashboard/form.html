@@ -1,0 +1,68 @@
+{% extends "dashboard/base.html" %}
+{% load panel_i18n %}
+{% block title %}{{ res.title|pt }}{% endblock %}
+{% block heading %}<i class="bi {{ res.icon }}"></i> {% if creating %}{{ "افزودن"|pt }}{% else %}{{ "ویرایش"|pt }}{% endif %} · {{ res.title|pt }}{% endblock %}
+{% block content %}
+{% for s in info %}
+<section class="panel"><h2>{{ s.title }}</h2><dl class="info">
+  {% for label, c in s.rows %}<div><dt>{{ label }}</dt><dd>{% if c.0 == "badge" %}<span class="badge" data-v="{{ c.2 }}">{{ c.1 }}</span>{% elif c.0 == "bool" %}{% if c.2 %}{{ "بله"|pt }}{% else %}{{ "خیر"|pt }}{% endif %}{% else %}{{ c.1 }}{% endif %}</dd></div>{% endfor %}
+</dl></section>
+{% endfor %}
+{% for t in tables %}
+<section class="panel"><h2>{{ t.title }}</h2><div class="tbl-wrap"><table class="tbl">
+  <thead><tr>{% for h in t.heads %}<th>{{ h }}</th>{% endfor %}</tr></thead>
+  {% for row in t.rows %}<tr>{% for c in row %}<td>{{ c.1 }}</td>{% endfor %}</tr>{% endfor %}
+</table></div></section>
+{% endfor %}
+
+<form method="post" enctype="multipart/form-data" novalidate{% if tabs %} data-tab="{{ active_tab }}"{% endif %}>
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="toast error">{% for e in form.non_field_errors %}<div>{{ e|pt }}</div>{% endfor %}</div>{% endif %}
+  {% if tabs %}
+  <div class="lang-tabs" role="tablist" aria-label="{{ 'زبان محتوا'|pt }}">
+    {% for tab in tabs %}<button type="button" role="tab" data-go="{{ tab.code }}" lang="{{ tab.code }}" aria-selected="{% if tab.code == active_tab %}true{% else %}false{% endif %}" class="{% if tab.bad %}has-error{% endif %}"{% if tab.bad %} title="{{ 'این تب خطا دارد'|pt }}"{% endif %}>{{ tab.label }}</button>{% endfor %}
+  </div>
+  {% endif %}
+  {% for p in panes %}
+  <section class="panel lang-pane" role="tabpanel" data-lang="{{ p.code }}">
+    <h2 lang="{{ p.code }}">{{ p.label }}</h2>
+    {% if p.code != "fa" %}<p class="muted">{{ "هر فیلدی که خالی بماند، در سایت متن یا تصویر فارسی نمایش داده می‌شود."|pt }}</p>{% endif %}
+    {% for g in p.groups %}
+    <h3>{{ g.title }}</h3>
+    <div class="grid">{% for f in g.fields %}{% include "dashboard/_field.html" %}{% endfor %}</div>
+    {% endfor %}
+  </section>
+  {% endfor %}
+  {% if panes and sections %}<p class="shared-note">{{ "تنظیمات مشترک بین همهٔ زبان‌ها"|pt }}</p>{% endif %}
+  {% for s in sections %}
+  <section class="panel"><h2>{{ s.title }}</h2>
+    <div class="grid">{% for f in s.fields %}{% include "dashboard/_field.html" %}{% endfor %}</div>
+  </section>
+  {% endfor %}
+
+  {% for s in sets %}{% with fs=s.fs empty=s.fs.empty_form %}
+  <section class="panel inl" data-prefix="{{ fs.prefix }}"><h2>{{ s.title }}</h2>
+    {{ fs.management_form }}{% if fs.non_form_errors %}<div class="toast error">{% for e in fs.non_form_errors %}<div>{{ e|pt }}</div>{% endfor %}</div>{% endif %}
+    <div class="tbl-wrap"><table class="tbl edit">
+      <thead><tr>{% for f in empty.visible_fields %}<th{% if f.field.panel_lang %} data-lang="{{ f.field.panel_lang }}"{% endif %}>{{ f.label }}</th>{% endfor %}</tr></thead>
+      <tbody>
+      {% for form in fs %}<tr>{% for h in form.hidden_fields %}{{ h }}{% endfor %}
+        {% for f in form.visible_fields %}<td{% if f.field.panel_lang %} data-lang="{{ f.field.panel_lang }}"{% endif %}>{{ f }}{% for e in f.errors %}<em>{{ e|pt }}</em>{% endfor %}</td>{% endfor %}</tr>
+        {% if form.non_field_errors %}<tr><td colspan="9">{% for e in form.non_field_errors %}<em>{{ e|pt }}</em>{% endfor %}</td></tr>{% endif %}
+      {% endfor %}
+      </tbody>
+    </table></div>
+    <template>
+      <tr>{% for h in empty.hidden_fields %}{{ h }}{% endfor %}{% for f in empty.visible_fields %}<td{% if f.field.panel_lang %} data-lang="{{ f.field.panel_lang }}"{% endif %}>{{ f }}</td>{% endfor %}</tr>
+    </template>
+    <button type="button" class="btn ghost sm add-row"><i class="bi bi-plus-lg"></i>{{ "ردیف جدید"|pt }}</button>
+  </section>
+  {% endwith %}{% endfor %}
+
+  <div class="actions">
+    <button class="btn primary" type="submit"><i class="bi bi-check2"></i>{{ "ذخیره"|pt }}</button>
+    {% if not res.singleton %}<a class="btn ghost" href="{% url 'dashboard:list' res.key %}">{{ "بازگشت"|pt }}</a>{% endif %}
+    {% if can_delete %}<a class="btn danger push" href="{% url 'dashboard:delete' res.key obj.pk %}"><i class="bi bi-trash"></i>{{ "حذف"|pt }}</a>{% endif %}
+  </div>
+</form>
+{% endblock %}

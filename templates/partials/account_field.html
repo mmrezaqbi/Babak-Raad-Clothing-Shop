@@ -1,0 +1,6 @@
+{# One labelled form field with its errors. Needs: field. Optional: cols (grid class, default col-md-6). #}
+<div class="{{ cols|default:'col-md-6' }}">
+  <label for="{{ field.id_for_label }}" class="form-label">{{ field.label }}</label>
+  {{ field }}
+  {% for error in field.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+</div>

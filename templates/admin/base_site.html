@@ -1,0 +1,55 @@
+{% extends "admin/base.html" %}
+{% load i18n static %}
+
+{% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | {{ site_title|default:_('Django site admin') }}{% endblock %}
+
+{% block extrastyle %}{{ block.super }}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300..800&family=Inter:wght@400..700&display=swap">
+<link rel="stylesheet" href="{% static 'admin_theme/css/babak-admin.css' %}">
+{% endblock %}
+
+{% block extrabody %}{{ block.super }}
+<div class="bk-orbs" aria-hidden="true"><i></i><i></i><i></i></div>
+<script src="{% static 'admin_theme/js/babak-admin.js' %}" defer></script>
+{% endblock %}
+
+{% block branding %}
+<div id="site-name">
+  <a href="{% url 'admin:index' %}" class="bk-brand">
+    <span class="bk-logo" aria-hidden="true"><b>B</b></span>
+    <span class="bk-brand-text">{{ site_header|default:_('Django administration') }}</span>
+  </a>
+</div>
+{% if user.is_anonymous %}
+  {% include "admin/bk_theme_toggle.html" %}
+{% endif %}
+{% endblock %}
+
+{% block userlinks %}
+  {% get_current_language as CURRENT_LANG %}
+  {% get_available_languages as LANGS %}
+  <form class="bk-lang" action="{% url 'set_language' %}" method="post" aria-label="{% translate 'Language' %}">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+    {% for code, name in LANGS %}
+      <button type="submit" name="language" value="{{ code }}" lang="{{ code }}"{% if code == CURRENT_LANG %} class="is-on" aria-current="true"{% endif %}>{{ code|upper }}</button>
+    {% endfor %}
+  </form>
+  {% include "admin/bk_theme_toggle.html" %}
+  {% if site_url %}<a href="{{ site_url }}" class="bk-chip">{% translate 'View site' %}</a>{% endif %}
+  {% if user.has_usable_password %}
+    <a href="{% url 'admin:password_change' %}" class="bk-chip">{% translate 'Change password' %}</a>
+  {% endif %}
+  <form id="logout-form" method="post" action="{% url 'admin:logout' %}">
+    {% csrf_token %}
+    <button type="submit">{% translate 'Log out' %}</button>
+  </form>
+{% endblock %}
+
+{% block welcome-msg %}
+  <span class="bk-welcome">{% firstof user.get_short_name user.get_username %}</span>
+{% endblock %}
+
+{% block nav-global %}{% endblock %}

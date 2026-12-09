@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% load i18n seo_tags %}
+{% block title %}{{ page.seo_title_or_title }} - {{ site.site_name|default:"Babak Raad" }}{% endblock %}
+{% block meta_description %}{{ page.meta_description|default:site.default_meta_description }}{% endblock %}
+{% block robots %}{% if page.noindex %}noindex, nofollow{% else %}{{ block.super }}{% endif %}{% endblock %}
+{% block seo_links %}{% if page.canonical_url %}<link rel="canonical" href="{{ page.canonical_url }}">{% else %}{{ block.super }}{% endif %}{% endblock %}
+{% block og_title %}{{ page.seo_title_or_title }}{% endblock %}
+{% block og_description %}{{ page.meta_description|default:site.default_meta_description }}{% endblock %}
+{% block og_image_tag %}{% if page.og_image %}<meta property="og:image" content="{{ page.og_image.url|abs_url }}">{% elif page.hero_image %}<meta property="og:image" content="{{ page.hero_image.url|abs_url }}">{% else %}{{ block.super }}{% endif %}{% endblock %}
+{% block jsonld %}{% url 'home' as home_url %}{% breadcrumb_jsonld _('Home') home_url page.title %}{% endblock %}
+{% block body_class %}site-page{% endblock %}
+
+{% block content %}
+  <main class="main">
+
+    {% if page.show_title_bar %}
+    <div class="page-title light-background">
+      <div class="container d-lg-flex justify-content-between align-items-center">
+        <h1 class="mb-2 mb-lg-0">{{ page.title }}</h1>
+        <nav class="breadcrumbs">
+          <ol>
+            <li><a href="{% url 'home' %}">{% trans 'Home' %}</a></li>
+            <li class="current">{{ page.title }}</li>
+          </ol>
+        </nav>
+      </div>
+    </div>
+    {% endif %}
+
+    <section class="section">
+      <div class="container">
+        <div class="row justify-content-center">
+          <div class="{% if page.width == 'narrow' %}col-lg-8{% else %}col-12{% endif %}">
+            {% if not page.show_title_bar %}<h1 class="mb-4">{{ page.title }}</h1>{% endif %}
+            {% if page.hero_image %}
+              <img src="{{ page.hero_image.url }}" alt="{{ page.title }}" class="img-fluid rounded mb-4">
+            {% endif %}
+            <div class="page-content">
+              {% if page.content_is_html %}{{ page.content|safe }}{% else %}{{ page.content|linebreaks }}{% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+{% endblock %}

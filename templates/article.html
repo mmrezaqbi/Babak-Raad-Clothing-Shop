@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% load i18n local_dates seo_tags %}
+{% block title %}{{ article.seo_title_or_title }} - {{ site.site_name|default:"Babak Raad" }}{% endblock %}
+{% block meta_description %}{{ article.meta_description_or_excerpt }}{% endblock %}
+{% block meta_keywords %}{{ article.meta_keywords }}{% endblock %}
+{% block body_class %}article-page{% endblock %}
+{% block robots %}{{ article.robots_meta }}{% endblock %}
+{% block seo_links %}{% if article.canonical_url %}<link rel="canonical" href="{{ article.canonical_url }}">{% else %}{{ block.super }}{% endif %}{% endblock %}
+{% block og_type %}article{% endblock %}
+{% block og_title %}{{ article.seo_title_or_title }}{% endblock %}
+{% block og_description %}{{ article.meta_description_or_excerpt }}{% endblock %}
+{% block og_image_tag %}{% with img=article.localized_featured_image %}{% if img %}<meta property="og:image" content="{{ img.url|abs_url }}">
+  <meta property="og:image:alt" content="{{ article.localized_featured_image_alt }}">{% else %}{{ block.super }}{% endif %}{% endwith %}
+  {% if article.published_at %}<meta property="article:published_time" content="{{ article.published_at|date:'c' }}">{% endif %}
+  <meta property="article:modified_time" content="{{ article.updated_at|date:'c' }}">{% endblock %}
+{% block jsonld %}{% article_jsonld article %}{% url 'home' as home_url %}{% url 'article_list' as list_url %}{% trans 'Articles' as articles_label %}{% breadcrumb_jsonld _('Home') home_url articles_label list_url article.localized_title %}{% endblock %}
+
+{% block content %}
+  <main class="main">
+    <div class="page-title light-background">
+      <div class="container d-lg-flex justify-content-between align-items-center">
+        <h1 class="mb-2 mb-lg-0">{{ article.localized_title }}</h1>
+        <nav class="breadcrumbs">
+          <ol>
+            <li><a href="{% url 'home' %}">{% trans 'Home' %}</a></li>
+            <li><a href="{% url 'article_list' %}">{% trans 'Articles' %}</a></li>
+            <li class="current">{% trans 'Article' %}</li>
+          </ol>
+        </nav>
+      </div>
+    </div>
+
+    <section class="section">
+      <div class="container">
+        <article class="article-body">
+          <div class="article-meta">
+            {% if article.published_at %}<time datetime="{{ article.published_at|date:'c' }}"><i class="bi bi-calendar3"></i> {{ article.published_at|local_date:"j F Y" }}</time>{% endif %}
+            <span><i class="bi bi-clock"></i> {% blocktrans with n=article.reading_time_minutes %}{{ n }} min read{% endblocktrans %}</span>
+          </div>
+          {% with img=article.localized_featured_image %}
+          {% if img %}<img class="img-fluid rounded article-cover" src="{{ img.url }}" alt="{{ article.localized_featured_image_alt }}">{% endif %}
+          {% endwith %}
+          <div class="article-content">{{ article.content_html }}</div>
+        </article>
+      </div>
+    </section>
+
+    {% if similar_articles %}
+    <section class="section">
+      <div class="container">
+        <h2 class="h3 mb-4">{% trans 'Related articles' %}</h2>
+        <div class="row g-4">
+          {% for a in similar_articles %}{% include "partials/article_card.html" %}{% endfor %}
+        </div>
+      </div>
+    </section>
+    {% endif %}
+
+    {% if related_cards %}
+    {# .best-sellers carries the product-card styles #}
+    <section class="best-sellers section">
+      <div class="container">
+        <h3 class="mb-4">{% trans 'Related Products' %}</h3>
+        <div class="row gy-4">
+          {% for card in related_cards %}{% include "partials/home_product_item.html" %}{% endfor %}
+        </div>
+      </div>
+    </section>
+    {% endif %}
+  </main>
+{% endblock %}

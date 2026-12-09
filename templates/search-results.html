@@ -1,0 +1,190 @@
+{% extends "base.html" %}
+{% load i18n static money local_dates %}
+{% block title %}{% trans 'Search results' %}{% if query %}: {{ query }}{% endif %} - {{ site.site_name|default:"Babak Raad" }}{% endblock %}
+{% block body_class %}search-results-page{% endblock %}
+{% block robots %}noindex, follow{% endblock %}
+{% block seo_links %}{% endblock %}
+
+{% block content %}
+  <main class="main">
+
+    <!-- Search Results Header Section -->
+    <section id="search-results-header" class="search-results-header section">
+      <div class="container">
+        <div class="search-results-header">
+          <div class="row align-items-center">
+            <div class="col-lg-6 mb-4 mb-lg-0">
+              <div class="results-count">
+                <h2>{% trans 'Search results' %}</h2>
+                {% if has_query %}
+                <p>{% trans 'Results for' %} <span class="search-term">“{{ query }}”</span>: <span class="results-number">{{ total_count }}</span></p>
+                {% endif %}
+              </div>
+            </div>
+            <div class="col-lg-6">
+              {% include "partials/search_form.html" with sid="sr" %}
+            </div>
+          </div>
+
+          {% if has_query %}
+          <div class="search-filters mt-4">
+            <div class="row align-items-center">
+              <div class="col-lg-8">
+                <ul class="nav search-tabs">
+                  <li class="nav-item"><a class="nav-link{% if kind == 'all' %} active{% endif %}" href="?q={{ query|urlencode }}&amp;type=all&amp;sort={{ sort }}"{% if kind == 'all' %} aria-current="page"{% endif %}>{% trans 'All' %} <span class="count">{{ total_count }}</span></a></li>
+                  <li class="nav-item"><a class="nav-link{% if kind == 'products' %} active{% endif %}" href="?q={{ query|urlencode }}&amp;type=products&amp;sort={{ sort }}"{% if kind == 'products' %} aria-current="page"{% endif %}>{% trans 'Products' %} <span class="count">{{ product_total }}</span></a></li>
+                  <li class="nav-item"><a class="nav-link{% if kind == 'articles' %} active{% endif %}" href="?q={{ query|urlencode }}&amp;type=articles&amp;sort={{ sort }}"{% if kind == 'articles' %} aria-current="page"{% endif %}>{% trans 'Articles' %} <span class="count">{{ article_total }}</span></a></li>
+                </ul>
+              </div>
+              <div class="col-lg-4 text-lg-end mt-3 mt-lg-0">
+                <form method="get" class="sort-options">
+                  <input type="hidden" name="q" value="{{ query }}">
+                  <input type="hidden" name="type" value="{{ kind }}">
+                  <label for="sort-select" class="me-2">{% trans 'Sort by' %}:</label>
+                  <select id="sort-select" name="sort" class="form-select form-select-sm d-inline-block w-auto" data-auto-submit>
+                    <option value="relevance"{% if sort == 'relevance' %} selected{% endif %}>{% trans 'Relevance' %}</option>
+                    <option value="newest"{% if sort == 'newest' %} selected{% endif %}>{% trans 'Newest first' %}</option>
+                    <option value="oldest"{% if sort == 'oldest' %} selected{% endif %}>{% trans 'Oldest first' %}</option>
+                  </select>
+                  <noscript><button type="submit" class="btn btn-sm btn-outline-primary ms-2">{% trans 'Apply' %}</button></noscript>
+                </form>
+              </div>
+            </div>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </section><!-- /Search Results Header Section -->
+
+    {% if not has_query %}
+    <section class="section">
+      <div class="container text-center py-5">
+        <i class="bi bi-search display-4 d-block mb-3"></i>
+        <p>{% trans 'Enter at least 2 characters to search.' %}</p>
+      </div>
+    </section>
+    {% elif not product_items and not article_items %}
+    <section class="section">
+      <div class="container text-center py-5">
+        <i class="bi bi-emoji-frown display-4 d-block mb-3"></i>
+        <h3>{% trans 'No results found' %}</h3>
+        <p class="text-muted">{% trans 'Try different keywords or check the spelling.' %}</p>
+        <a href="{% url 'home' %}" class="btn btn-primary">{% trans 'Continue shopping' %}</a>
+      </div>
+    </section>
+    {% endif %}
+
+    {% if product_items %}
+    <!-- Search Product List Section -->
+    <section id="search-product-list" class="search-product-list section">
+      <div class="container">
+        {% if kind == 'all' %}
+        <div class="search-section-head">
+          <h3>{% trans 'Products' %}</h3>
+          {% if more_products %}<a href="?q={{ query|urlencode }}&amp;type=products&amp;sort={{ sort }}">{% trans 'View all' %} ({{ product_total }})</a>{% endif %}
+        </div>
+        {% endif %}
+        <div class="row g-4">
+          {% for item in product_items %}{% with card=item.card %}
+          <div class="col-6 col-lg-3">
+            <div class="product-card">
+              <div class="product-image">
+                <a href="{{ card.product.get_absolute_url }}" class="product-link" aria-label="{{ card.product.localized_name }}">
+                  <img src="{% if card.image %}{{ card.image.url }}{% else %}{% static 'img/logo.webp' %}{% endif %}" class="main-image img-fluid" alt="{{ card.product.localized_name }}" loading="lazy">
+                  <img src="{% if item.hover %}{{ item.hover.url }}{% elif card.image %}{{ card.image.url }}{% else %}{% static 'img/logo.webp' %}{% endif %}" class="hover-image img-fluid" alt="" loading="lazy">
+                </a>
+                <div class="product-overlay">
+                  <div class="product-actions">
+                    <a href="{{ card.product.get_absolute_url }}" class="action-btn" title="{% trans 'Quick view' %}" aria-label="{% trans 'Quick view' %}"><i class="bi bi-eye"></i></a>
+                    {% if not card.in_stock %}
+                    {% elif card.needs_options %}
+                    <a href="{{ card.product.get_absolute_url }}" class="action-btn" title="{% trans 'Select Options' %}" aria-label="{% trans 'Select Options' %}"><i class="bi bi-sliders"></i></a>
+                    {% else %}
+                    <form action="{% url 'cart:add' card.product.pk %}" method="post">
+                      {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+                      <button type="submit" class="action-btn" title="{% trans 'Add to Cart' %}" aria-label="{% trans 'Add to Cart' %}"><i class="bi bi-cart-plus"></i></button>
+                    </form>
+                    {% endif %}
+                  </div>
+                </div>
+                {% if not card.in_stock %}<div class="product-badge">{% trans 'Unavailable' %}</div>
+                {% elif card.on_sale %}<div class="product-badge sale"><span dir="ltr">-{{ card.percent }}%</span></div>
+                {% elif card.is_new %}<div class="product-badge new">{% trans 'New' %}</div>{% endif %}
+              </div>
+              <div class="product-details">
+                {% if card.category %}<div class="product-category">{{ card.category }}</div>{% endif %}
+                <h4 class="product-title"><a href="{{ card.product.get_absolute_url }}">{{ card.product.localized_name }}</a></h4>
+                <div class="product-meta">
+                  <div class="product-price">
+                    {{ card.final|money:currency }}
+                    {% if card.on_sale %}<span class="original-price">{{ card.regular|money:currency }}</span>{% endif %}
+                  </div>
+                  {% if item.reviews %}
+                  <div class="product-rating"><i class="bi bi-star-fill"></i> {{ item.rating }} <span>({{ item.reviews }})</span></div>
+                  {% endif %}
+                </div>
+              </div>
+            </div>
+          </div>
+          {% endwith %}{% endfor %}
+        </div>
+      </div>
+    </section><!-- /Search Product List Section -->
+    {% endif %}
+
+    {% if article_items %}
+    <!-- Search Article List Section -->
+    <section id="search-article-list" class="search-article-list section">
+      <div class="container">
+        {% if kind == 'all' %}
+        <div class="search-section-head">
+          <h3>{% trans 'Articles' %}</h3>
+          {% if more_articles %}<a href="?q={{ query|urlencode }}&amp;type=articles&amp;sort={{ sort }}">{% trans 'View all' %} ({{ article_total }})</a>{% endif %}
+        </div>
+        {% endif %}
+        <div class="row g-4">
+          {% for a in article_items %}
+          <div class="col-md-6 col-lg-4">
+            <article class="search-article-card">
+              <a class="search-article-card__image" href="{% url 'article_detail' a.slug %}" tabindex="-1" aria-hidden="true">
+                {% with img=a.localized_featured_image %}
+                {% if img %}<img src="{{ img.url }}" alt="" loading="lazy">{% else %}<span class="search-article-card__placeholder"><i class="bi bi-journal-text"></i></span>{% endif %}
+                {% endwith %}
+              </a>
+              <div class="search-article-card__body">
+                {% if a.published_at %}<time datetime="{{ a.published_at|date:'c' }}">{{ a.published_at|local_date:"j F Y" }}</time>{% endif %}
+                <h4 class="search-article-card__title"><a href="{% url 'article_detail' a.slug %}">{{ a.localized_title }}</a></h4>
+                <p>{% if a.localized_excerpt %}{{ a.localized_excerpt|striptags|truncatechars:150 }}{% else %}{{ a.plain_text|truncatechars:150 }}{% endif %}</p>
+              </div>
+            </article>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </section><!-- /Search Article List Section -->
+    {% endif %}
+
+    {% if page_obj and page_obj.paginator.num_pages > 1 %}
+    <!-- Pagination Section -->
+    <section id="category-pagination" class="category-pagination section">
+      <div class="container">
+        <nav class="d-flex justify-content-center" aria-label="{% trans 'Search results' %}">
+          <ul>
+            {% if page_obj.has_previous %}
+            <li><a href="?{{ base_qs }}&amp;page={{ page_obj.previous_page_number }}" aria-label="{% trans 'Previous' %}"><i class="bi {% if LANGUAGE_BIDI %}bi-arrow-right{% else %}bi-arrow-left{% endif %}"></i><span class="d-none d-sm-inline">{% trans 'Previous' %}</span></a></li>
+            {% endif %}
+            {% for n in pages %}
+            {% if n %}<li><a href="?{{ base_qs }}&amp;page={{ n }}"{% if n == page_obj.number %} class="active" aria-current="page"{% endif %}>{{ n }}</a></li>
+            {% else %}<li class="ellipsis">…</li>{% endif %}
+            {% endfor %}
+            {% if page_obj.has_next %}
+            <li><a href="?{{ base_qs }}&amp;page={{ page_obj.next_page_number }}" aria-label="{% trans 'Next' %}"><span class="d-none d-sm-inline">{% trans 'Next' %}</span><i class="bi {% if LANGUAGE_BIDI %}bi-arrow-left{% else %}bi-arrow-right{% endif %}"></i></a></li>
+            {% endif %}
+          </ul>
+        </nav>
+      </div>
+    </section><!-- /Pagination Section -->
+    {% endif %}
+
+  </main>
+{% endblock %}

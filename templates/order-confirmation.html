@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% load i18n money %}
+{% block title %}{% trans 'Order Confirmation' %} - {{ site.site_name|default:"Babak Raad" }}{% endblock %}
+{% block body_class %}order-confirmation-page{% endblock %}
+{% block robots %}noindex{% endblock %}
+{% block seo_links %}{% endblock %}
+
+{% block content %}
+  <main class="main">
+    <div class="page-title light-background">
+      <div class="container">
+        <h1 class="mb-0">{% trans 'Order Confirmation' %}</h1>
+      </div>
+    </div>
+
+    <section class="section">
+      <div class="container">
+        <div class="text-center mb-4">
+          {% if order.payment_method == 'online' and order.payment_status != 'paid' %}
+          <i class="bi bi-exclamation-circle display-4 text-warning"></i>
+          {% else %}
+          <i class="bi bi-check-circle display-4 text-success"></i>
+          {% endif %}
+          <h2>{% trans 'Thanks for your order!' %}</h2>
+          <p>{% trans 'Order number' %}: <strong dir="ltr">{{ order.number }}</strong></p>
+          <p>{% trans 'Status' %}: {{ status_label }}</p>
+          <p>{% trans 'Payment method' %}: {{ payment_method_label }}</p>
+          <p>{% trans 'Payment status' %}: {{ payment_status_label }}</p>
+          {% if paid_transaction %}<p>{% trans 'Tracking number' %}: <strong dir="ltr">{{ paid_transaction.ref_id }}</strong></p>{% endif %}
+          {% if payment_pending_check and order.payment_status != 'paid' %}
+          <div class="alert alert-warning d-inline-block">{% trans 'The result of your payment is not confirmed yet. Please check again in a few minutes before paying again.' %}</div>
+          {% endif %}
+          {% if gateways %}
+          <form method="post" action="{% url 'orders:pay' order.token %}" class="d-flex flex-wrap justify-content-center gap-2 mt-2">
+            {% csrf_token %}
+            {% if gateways|length > 1 %}
+            <select name="gateway" class="form-select w-auto" aria-label="{% trans 'Payment gateway (for online payment)' %}">
+              {% for g in gateways %}<option value="{{ g.pk }}">{{ g.customer_name }}</option>{% endfor %}
+            </select>
+            {% endif %}
+            <button type="submit" class="btn btn-success">{% trans 'Pay now' %}</button>
+          </form>
+          {% endif %}
+        </div>
+        <div class="row justify-content-center">
+          <div class="col-lg-8">
+            <div class="card card-body">
+              {% for item in order.items.all %}
+              <div class="d-flex justify-content-between gap-3 mb-2">
+                <span>{% if item.product and item.product.is_active %}<a href="{{ item.product.get_absolute_url }}">{{ item.product_name }}</a>{% else %}{{ item.product_name }}{% endif %}{% if item.color_name %} - {{ item.localized_color_name }}{% endif %}{% if item.size_name %} - {{ item.localized_size_name }}{% endif %} &times; {{ item.quantity }}</span>
+                <span class="text-nowrap">{{ item.line_total|money:order.currency }}</span>
+              </div>
+              {% endfor %}
+              <hr>
+              <div class="d-flex justify-content-between"><span>{% trans 'Discount' %}</span><span>{{ order.discount_total|money:order.currency }}</span></div>
+              <div class="d-flex justify-content-between"><span>{% trans 'Shipping' %}</span><span>{{ order.shipping_cost|money:order.currency }}</span></div>
+              <div class="d-flex justify-content-between fw-bold"><span>{% trans 'Total' %}</span><span>{{ order.total|money:order.currency }}</span></div>
+            </div>
+            <div class="text-center mt-4">
+              <a href="{% url 'home' %}" class="btn btn-primary">{% trans 'Continue shopping' %}</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+{% endblock %}

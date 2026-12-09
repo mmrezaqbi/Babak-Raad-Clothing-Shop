@@ -1,0 +1,190 @@
+{% extends "base.html" %}
+{% load i18n static money seo_tags %}
+{# The shop: every product with filters. Context: shop.filters.shop_context #}
+{% block title %}{% if seo.title %}{{ seo.title }}{% else %}{% trans 'Shop' %}{% endif %} - {{ site.site_name|default:"Babak Raad" }}{% endblock %}
+{% block meta_description %}{% if seo.description %}{{ seo.description }}{% else %}{% trans 'Browse all products and filter by color, size, fabric, category, season and price.' %}{% endif %}{% endblock %}
+{# the shop with several filters, another sort order or a later page is followed but not indexed (see shop.views._shop_seo) #}
+{% block robots %}{{ seo.robots }}{% endblock %}
+{# a category is a landing page of its own: its canonical address keeps ?category=<slug>; everything else points at /shop/ #}
+{% block seo_links %}
+  {% if request.resolver_match %}
+  <link rel="canonical" href="{% abs_url_for_lang LANGUAGE_CODE seo.canonical_query %}">
+  {% if seo.canonical_query %}
+  {% get_available_languages as LANGS %}
+  {% for code, name in LANGS %}
+  <link rel="alternate" hreflang="{{ code }}" href="{% abs_url_for_lang code seo.canonical_query %}">
+  {% endfor %}
+  <link rel="alternate" hreflang="x-default" href="{% abs_url_for_lang 'fa' seo.canonical_query %}">
+  {% else %}{{ block.super }}{% endif %}
+  {% endif %}
+{% endblock %}
+{% block og_title %}{% if seo.title %}{{ seo.title }}{% else %}{% trans 'Shop' %}{% endif %} - {{ site.site_name|default:"Babak Raad" }}{% endblock %}
+{% block og_description %}{% if seo.description %}{{ seo.description }}{% else %}{% trans 'Browse all products and filter by color, size, fabric, category, season and price.' %}{% endif %}{% endblock %}
+{% block og_image_tag %}{% if seo.image %}<meta property="og:image" content="{{ seo.image|abs_url }}">
+  <meta property="og:image:alt" content="{{ seo.h1 }}">{% else %}{{ block.super }}{% endif %}{% endblock %}
+{% block jsonld %}{% url 'home' as home_url %}{% url 'shop:list' as shop_url %}{% if seo.category %}{% breadcrumb_jsonld _('Home') home_url _('Shop') shop_url seo.h1 %}{% else %}{% breadcrumb_jsonld _('Home') home_url _('Shop') %}{% endif %}{% itemlist_jsonld seo.item_urls seo.h1|default:_('Shop') %}{% endblock %}
+{% block body_class %}shop-page{% endblock %}
+{% block extra_css %}<link href="{% static 'css/shop.css' %}" rel="stylesheet">{% endblock %}
+
+{% block content %}
+<main class="main">
+
+  <!-- Page Title -->
+  <div class="page-title light-background shop-hero">
+    <div class="container d-lg-flex justify-content-between align-items-center">
+      <h1 class="mb-2 mb-lg-0">{% if seo.h1 %}{{ seo.h1 }}{% else %}{% trans 'Shop' %}{% endif %}</h1>
+      <nav class="breadcrumbs">
+        <ol>
+          <li><a href="{% url 'home' %}">{% trans 'Home' %}</a></li>
+          {% if seo.category %}
+          <li><a href="{% url 'shop:list' %}">{% trans 'Shop' %}</a></li>
+          <li class="current">{{ seo.h1 }}</li>
+          {% else %}
+          <li class="current">{% trans 'Shop' %}</li>
+          {% endif %}
+        </ol>
+      </nav>
+    </div>
+  </div><!-- End Page Title -->
+
+  {% if seo.intro %}
+  {# the category's own text: unique content for the category page #}
+  <div class="container pt-4"><p class="lead mb-0">{{ seo.intro|truncatechars:400 }}</p></div>
+  {% endif %}
+
+  <div class="container shop-layout">
+    <div class="row">
+
+      <!-- ============ Filters (a drawer on phones) ============ -->
+      <aside class="col-lg-3 shop-sidebar" id="shop-sidebar" aria-label="{% trans 'Filters' %}">
+        <form id="shop-filters" method="get" action="{% url 'shop:list' %}" class="shop-filters">
+
+          <div class="shop-filters-head">
+            <h2><i class="bi bi-sliders2"></i> {% trans 'Filters' %} <span class="shop-badge" data-shop-badge{% if not chips %} hidden{% endif %}>{{ chips|length }}</span></h2>
+            <a href="{% url 'shop:list' %}" class="shop-reset" data-shop-link data-shop-reset{% if not chips %} hidden{% endif %}>{% trans 'Clear all' %}</a>
+            <button type="button" class="shop-close" data-shop-close aria-label="{% trans 'Close' %}"><i class="bi bi-x-lg"></i></button>
+          </div>
+
+          <div class="shop-filters-scroll">
+
+            {% if category_options %}
+            <section class="shop-widget" style="--w: 0">
+              <button type="button" class="shop-widget-head" aria-expanded="true" data-shop-toggle>
+                <span>{% trans 'Categories' %}</span><span class="meta"><span class="sel" hidden></span><i class="bi bi-chevron-down"></i></span>
+              </button>
+              <div class="shop-widget-body"><div class="inner"><div class="pad">
+                {% for o in category_options %}{% include "partials/shop_check.html" with facet="category" o=o %}{% endfor %}
+              </div></div></div>
+            </section>
+            {% endif %}
+
+            {% if color_options %}
+            <section class="shop-widget" style="--w: 1">
+              <button type="button" class="shop-widget-head" aria-expanded="true" data-shop-toggle>
+                <span>{% trans 'Color' %}</span><span class="meta"><span class="sel" hidden></span><i class="bi bi-chevron-down"></i></span>
+              </button>
+              <div class="shop-widget-body"><div class="inner"><div class="pad">
+                <div class="shop-colors">
+                  {% for o in color_options %}
+                  <label class="shop-color{% if o.empty %} is-empty{% endif %}{% if not o.hex %} no-hex{% endif %}" data-facet="color" data-value="{{ o.value }}" data-name="{{ o.label }}"{% if o.hex %} data-hex="{{ o.hex }}"{% endif %}>
+                    <input type="checkbox" name="color" value="{{ o.value }}"{% if o.checked %} checked{% endif %}{% if o.empty %} disabled{% endif %} aria-label="{{ o.label }}">
+                    {% if o.hex %}<span class="swatch" style="background-color: {{ o.hex }};"></span>{% else %}<span class="pill">{{ o.label }}</span>{% endif %}
+                  </label>
+                  {% endfor %}
+                </div>
+              </div></div></div>
+            </section>
+            {% endif %}
+
+            {% if size_options %}
+            <section class="shop-widget" style="--w: 2">
+              <button type="button" class="shop-widget-head" aria-expanded="true" data-shop-toggle>
+                <span>{% trans 'Size' %}</span><span class="meta"><span class="sel" hidden></span><i class="bi bi-chevron-down"></i></span>
+              </button>
+              <div class="shop-widget-body"><div class="inner"><div class="pad">
+                <div class="shop-sizes">
+                  {% for o in size_options %}
+                  <label class="shop-size{% if o.empty %} is-empty{% endif %}" data-facet="size" data-value="{{ o.value }}">
+                    <input type="checkbox" name="size" value="{{ o.value }}"{% if o.checked %} checked{% endif %}{% if o.empty %} disabled{% endif %}>
+                    <span dir="auto">{{ o.label }}</span>
+                  </label>
+                  {% endfor %}
+                </div>
+              </div></div></div>
+            </section>
+            {% endif %}
+
+            {% if fabric_options %}
+            <section class="shop-widget" style="--w: 3">
+              <button type="button" class="shop-widget-head" aria-expanded="true" data-shop-toggle>
+                <span>{% trans 'Fabric' %}</span><span class="meta"><span class="sel" hidden></span><i class="bi bi-chevron-down"></i></span>
+              </button>
+              <div class="shop-widget-body"><div class="inner"><div class="pad shop-scroll">
+                {% for o in fabric_options %}{% include "partials/shop_check.html" with facet="fabric" o=o %}{% endfor %}
+              </div></div></div>
+            </section>
+            {% endif %}
+
+            {% if season_options %}
+            <section class="shop-widget" style="--w: 4">
+              <button type="button" class="shop-widget-head" aria-expanded="true" data-shop-toggle>
+                <span>{% trans 'Season' %}</span><span class="meta"><span class="sel" hidden></span><i class="bi bi-chevron-down"></i></span>
+              </button>
+              <div class="shop-widget-body"><div class="inner"><div class="pad">
+                {% for o in season_options %}{% include "partials/shop_check.html" with facet="season" o=o %}{% endfor %}
+              </div></div></div>
+            </section>
+            {% endif %}
+
+            {% if price.usable %}
+            <section class="shop-widget shop-price" style="--w: 5" data-low="{{ price.low }}" data-high="{{ price.high }}">
+              <button type="button" class="shop-widget-head" aria-expanded="true" data-shop-toggle>
+                <span>{% trans 'Price range' %}</span><span class="meta"><span class="sel" hidden></span><i class="bi bi-chevron-down"></i></span>
+              </button>
+              <div class="shop-widget-body"><div class="inner"><div class="pad">
+                <div class="shop-price-summary" dir="ltr"><output class="out-min">{{ price.min }}</output><span class="dash"></span><output class="out-max">{{ price.max }}</output></div>
+                <div class="range-slider" dir="ltr">
+                  <div class="slider-track"></div>
+                  <div class="slider-progress"></div>
+                  <input type="range" class="min-range" min="{{ price.low }}" max="{{ price.high }}" step="{{ price.step }}" value="{{ price.min }}" aria-label="{% trans 'Min' %}">
+                  <input type="range" class="max-range" min="{{ price.low }}" max="{{ price.high }}" step="{{ price.step }}" value="{{ price.max }}" aria-label="{% trans 'Max' %}">
+                </div>
+                <div class="shop-price-inputs">
+                  <label><span>{% trans 'Min' %}</span>
+                    <input type="number" inputmode="numeric" class="min-input" id="shop-price-min" name="price_min" min="{{ price.low }}" max="{{ price.high }}" step="{{ price.step }}" value="{{ price.min }}" dir="ltr"></label>
+                  <label><span>{% trans 'Max' %}</span>
+                    <input type="number" inputmode="numeric" class="max-input" id="shop-price-max" name="price_max" min="{{ price.low }}" max="{{ price.high }}" step="{{ price.step }}" value="{{ price.max }}" dir="ltr"></label>
+                </div>
+                <p class="shop-currency">{{ currency_label }}</p>
+              </div></div></div>
+            </section>
+            {% endif %}
+
+          </div><!-- /scroll -->
+
+          <div class="shop-filters-foot">
+            <button type="submit" class="btn btn-primary shop-submit">{% trans 'Apply filters' %}</button>
+            <button type="button" class="btn btn-primary shop-apply" data-shop-close data-tpl="{% blocktrans with n='__N__' %}Show {{ n }} products{% endblocktrans %}">{% blocktrans with n=total %}Show {{ n }} products{% endblocktrans %}</button>
+          </div>
+
+        </form>
+      </aside><!-- /Filters -->
+      <div class="shop-overlay" data-shop-close></div>
+
+      <!-- ============ Products ============ -->
+      <div class="col-lg-9 shop-main">
+        <button class="shop-filters-toggle" type="button" data-shop-open aria-controls="shop-sidebar" aria-expanded="false">
+          <i class="bi bi-sliders2"></i> {% trans 'Filters' %} <span class="shop-badge" data-shop-badge{% if not chips %} hidden{% endif %}>{{ chips|length }}</span>
+        </button>
+        <div id="shop-results" class="shop-results" aria-live="polite">
+          {% include "partials/shop_results.html" %}
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</main>
+{% endblock %}
+
+{% block extra_js %}<script src="{% static 'js/shop.js' %}"></script>{% endblock %}

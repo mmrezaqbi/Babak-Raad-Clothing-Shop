@@ -1,0 +1,11 @@
+{% load i18n %}{# Add-to-cart / options button of one compared product. Context: card #}
+{% if not card.in_stock %}
+<button type="button" class="cmp-btn cmp-btn-off" disabled><i class="bi bi-slash-circle"></i> {% trans 'Unavailable' %}</button>
+{% elif card.needs_options %}
+<a href="{{ card.product.get_absolute_url }}" class="cmp-btn cmp-btn-primary"><i class="bi bi-sliders"></i> {% trans 'Select Options' %}</a>
+{% else %}
+<form action="{% url 'cart:add' card.product.pk %}" method="post" class="cmp-cta-form">
+  {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+  <button type="submit" class="cmp-btn cmp-btn-primary"><i class="bi bi-bag-plus"></i> {% trans 'Add to Cart' %}</button>
+</form>
+{% endif %}

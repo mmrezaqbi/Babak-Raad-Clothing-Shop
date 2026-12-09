@@ -1,0 +1,306 @@
+{% extends "base.html" %}
+{% load static i18n money seo_tags %}
+
+{% block title %}{{ site.home_seo_title|default:site.site_name|default:"Babak Raad" }}{% endblock %}
+{% block jsonld %}{% organization_jsonld %}{% endblock %}
+{% block body_class %}index-page{% endblock %}
+
+{% block content %}
+
+  {# Every product, price, category and the sale countdown on this page comes from the database: see blog/homepage.py #}
+
+  <main class="main">
+
+    <!-- Hero Section -->
+    <section id="hero" class="hero section">
+
+      <div class="hero-container">
+        <div class="hero-content">
+          <div class="content-wrapper" data-aos="fade-up" data-aos-delay="100">
+            <h1 class="hero-title">{% trans 'Discover Amazing Products' %}</h1>
+            <p class="hero-description">{% trans 'Explore our curated collection of premium items designed to enhance your lifestyle. From fashion to tech, find everything you need with exclusive deals and fast shipping.' %}</p>
+            <div class="hero-actions" data-aos="fade-up" data-aos-delay="200">
+              <a href="#best-sellers" class="btn-primary">{% trans 'Shop Now' %}</a>
+              <a href="#promo-cards" class="btn-secondary">{% trans 'Browse Categories' %}</a>
+            </div>
+            <div class="features-list" data-aos="fade-up" data-aos-delay="300">
+              <div class="feature-item">
+                <i class="bi bi-truck"></i>
+                <span>{% trans 'Free Shipping' %}</span>
+              </div>
+              <div class="feature-item">
+                <i class="bi bi-award"></i>
+                <span>{% trans 'Quality Guarantee' %}</span>
+              </div>
+              <div class="feature-item">
+                <i class="bi bi-headset"></i>
+                <span>{% trans '24/7 Support' %}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-visuals">
+          {% if hero_featured %}
+          <div class="product-showcase" data-aos="fade-left" data-aos-delay="200">
+            <div class="product-card featured">
+              <a href="{{ hero_featured.product.get_absolute_url }}"><img src="{% if hero_featured.image %}{{ hero_featured.image.url }}{% else %}{% static 'img/logo.webp' %}{% endif %}" alt="{{ hero_featured.product.localized_name }}" class="img-fluid"></a>
+              {% if hero_featured.ranked %}<div class="product-badge">{% trans 'Best Seller' %}</div>{% endif %}
+              <div class="product-info">
+                <h4><a href="{{ hero_featured.product.get_absolute_url }}">{{ hero_featured.product.localized_name }}</a></h4>
+                <div class="price">
+                  <span class="sale-price">{{ hero_featured.final|money:currency }}</span>
+                  {% if hero_featured.on_sale %}<span class="original-price">{{ hero_featured.regular|money:currency }}</span>{% endif %}
+                </div>
+              </div>
+            </div>
+
+            {% if hero_minis %}
+            <div class="product-grid">
+              {% for card in hero_minis %}
+              <div class="product-mini" data-aos="zoom-in" data-aos-delay="{{ forloop.counter|add:3 }}00">
+                <a href="{{ card.product.get_absolute_url }}" aria-label="{{ card.product.localized_name }}"><img src="{% if card.image %}{{ card.image.url }}{% else %}{% static 'img/logo.webp' %}{% endif %}" alt="{{ card.product.localized_name }}" class="img-fluid"></a>
+                <span class="mini-price">{{ card.final|money:currency }}</span>
+              </div>
+              {% endfor %}
+            </div>
+            {% endif %}
+          </div>
+          {% endif %}
+
+          <div class="floating-elements">
+            <div class="floating-icon cart" data-aos="fade-up" data-aos-delay="600">
+              <i class="bi bi-cart3"></i>
+              {% if cart_count %}<span class="notification-dot">{{ cart_count }}</span>{% endif %}
+            </div>
+            <div class="floating-icon wishlist" data-aos="fade-up" data-aos-delay="700">
+              <i class="bi bi-heart"></i>
+            </div>
+            <div class="floating-icon search" data-aos="fade-up" data-aos-delay="800">
+              <i class="bi bi-search"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </section><!-- /Hero Section -->
+
+    {% if featured_category %}
+    <!-- Promo Cards Section (top-level categories that have products) -->
+    <section id="promo-cards" class="promo-cards section">
+      <div class="container" data-aos="fade-up" data-aos-delay="100">
+        <div class="row gy-4">
+
+          <div class="col-lg-{% if small_categories %}6{% else %}12{% endif %}">
+            <div class="category-featured" data-aos="fade-right" data-aos-delay="200">
+              <div class="category-image">
+                <img src="{% if featured_category.image %}{{ featured_category.image.url }}{% else %}{% static 'img/logo.webp' %}{% endif %}" alt="{{ featured_category.category.localized_name }}" class="img-fluid">
+              </div>
+              <div class="category-content">
+                <span class="category-tag">{% trans 'Trending Now' %}</span>
+                <h2>{{ featured_category.category.localized_name }}</h2>
+                <p>{% if featured_category.category.localized_description %}{{ featured_category.category.localized_description|truncatewords:30 }}{% else %}{% blocktrans with n=featured_category.count %}{{ n }} products{% endblocktrans %}{% endif %}</p>
+                <a href="{% url 'shop:list' %}?category={{ featured_category.category.slug|urlencode }}" class="btn-shop">{% trans 'Explore Collection' %} <i class="bi bi-arrow-right"></i></a>
+              </div>
+            </div>
+          </div>
+
+          {% if small_categories %}
+          <div class="col-lg-6">
+
+            <div class="row gy-4">
+
+              {% for item in small_categories %}
+              <div class="col-xl-6">
+                <div class="category-card {% cycle 'cat-men' 'cat-kids' 'cat-cosmetics' 'cat-accessories' %}" data-aos="fade-up" data-aos-delay="{{ forloop.counter|add:2 }}00">
+                  <div class="category-image">
+                    <img src="{% if item.image %}{{ item.image.url }}{% else %}{% static 'img/logo.webp' %}{% endif %}" alt="{{ item.category.localized_name }}" class="img-fluid">
+                  </div>
+                  <div class="category-content">
+                    <h4>{{ item.category.localized_name }}</h4>
+                    <p>{% blocktrans with n=item.count %}{{ n }} products{% endblocktrans %}</p>
+                    <a href="{% url 'shop:list' %}?category={{ item.category.slug|urlencode }}" class="card-link">{% trans 'Shop Now' %} <i class="bi bi-arrow-right"></i></a>
+                  </div>
+                </div>
+              </div>
+              {% endfor %}
+
+            </div>
+          </div>
+          {% endif %}
+
+        </div>
+
+      </div>
+    </section><!-- /Promo Cards Section -->
+    {% endif %}
+
+    {% if best_sellers %}
+    <!-- Best Sellers Section -->
+    <section id="best-sellers" class="best-sellers section">
+
+      <!-- Section Title -->
+      <div class="container section-title" data-aos="fade-up">
+        <h2>{% trans 'Best Sellers' %}</h2>
+      </div><!-- End Section Title -->
+
+      <div class="container" data-aos="fade-up" data-aos-delay="100">
+
+        <div class="row g-5">
+          {% for card in best_sellers %}
+          {% include "partials/home_product_item.html" %}
+          {% endfor %}
+        </div>
+
+      </div>
+
+    </section><!-- /Best Sellers Section -->
+    {% endif %}
+
+    {% if trending or best_sellers_more or featured_items %}
+    <!-- Cards Section -->
+    <section id="cards" class="cards section">
+
+      <div class="container" data-aos="fade-up" data-aos-delay="100">
+
+        <div class="row gy-4">
+
+          {% if trending %}
+          <div class="col-lg-4 col-md-6 mb-5 mb-md-0" data-aos="fade-up" data-aos-delay="200">
+            <div class="product-category">
+              <h3 class="category-title">
+                <i class="bi bi-fire"></i> {% trans 'Trending Now' %}
+              </h3>
+              <div class="product-list">
+                {% for card in trending %}{% include "partials/home_product_row.html" %}{% endfor %}
+              </div>
+            </div>
+          </div>
+          {% endif %}
+
+          {% if best_sellers_more %}
+          <div class="col-lg-4 col-md-6 mb-5 mb-md-0" data-aos="fade-up" data-aos-delay="300">
+            <div class="product-category">
+              <h3 class="category-title">
+                <i class="bi bi-award"></i> {% trans 'Best Sellers' %}
+              </h3>
+              <div class="product-list">
+                {% for card in best_sellers_more %}{% include "partials/home_product_row.html" %}{% endfor %}
+              </div>
+            </div>
+          </div>
+          {% endif %}
+
+          {% if featured_items %}
+          <div class="col-lg-4 col-md-6 mb-5 mb-md-0" data-aos="fade-up" data-aos-delay="400">
+            <div class="product-category">
+              <h3 class="category-title">
+                <i class="bi bi-star"></i> {% trans 'Featured Items' %}
+              </h3>
+              <div class="product-list">
+                {% for card in featured_items %}{% include "partials/home_product_row.html" %}{% endfor %}
+              </div>
+            </div>
+          </div>
+          {% endif %}
+
+        </div>
+
+      </div>
+
+    </section><!-- /Cards Section -->
+    {% endif %}
+
+    {% if flash_sale %}
+    <!-- Call To Action Section (products whose discount is running right now) -->
+    <section id="call-to-action" class="call-to-action section">
+
+      <div class="container" data-aos="fade-up" data-aos-delay="100">
+
+        <div class="row">
+          <div class="col-lg-8 mx-auto">
+            <div class="main-content text-center" data-aos="zoom-in" data-aos-delay="200">
+              <div class="offer-badge" data-aos="fade-down" data-aos-delay="250">
+                <span class="limited-time">{% trans 'Limited Time' %}</span>
+                <span class="offer-text"><span dir="ltr">{{ flash_sale.max_percent }}%</span> {% trans 'Off' as off_label %}{{ off_label|upper }}</span>
+              </div>
+
+              <h2 data-aos="fade-up" data-aos-delay="300">{% trans 'Exclusive Flash Sale' %}</h2>
+
+              <p class="subtitle" data-aos="fade-up" data-aos-delay="350">{% trans "Don't miss out on our biggest sale of the year. Premium quality products at unbeatable prices." %}</p>
+
+              {% if flash_sale.ends_at %}
+              <div class="countdown-wrapper" data-aos="fade-up" data-aos-delay="400">
+                {# data-count is the earliest end date (Product.sale_ends_at) among the discounted products #}
+                <div class="countdown d-flex justify-content-center" data-count="{{ flash_sale.ends_at|date:'c' }}" dir="ltr">
+                  <div>
+                    <h3 class="count-days"></h3>
+                    <h4>{% trans 'Days' %}</h4>
+                  </div>
+                  <div>
+                    <h3 class="count-hours"></h3>
+                    <h4>{% trans 'Hours' %}</h4>
+                  </div>
+                  <div>
+                    <h3 class="count-minutes"></h3>
+                    <h4>{% trans 'Minutes' %}</h4>
+                  </div>
+                  <div>
+                    <h3 class="count-seconds"></h3>
+                    <h4>{% trans 'Seconds' %}</h4>
+                  </div>
+                </div>
+              </div>
+              {% endif %}
+
+              <div class="action-buttons" data-aos="fade-up" data-aos-delay="450">
+                <a href="#best-sellers" class="btn-shop-now">{% trans 'Shop Now' %}</a>
+                <a href="{% url 'deals:list' %}" class="btn-view-deals">{% trans 'View All Deals' %}</a>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="row featured-products-row" data-aos="fade-up" data-aos-delay="500">
+          {% for card in flash_sale.cards %}
+          <div class="col-lg-3 col-md-6" data-aos="zoom-in" data-aos-delay="{{ forloop.counter }}00">
+            <div class="product-showcase">
+              <div class="product-image">
+                <a href="{{ card.product.get_absolute_url }}" aria-label="{{ card.product.localized_name }}"><img src="{% if card.image %}{{ card.image.url }}{% else %}{% static 'img/logo.webp' %}{% endif %}" alt="{{ card.product.localized_name }}" class="img-fluid"></a>
+                <div class="discount-badge" dir="ltr">-{{ card.percent }}%</div>
+              </div>
+              <div class="product-details">
+                <h6><a href="{{ card.product.get_absolute_url }}">{{ card.product.localized_name }}</a></h6>
+                <div class="price-section">
+                  <span class="original-price">{{ card.regular|money:currency }}</span>
+                  <span class="sale-price">{{ card.final|money:currency }}</span>
+                </div>
+              </div>
+            </div>
+          </div><!-- End Product Showcase -->
+          {% endfor %}
+        </div>
+
+      </div>
+
+    </section><!-- /Call To Action Section -->
+    {% endif %}
+
+    {% if latest_articles %}
+    <!-- Latest articles (panel: محتوا › مقالات) -->
+    <section id="latest-articles" class="section">
+      <div class="container section-title" data-aos="fade-up">
+        <h2>{% trans 'Latest articles' %}</h2>
+      </div>
+      <div class="container" data-aos="fade-up" data-aos-delay="100">
+        <div class="row g-4">
+          {% for a in latest_articles %}{% include "partials/article_card.html" %}{% endfor %}
+        </div>
+        <p class="text-center mt-4"><a class="btn btn-outline-dark" href="{% url 'article_list' %}">{% trans 'View all' %}</a></p>
+      </div>
+    </section>
+    {% endif %}
+
+  </main>
+
+{% endblock %}

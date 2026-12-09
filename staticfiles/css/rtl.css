@@ -1,0 +1,127 @@
+/* RTL overrides for NiceShop (loaded by base.html only when the page language is RTL).
+   main.css uses physical properties (left/right/margin-left), so they are mirrored here. */
+
+/* ---- Fonts (Persian / Arabic) ---- */
+:root {
+  --default-font: "Vazirmatn", "Roboto", sans-serif;
+  --heading-font: "Vazirmatn", "Roboto", sans-serif;
+  --nav-font: "Vazirmatn", "Roboto", sans-serif;
+}
+html[dir="rtl"] body,
+html[dir="rtl"] h1, html[dir="rtl"] h2, html[dir="rtl"] h3,
+html[dir="rtl"] h4, html[dir="rtl"] h5, html[dir="rtl"] h6,
+html[dir="rtl"] .navmenu a, html[dir="rtl"] .btn {
+  font-family: var(--default-font);
+}
+
+/* ---- Home: promo / category cards ----
+   The image is absolutely positioned at right:0 while the text starts on the right in RTL,
+   so they overlapped. Move the image to the left side. */
+[dir="rtl"] .promo-cards .category-featured .category-image,
+[dir="rtl"] .promo-cards .category-card .category-image {
+  right: auto;
+  left: 0;
+}
+
+/* Arrow icons: spacing on the other side, pointing left, nudging left on hover */
+[dir="rtl"] .promo-cards .category-featured .category-content .btn-shop i,
+[dir="rtl"] .promo-cards .category-card .category-content .card-link i {
+  margin-left: 0;
+  margin-right: 8px;
+  transform: scaleX(-1);
+}
+[dir="rtl"] .promo-cards .category-featured:hover .btn-shop i,
+[dir="rtl"] .promo-cards .category-card:hover .card-link i {
+  transform: scaleX(-1) translateX(5px);
+}
+
+/* Latin-only letter-spacing breaks Arabic/Persian letter joining */
+[dir="rtl"] .promo-cards .category-featured .category-content .category-tag {
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* ---- Product image zoom (Drift) ----
+   Drift places the enlarged image with `transform: translate(x, y)` and expects its left edge to start at the
+   left edge of the pane. An absolutely positioned <img> without `left` starts at the RIGHT edge in an RTL page,
+   so the zoom showed the wrong (mirrored) part of the picture. Anchor it to the top-left corner explicitly. */
+.drift-zoom-pane {
+  direction: ltr;
+}
+.drift-zoom-pane img {
+  left: 0;
+  right: auto;
+  top: 0;
+}
+
+/* ---- Account page sidebar (profile menu) ----
+   main.css gives the icons `margin-right: 12px`, which in RTL (Persian / Arabic) puts the gap on the wrong
+   side so the icon touches the text. Mirror it (and the count badge's auto margin). */
+[dir="rtl"] .account .profile-menu .menu-nav .nav-link i,
+[dir="rtl"] .account .profile-menu .menu-footer a i {
+  margin-right: 0;
+  margin-left: 12px;
+}
+[dir="rtl"] .account .profile-menu .menu-nav .nav-link .badge {
+  margin-left: 0;
+  margin-right: auto;
+}
+
+
+/* ---- Footer (Persian / Arabic) ----
+   main.css positions the footer details with physical left/right values, so in RTL the heading underline sat
+   on the wrong edge, the link arrows overlapped the text and the contact icons touched their text. */
+
+/* heading accent line: start from the right edge */
+[dir="rtl"] .footer .footer-main .footer-widget h4:after {
+  left: auto;
+  right: 0;
+}
+
+/* link list: arrow on the right, pointing left, text pushed away from it */
+[dir="rtl"] .footer .footer-main .footer-links li {
+  padding-left: 0;
+  padding-right: 18px;
+}
+[dir="rtl"] .footer .footer-main .footer-links li:before {
+  content: "←";
+  left: auto;
+  right: 0;
+}
+
+/* contact rows and app buttons: icon gap on the correct side */
+[dir="rtl"] .footer .footer-main .footer-contact .contact-item i,
+[dir="rtl"] .footer .footer-main .app-buttons .app-btn i {
+  margin-right: 0;
+  margin-left: 12px;
+}
+[dir="rtl"] .footer .footer-main .footer-contact .contact-item span {
+  text-align: start;
+}
+
+/* logo: image and site name side by side with a gap (no stray inline whitespace) */
+.footer .footer-main .footer-widget .logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Persian letters must not be letter-spaced or they break apart */
+[dir="rtl"] .footer .footer-main .footer-widget .logo span {
+  letter-spacing: 0;
+}
+
+/* mobile: everything is centred, so the underline must be centred from the right edge too */
+@media (max-width: 767.98px) {
+  [dir="rtl"] .footer .footer-main .footer-widget h4:after {
+    left: auto;
+    right: 50%;
+    transform: translateX(50%);
+  }
+  [dir="rtl"] .footer .footer-main .footer-links li {
+    padding-right: 0;
+  }
+  .footer .footer-main .footer-widget .logo {
+    justify-content: center;
+  }
+}

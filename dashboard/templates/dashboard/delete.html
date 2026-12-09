@@ -1,0 +1,14 @@
+{% extends "dashboard/base.html" %}
+{% load panel_i18n %}
+{% block title %}{{ "حذف"|pt }}{% endblock %}
+{% block heading %}{{ "حذف"|pt }} · {{ res.title|pt }}{% endblock %}
+{% block content %}
+<section class="panel narrow tilt-soft">
+  <h2>{% ptf "«{name}» حذف شود؟" name=obj %}</h2>
+  <p class="muted">{{ "این کار قابل بازگشت نیست و موارد وابسته به آن هم حذف می‌شوند."|pt }}</p>
+  <form method="post" class="actions">{% csrf_token %}
+    <button class="btn danger" type="submit"><i class="bi bi-trash"></i>{{ "حذف شود"|pt }}</button>
+    <a class="btn ghost" href="{% url 'dashboard:edit' res.key obj.pk %}">{{ "انصراف"|pt }}</a>
+  </form>
+</section>
+{% endblock %}

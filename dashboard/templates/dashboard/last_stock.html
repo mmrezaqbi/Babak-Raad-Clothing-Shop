@@ -1,0 +1,63 @@
+{% extends "dashboard/base.html" %}
+{% load panel_i18n %}
+{% block title %}{{ "تک‌سایزها و تخفیف"|pt }}{% endblock %}
+{% block heading %}<i class="bi bi-tags"></i> {{ "تک‌سایزها و قیمت ویژه"|pt }}{% endblock %}
+{% block content %}
+<section class="panel">
+  <form class="toolbar" method="get">
+    <label class="muted">{{ "حداکثر تعداد سایز باقی‌مانده هر رنگ"|pt }}
+      <input class="p-input" type="number" name="max_sizes" min="1" max="10" value="{{ max_sizes }}" style="min-width:90px;width:90px"></label>
+    <button class="btn ghost sm" type="submit"><i class="bi bi-funnel"></i>{{ "اعمال فیلتر"|pt }}</button>
+    <span class="muted push">{% ptf "{n} مورد" n=items|length %}</span>
+  </form>
+  <p class="muted">{% ptf "رنگ‌هایی از محصولات فعال که حداکثر {sizes} سایزشان موجود است و حداقل یک سایزشان تمام شده. همین‌ها در سایت روی کارت‌ها و صفحهٔ محصول به مشتری نشان داده می‌شوند. قیمت ویژه برای تک‌تک سایزهای باقی‌مانده ثبت می‌شود و در سبد خرید و سفارش هم اعمال می‌شود." sizes=max_sizes %}</p>
+
+  <form method="post" id="bulk">
+    {% csrf_token %}
+    <input type="hidden" name="max_sizes" value="{{ max_sizes }}">
+
+    {% if can_change and items %}
+    <div class="toolbar">
+      <input class="p-input" type="number" name="percent" min="1" max="99" placeholder="{{ 'درصد تخفیف'|pt }}" style="width:130px;min-width:130px">
+      <label class="muted">{{ "شروع (اختیاری)"|pt }} <input class="p-input" type="datetime-local" name="starts"></label>
+      <label class="muted">{{ "پایان (اختیاری)"|pt }} <input class="p-input" type="datetime-local" name="ends"></label>
+      <button class="btn primary sm" type="submit" name="action" value="apply"><i class="bi bi-percent"></i>{{ "ثبت قیمت ویژه برای انتخاب‌شده‌ها"|pt }}</button>
+      <button class="btn ghost sm" type="submit" name="action" value="remove" data-confirm="{{ 'قیمت ویژهٔ موارد انتخاب‌شده برداشته شود؟'|pt }}" onclick="return confirm(this.dataset.confirm)"><i class="bi bi-x-circle"></i>{{ "برداشتن قیمت ویژه"|pt }}</button>
+    </div>
+    <p class="muted">{{ "درصد از قیمت اصلی محصول (و قیمت‌های ارزی واردشده) کم می‌شود. برای قیمت دلخواه، «قیمت ویژهٔ تک‌سایزها» را ویرایش کنید."|pt }}</p>
+    {% endif %}
+
+    <div class="tbl-wrap"><table class="tbl">
+      <thead><tr>
+        {% if can_change %}<th style="width:34px"><input type="checkbox" id="all" aria-label="{{ 'انتخاب همه'|pt }}"></th>{% endif %}
+        <th></th><th>{{ "محصول"|pt }}</th><th>{{ "رنگ"|pt }}</th><th>{{ "قیمت"|pt }}</th><th>{{ "سایزهای موجود"|pt }}</th><th>{{ "قیمت ویژه"|pt }}</th><th></th>
+      </tr></thead>
+      <tbody>
+      {% for r in items %}
+      <tr>
+        {% if can_change %}<td><input type="checkbox" name="ids" value="{{ r.key }}" class="pick" aria-label="{{ 'انتخاب'|pt }} {{ r.product.name }}"></td>{% endif %}
+        <td>{% if r.product.featured_image %}<img class="thumb" src="{{ r.product.featured_image.url }}" alt="">{% endif %}</td>
+        <td><a href="{% url 'dashboard:edit' 'products' r.product.pk %}">{{ r.product.name }}</a></td>
+        <td>{{ r.color.name|default:"—" }}</td>
+        <td>{{ r.product.price|floatformat:"0g" }}</td>
+        <td>{% for e in r.sizes %}<span class="badge">{{ e.size }} × {{ e.units }}</span> {% endfor %}<span class="muted">/ {{ r.total }}</span></td>
+        <td>{% for e in r.sizes %}{% if e.offer %}<span class="badge" data-v="processing">{{ e.size }}: {{ e.offer.special_price|floatformat:"0g" }}{% if e.percent %} ({{ e.percent }}{{ "٪"|pt }}){% endif %}{% if not e.offer.is_running %} ⏸{% endif %}</span> {% endif %}{% empty %}—{% endfor %}</td>
+        <td class="act"><a class="icon-btn" href="{% url 'dashboard:list' 'onesize-offers' %}?q={{ r.product.name|urlencode }}" aria-label="{{ 'ویرایش'|pt }}"><i class="bi bi-pencil"></i></a></td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="8" class="empty">{{ "موردی با این شرایط پیدا نشد."|pt }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+  </form>
+</section>
+<script>
+  (function () {
+    var all = document.getElementById("all");
+    if (!all) return;
+    all.addEventListener("change", function () {
+      document.querySelectorAll(".pick").forEach(function (c) { c.checked = all.checked; });
+    });
+  })();
+</script>
+{% endblock %}

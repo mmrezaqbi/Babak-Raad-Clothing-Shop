@@ -1,0 +1,144 @@
+from urllib.parse import urlencode
+
+from django.conf import settings
+from django.core.paginator import Paginator
+from django.http import Http404
+from django.shortcuts import render
+from django.urls import reverse
+from django.utils.translation import get_language, gettext as _
+from django.views.decorators.http import require_GET
+
+from blog.search import _page_links, _product_items
+from dashboard.models import SiteSettings
+from shop.currency import get_currency, label as currency_label
+
+from .availability import low_stock_map
+from .models import DealsPageSettings
+from .selectors import (SORTS, absolute_url, category_filter, discounted_cards, in_categories,
+                        sale_end, single_size_cards, sort_cards, structured_data)
+
+OG_LOCALES = {"fa": "fa_IR", "en": "en_US", "ar": "ar_AR"}
+
+
+def _copy(cfg):
+    """The texts of the page: what was typed in the panel, or a translated default when it was left empty."""
+    return {
+        "badge": cfg.badge,
+        "title": cfg.title or _("Hot Deals"),
+        "subtitle": cfg.subtitle or _("Discounted products and the last remaining sizes, at special prices."),
+        "discounts_title": cfg.discounts_title or _("Discounted products"),
+        "discounts_subtitle": cfg.discounts_subtitle,
+    }
+
+
+@require_GET
+def deals_page(request):
+    """templates/deals.html: discounted products + single sizes. Everything is managed in the panel."""
+    cfg = DealsPageSettings.cached()
+    user = request.user
+    staff = user.is_authenticated and user.is_staff
+    if not cfg.is_enabled and not staff:
+        raise Http404
+
+    currency = get_currency(request)
+    language = (get_language() or "fa")[:2]
+    copy = _copy(cfg)
+
+    sort = request.GET.get("sort")
+    sort = sort if sort in SORTS else cfg.default_sort
+
+    all_cards = discounted_cards(currency) if cfg.show_discounts else []
+    chips, covers = category_filter(all_cards) if (cfg.show_category_filter and all_cards) else ([], {})
+    category = request.GET.get("category", "").strip()
+    if category in covers:
+        cards = in_categories(all_cards, covers[category])
+    else:
+        category, cards = "", all_cards
+    cards = sort_cards(cards, sort)
+
+    page = Paginator(cards, cfg.per_page).get_page(request.GET.get("page"))
+    items = _product_items(list(page.object_list))
+    low = low_stock_map([it["card"].product.pk for it in items], cfg.low_stock_max_sizes)
+    for it in items:
+        it["low"] = low.get(it["card"].product.pk, [])
+    onesize = single_size_cards(currency)
+
+    # ---- numbers for the hero ----
+    percents = [c.percent for c in all_cards] + [o["percent"] for o in onesize]
+    hero_cards = sorted(all_cards, key=lambda c: (-c.percent, -c.product.pk))[:3]
+
+    # ---- links that keep the filter (sort / category) ----
+    query = {}
+    if category:
+        query["category"] = category
+    if sort != cfg.default_sort:
+        query["sort"] = sort
+    base_qs = urlencode(query)
+
+    # ---- SEO ----
+    site = SiteSettings.cached()
+    site_name = site.site_name or "Babak Raad"
+    is_variant = bool(query)                       # a filtered / re-sorted copy of the page
+    page_no = page.number if page.paginator.num_pages > 1 else 1
+    here = absolute_url(request.path)
+    if cfg.canonical_url:
+        canonical = cfg.canonical_url
+    elif is_variant:
+        canonical = here                           # filtered copies point at the plain page
+    else:
+        canonical = here + (f"?page={page_no}" if page_no > 1 else "")
+    robots = "noindex, follow" if (cfg.noindex or is_variant or not cfg.is_enabled) \
+        else "index, follow, max-image-preview:large"
+
+    seo_title = cfg.seo_title or f"{copy['title']} - {site_name}"
+    description = cfg.meta_description or copy["subtitle"]
+    keywords = ", ".join(cfg.keyword_list)
+
+    def first_image():
+        if cfg.og_image:
+            return cfg.og_image.url
+        if cfg.hero_image:
+            return cfg.hero_image.url
+        if site.og_image:
+            return site.og_image.url
+        for card in hero_cards:
+            if card.image:
+                return card.image.url
+        return ""
+
+    og_image = first_image()
+    og_image = absolute_url(og_image) if og_image else ""
+
+    jsonld = ""
+    if cfg.structured_data:
+        jsonld = structured_data(
+            name=copy["title"], description=description, url=here,
+            home_url=absolute_url(reverse("home")), home_name=_("Home"), site_name=site_name, language=language,
+            image=og_image,
+            products=[{"url": it["card"].product.get_absolute_url(), "name": it["card"].product.localized_name,
+                       "image": it["card"].image.url if it["card"].image else ""} for it in items],
+        )
+
+    return render(request, "deals.html", {
+        "cfg": cfg, "copy": copy, "currency": currency, "currency_label": currency_label(currency, language),
+        "sort": sort, "sorts": [(k, _(label)) for k, label in _sort_labels()], "category": category,
+        "category_chips": chips, "base_qs": base_qs,
+        "items": items, "page_obj": page, "pages": _page_links(page) if page.paginator.num_pages > 1 else [],
+        "total": len(cards), "deal_count": len(all_cards),
+        "onesize": onesize, "hero_cards": hero_cards,
+        "max_percent": max(percents) if percents else 0,
+        "countdown_end": sale_end(all_cards) if cfg.show_countdown else None,
+        "preview_only": not cfg.is_enabled,
+        "seo": {
+            "title": seo_title, "description": description, "keywords": keywords, "robots": robots,
+            "canonical": canonical, "alternates": not is_variant and page_no == 1, "og_image": og_image,
+            "og_locale": OG_LOCALES.get(language, language), "site_name": site_name, "url": here,
+            "jsonld": jsonld,
+        },
+    })
+
+
+def _sort_labels():
+    """(key, English label): the same texts the shop uses, so they are already translated."""
+    return (("discount", "Biggest discount"), ("newest", "Newest first"),
+            ("price_asc", "Price: low to high"), ("price_desc", "Price: high to low"))

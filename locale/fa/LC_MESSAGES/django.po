@@ -1,0 +1,1400 @@
+# Babak Raad - fa translations
+msgid ""
+msgstr ""
+"Project-Id-Version: babakraad-project\n"
+"Language: fa\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+msgid "Cart"
+msgstr "سبد خرید"
+
+msgid "Your cart is empty."
+msgstr "سبد خرید شما خالی است."
+
+msgid "Continue shopping"
+msgstr "ادامهٔ خرید"
+
+msgid "Color"
+msgstr "رنگ"
+
+msgid "Size"
+msgstr "سایز"
+
+msgid "Not priced in this currency."
+msgstr "این محصول در این ارز قیمت ندارد."
+
+msgid "Unavailable"
+msgstr "ناموجود"
+
+msgid "Not enough stock. Please lower the quantity."
+msgstr "موجودی کافی نیست. لطفاً تعداد را کم کنید."
+
+msgid "Remove"
+msgstr "حذف"
+
+msgid "Update"
+msgstr "به‌روزرسانی"
+
+msgid "Clear cart"
+msgstr "خالی کردن سبد"
+
+msgid "Proceed to checkout"
+msgstr "ادامه برای پرداخت"
+
+msgid "Subtotal"
+msgstr "جمع جزء"
+
+msgid "Discount"
+msgstr "تخفیف"
+
+msgid "Total"
+msgstr "مجموع"
+
+msgid "Checkout"
+msgstr "تسویه حساب"
+
+msgid "Place order"
+msgstr "ثبت سفارش"
+
+msgid "Order Confirmation"
+msgstr "تأیید سفارش"
+
+msgid "Thanks for your order!"
+msgstr "از سفارش شما سپاسگزاریم!"
+
+msgid "Order number"
+msgstr "شمارهٔ سفارش"
+
+msgid "Status"
+msgstr "وضعیت"
+
+msgid "Payment method"
+msgstr "روش پرداخت"
+
+msgid "Shipping"
+msgstr "هزینهٔ ارسال"
+
+msgid "Currency"
+msgstr "واحد پول"
+
+msgid "Apply"
+msgstr "اعمال"
+
+msgid "Need help? Call us:"
+msgstr "نیاز به راهنمایی دارید؟ تماس بگیرید:"
+
+msgid "Free shipping on orders over $50"
+msgstr "ارسال رایگان برای سفارش‌های بالای ۵۰ دلار"
+
+msgid "30 days money back guarantee."
+msgstr "ضمانت بازگشت وجه تا ۳۰ روز."
+
+msgid "20 percent off on your first order"
+msgstr "۲۰ درصد تخفیف برای اولین سفارش شما"
+
+msgid "Search for products"
+msgstr "جستجوی محصولات"
+
+msgid "Search"
+msgstr "جستجو"
+
+msgid "Language"
+msgstr "زبان"
+
+msgid "Account"
+msgstr "حساب کاربری"
+
+msgid "Access account and manage orders"
+msgstr "ورود به حساب و مدیریت سفارش‌ها"
+
+msgid "My Profile"
+msgstr "پروفایل من"
+
+msgid "My Orders"
+msgstr "سفارش‌های من"
+
+msgid "Sign Out"
+msgstr "خروج"
+
+msgid "Sign In"
+msgstr "ورود"
+
+msgid "Register"
+msgstr "ثبت‌نام"
+
+msgid "Home"
+msgstr "خانه"
+
+msgid "About"
+msgstr "دربارهٔ ما"
+
+msgid "Categories"
+msgstr "دسته‌بندی‌ها"
+
+msgid "Contact"
+msgstr "تماس با ما"
+
+msgid "Connect With Us"
+msgstr "با ما در ارتباط باشید"
+
+msgid "Shop"
+msgstr "فروشگاه"
+
+msgid "New Arrivals"
+msgstr "تازه‌ها"
+
+msgid "Bestsellers"
+msgstr "پرفروش‌ترین‌ها"
+
+msgid "Women's Clothing"
+msgstr "پوشاک زنانه"
+
+msgid "Men's Clothing"
+msgstr "پوشاک مردانه"
+
+msgid "Accessories"
+msgstr "اکسسوری"
+
+msgid "Sale"
+msgstr "حراج"
+
+msgid "Support"
+msgstr "پشتیبانی"
+
+msgid "Help Center"
+msgstr "مرکز راهنما"
+
+msgid "Order Status"
+msgstr "وضعیت سفارش"
+
+msgid "Shipping Info"
+msgstr "اطلاعات ارسال"
+
+msgid "Returns and Exchanges"
+msgstr "مرجوعی و تعویض"
+
+msgid "Specifications"
+msgstr "ویژگی‌ها"
+
+msgid "Size Guide"
+msgstr "راهنمای سایز"
+
+msgid "Contact Us"
+msgstr "تماس با ما"
+
+msgid "Contact Information"
+msgstr "اطلاعات تماس"
+
+msgid "Monday-Friday: 9am-6pm<br>Saturday: 10am-4pm<br>Sunday: Closed"
+msgstr "دوشنبه تا جمعه: ۹ صبح تا ۶ عصر<br>شنبه: ۱۰ صبح تا ۴ عصر<br>یکشنبه: تعطیل"
+
+msgid "Copyright"
+msgstr "حق نشر"
+
+msgid "All Rights Reserved."
+msgstr "تمامی حقوق محفوظ است."
+
+msgid "Designed by"
+msgstr "طراحی توسط"
+
+msgid "Credit Card"
+msgstr "کارت بانکی"
+
+msgid "Cash on Delivery"
+msgstr "پرداخت در محل"
+
+msgid "Terms"
+msgstr "قوانین"
+
+msgid "Privacy"
+msgstr "حریم خصوصی"
+
+msgid "Close"
+msgstr "بستن"
+
+msgid "Back to top"
+msgstr "بازگشت به بالا"
+
+msgid "Discover Amazing Products"
+msgstr "محصولات شگفت‌انگیز را کشف کنید"
+
+msgid "Explore our curated collection of premium items designed to enhance your lifestyle. From fashion to tech, find everything you need with exclusive deals and fast shipping."
+msgstr "مجموعهٔ منتخب ما از محصولات باکیفیت را ببینید؛ از مد تا فناوری، هر آنچه نیاز دارید را با تخفیف‌های ویژه و ارسال سریع پیدا کنید."
+
+msgid "Shop Now"
+msgstr "همین حالا بخرید"
+
+msgid "Browse Categories"
+msgstr "مشاهدهٔ دسته‌بندی‌ها"
+
+msgid "Free Shipping"
+msgstr "ارسال رایگان"
+
+msgid "Quality Guarantee"
+msgstr "ضمانت کیفیت"
+
+msgid "24/7 Support"
+msgstr "پشتیبانی ۲۴ ساعته"
+
+msgid "Featured Product"
+msgstr "محصول ویژه"
+
+msgid "Best Seller"
+msgstr "پرفروش"
+
+msgid "Product"
+msgstr "محصول"
+
+msgid "Women's Collection"
+msgstr "مجموعهٔ زنانه"
+
+msgid "Trending Now"
+msgstr "پرطرفدار این روزها"
+
+msgid "New Summer Collection"
+msgstr "مجموعهٔ جدید تابستان"
+
+msgid "Discover our latest arrivals designed for the modern lifestyle. Elegant, comfortable, and sustainable fashion for every occasion."
+msgstr "تازه‌ترین محصولات ما را که برای سبک زندگی مدرن طراحی شده‌اند ببینید؛ مدی شیک، راحت و پایدار برای هر مناسبت."
+
+msgid "Explore Collection"
+msgstr "مشاهدهٔ مجموعه"
+
+msgid "Men's Fashion"
+msgstr "مد مردانه"
+
+msgid "Men's Wear"
+msgstr "پوشاک مردانه"
+
+msgid "%(n)s products"
+msgstr "%(n)s محصول"
+
+msgid "Kid's Fashion"
+msgstr "مد کودکانه"
+
+msgid "Cosmetics"
+msgstr "لوازم آرایشی"
+
+msgid "Beauty Products"
+msgstr "محصولات زیبایی"
+
+msgid "Best Sellers"
+msgstr "پرفروش‌ترین‌ها"
+
+msgid "Limited"
+msgstr "محدود"
+
+msgid "Product Image"
+msgstr "تصویر محصول"
+
+msgid "Add to wishlist"
+msgstr "افزودن به علاقه‌مندی‌ها"
+
+msgid "Compare"
+msgstr "مقایسه"
+
+msgid "Quick view"
+msgstr "مشاهدهٔ سریع"
+
+msgid "Select Options"
+msgstr "انتخاب گزینه‌ها"
+
+msgid "Premium Collection"
+msgstr "مجموعهٔ ویژه"
+
+msgid "Off"
+msgstr "تخفیف"
+
+msgid "Add to Cart"
+msgstr "افزودن به سبد خرید"
+
+msgid "Trending"
+msgstr "پرطرفدار"
+
+msgid "Designer Series"
+msgstr "سری طراحان"
+
+msgid "New"
+msgstr "جدید"
+
+msgid "Hot"
+msgstr "داغ"
+
+msgid "Featured Items"
+msgstr "محصولات ویژه"
+
+msgid "Limited Time"
+msgstr "برای مدت محدود"
+
+msgid "Exclusive Flash Sale"
+msgstr "حراج ویژهٔ برق‌آسا"
+
+msgid "Don't miss out on our biggest sale of the year. Premium quality products at unbeatable prices for the next 48 hours only."
+msgstr "بزرگ‌ترین حراج سال را از دست ندهید. محصولات باکیفیت با قیمت‌های بی‌نظیر، فقط تا ۴۸ ساعت آینده."
+
+msgid "Don't miss out on our biggest sale of the year. Premium quality products at unbeatable prices."
+msgstr "بزرگ‌ترین حراج سال را از دست ندهید. محصولات باکیفیت با قیمت‌های بی‌نظیر."
+
+msgid "Days"
+msgstr "روز"
+
+msgid "Hours"
+msgstr "ساعت"
+
+msgid "Minutes"
+msgstr "دقیقه"
+
+msgid "Seconds"
+msgstr "ثانیه"
+
+msgid "View All Deals"
+msgstr "مشاهدهٔ همهٔ تخفیف‌ها"
+
+# --- accounts: login / register ---
+
+msgid "Login"
+msgstr "ورود"
+
+msgid "Welcome Back"
+msgstr "خوش آمدید"
+
+msgid "Sign in to your account"
+msgstr "وارد حساب کاربری خود شوید"
+
+msgid "Email address"
+msgstr "آدرس ایمیل"
+
+msgid "Password"
+msgstr "رمز عبور"
+
+msgid "Show password"
+msgstr "نمایش رمز عبور"
+
+msgid "Remember me"
+msgstr "مرا به خاطر بسپار"
+
+msgid "Forgot password?"
+msgstr "رمز عبور را فراموش کرده‌اید؟"
+
+msgid "Don't have an account?"
+msgstr "حساب کاربری ندارید؟"
+
+msgid "Create account"
+msgstr "ساخت حساب"
+
+msgid "Create Your Account"
+msgstr "حساب کاربری خود را بسازید"
+
+msgid "Create your account and start shopping with us"
+msgstr "حساب کاربری بسازید و خرید را با ما شروع کنید"
+
+msgid "Full Name"
+msgstr "نام و نام خانوادگی"
+
+msgid "Confirm Password"
+msgstr "تکرار رمز عبور"
+
+msgid "I agree to the <a href=\"#\">Terms of Service</a> and <a href=\"#\">Privacy Policy</a>"
+msgstr "من <a href=\"#\">شرایط استفاده از خدمات</a> و <a href=\"#\">سیاست حریم خصوصی</a> را می‌پذیرم"
+
+msgid "Create Account"
+msgstr "ایجاد حساب"
+
+msgid "Already have an account?"
+msgstr "قبلاً حساب ساخته‌اید؟"
+
+msgid "Email"
+msgstr "ایمیل"
+
+msgid "Enter a valid email address."
+msgstr "یک ایمیل معتبر وارد کنید."
+
+msgid "Incorrect email or password."
+msgstr "ایمیل یا رمز عبور اشتباه است."
+
+msgid "This account is inactive."
+msgstr "این حساب غیرفعال است."
+
+msgid "You must accept the terms to create an account."
+msgstr "برای ساخت حساب باید قوانین را بپذیرید."
+
+msgid "Please enter your name."
+msgstr "نام را وارد کنید."
+
+msgid "An account with this email already exists. Please sign in."
+msgstr "با این ایمیل قبلاً حساب ساخته شده است. وارد شوید."
+
+msgid "The password and its confirmation do not match."
+msgstr "رمز عبور و تکرار آن یکسان نیستند."
+
+msgid "Welcome, %(name)s."
+msgstr "%(name)s عزیز، خوش آمدید."
+
+msgid "Your account has been created successfully."
+msgstr "حساب شما با موفقیت ساخته شد."
+
+msgid "You have been signed out."
+msgstr "از حساب خود خارج شدید."
+
+# --- admin panel ---
+
+msgid "Babak Raad Admin"
+msgstr "پنل مدیریت بابک راد"
+
+msgid "Dashboard"
+msgstr "داشبورد"
+
+msgid "Switch between light and dark theme"
+msgstr "تغییر بین تم روشن و تیره"
+
+msgid "Light"
+msgstr "روشن"
+
+msgid "Dark"
+msgstr "تیره"
+
+msgid "Welcome back, %(name)s"
+msgstr "%(name)s، خوش آمدید"
+
+msgid "Here is what is happening in your store today."
+msgstr "خلاصهٔ آنچه امروز در فروشگاه شما می‌گذرد."
+
+msgid "Add product"
+msgstr "افزودن محصول"
+
+msgid "New order"
+msgstr "سفارش جدید"
+
+msgid "Add article"
+msgstr "افزودن مقاله"
+
+msgid "Total orders"
+msgstr "کل سفارش‌ها"
+
+msgid "Pending orders"
+msgstr "سفارش‌های در انتظار"
+
+msgid "Active products"
+msgstr "محصولات فعال"
+
+msgid "Customers"
+msgstr "مشتریان"
+
+msgid "Orders in the last 14 days"
+msgstr "سفارش‌های ۱۴ روز گذشته"
+
+msgid "Paid revenue"
+msgstr "درآمد پرداخت‌شده"
+
+msgid "No paid orders yet."
+msgstr "هنوز سفارش پرداخت‌شده‌ای وجود ندارد."
+
+msgid "Latest orders"
+msgstr "آخرین سفارش‌ها"
+
+msgid "View all"
+msgstr "مشاهدهٔ همه"
+
+msgid "Order"
+msgstr "سفارش"
+
+msgid "Customer"
+msgstr "مشتری"
+
+msgid "Date"
+msgstr "تاریخ"
+
+msgid "No orders yet."
+msgstr "هنوز سفارشی ثبت نشده است."
+
+msgid "All sections"
+msgstr "همهٔ بخش‌ها"
+
+# --- product page ---
+
+msgid "Previous"
+msgstr "قبلی"
+
+msgid "Next"
+msgstr "بعدی"
+
+msgid "You save"
+msgstr "سود شما"
+
+msgid "Available"
+msgstr "موجود"
+
+msgid "Quantity"
+msgstr "تعداد"
+
+msgid "Decrease"
+msgstr "کاهش"
+
+msgid "Increase"
+msgstr "افزایش"
+
+msgid "Buy Now"
+msgstr "خرید فوری"
+
+msgid "Overview"
+msgstr "معرفی"
+
+msgid "Try-on Video"
+msgstr "ویدیو تن‌خور"
+
+msgid "Fabric"
+msgstr "جنس پارچه"
+
+msgid "Pieces"
+msgstr "تعداد تکه"
+
+msgid "Related Products"
+msgstr "محصولات مرتبط"
+
+msgid "Only %(n)s left"
+msgstr "فقط %(n)s عدد باقی مانده"
+
+msgid "Added to cart."
+msgstr "به سبد خرید اضافه شد."
+
+msgid "Please choose a size."
+msgstr "لطفاً سایز را انتخاب کنید."
+
+msgid "Please choose a color."
+msgstr "لطفاً رنگ را انتخاب کنید."
+
+msgid "Chest"
+msgstr "دور سینه"
+
+msgid "Waist"
+msgstr "دور کمر"
+
+msgid "Hip"
+msgstr "دور باسن"
+
+msgid "Shoulder"
+msgstr "عرض شانه"
+
+msgid "Sleeve"
+msgstr "قد آستین"
+
+msgid "Length"
+msgstr "قد"
+
+msgid "Note"
+msgstr "توضیح"
+
+#, python-format
+msgid "Welcome to <span class=\"sitename\">%(sitename)s</span>"
+msgstr "به <span class=\"sitename\">%(sitename)s</span> خوش آمدید"
+
+msgid "Added to your cart."
+msgstr "به سبد خرید اضافه شد."
+
+msgid "Item not found."
+msgstr "آیتم پیدا نشد."
+
+msgid "Invalid quantity."
+msgstr "تعداد نامعتبر است."
+
+msgid "Your cart has been updated."
+msgstr "سبد خرید به‌روز شد."
+
+msgid "Item removed."
+msgstr "آیتم حذف شد."
+
+msgid "Your cart has been cleared."
+msgstr "سبد خرید خالی شد."
+
+#, python-format
+msgid "Quantity must be between 1 and %(max)s."
+msgstr "تعداد باید بین ۱ تا %(max)s باشد."
+
+msgid "Please select a size."
+msgstr "انتخاب سایز الزامی است."
+
+msgid "This product has no sizes."
+msgstr "این محصول سایز ندارد."
+
+msgid "Please select a color."
+msgstr "انتخاب رنگ الزامی است."
+
+msgid "This product has no colors."
+msgstr "این محصول رنگ ندارد."
+
+msgid "This size and color combination is not available."
+msgstr "این ترکیب سایز و رنگ موجود نیست."
+
+msgid "This size and color combination is out of stock."
+msgstr "این ترکیب سایز و رنگ ناموجود است."
+
+#, python-format
+msgid "Only %(stock)s left of this combination."
+msgstr "فقط %(stock)s عدد از این ترکیب موجود است."
+
+msgid "This size is not available for this product."
+msgstr "این سایز برای محصول موجود نیست."
+
+msgid "This color is not available for this product."
+msgstr "این رنگ برای محصول موجود نیست."
+
+msgid "This product has no price in the selected currency."
+msgstr "این محصول در ارز انتخابی قیمت ندارد."
+
+msgid "Some items have no price in the selected currency."
+msgstr "بعضی کالاها در ارز انتخابی قیمت ندارند."
+
+msgid "The order currency has changed. Please review the new amount and submit again."
+msgstr "ارز سفارش تغییر کرده است. مبلغ جدید را بررسی و دوباره ثبت کنید."
+
+#, python-format
+msgid "“%(name)s” has no price in the selected currency. Remove it or change the currency."
+msgstr "«%(name)s» در ارز انتخابی قیمت ندارد. آن را حذف یا ارز را عوض کنید."
+
+msgid "Your cart is empty or its products are no longer available."
+msgstr "سبد خرید خالی است یا محصولات آن دیگر در دسترس نیستند."
+
+#, python-format
+msgid "Not enough stock for “%(name)s” (%(variant)s)."
+msgstr "موجودی «%(name)s» (%(variant)s) کافی نیست."
+
+msgid "First name"
+msgstr "نام"
+
+msgid "Last name"
+msgstr "نام خانوادگی"
+
+msgid "Phone number"
+msgstr "تلفن همراه"
+
+msgid "Country"
+msgstr "کشور"
+
+msgid "Province / State"
+msgstr "استان"
+
+msgid "City"
+msgstr "شهر"
+
+msgid "Address"
+msgstr "آدرس"
+
+msgid "Apartment / Unit"
+msgstr "پلاک / واحد"
+
+msgid "Postal code"
+msgstr "کد پستی"
+
+msgid "Order notes"
+msgstr "توضیحات مشتری"
+
+msgid "Enter a valid phone number."
+msgstr "شماره تلفن معتبر نیست."
+
+msgid "Online payment"
+msgstr "پرداخت آنلاین"
+
+msgid "Card to card"
+msgstr "کارت به کارت"
+
+msgid "Pending"
+msgstr "در انتظار"
+
+msgid "Processing"
+msgstr "در حال پردازش"
+
+msgid "Shipped"
+msgstr "ارسال شده"
+
+msgid "Delivered"
+msgstr "تحویل داده شده"
+
+msgid "Cancelled"
+msgstr "لغو شده"
+
+msgid "Returned"
+msgstr "مرجوع شده"
+
+msgid "Wishlist"
+msgstr "علاقه‌مندی‌ها"
+
+msgid "Remove from wishlist"
+msgstr "حذف از علاقه‌مندی‌ها"
+
+msgid "Added to your wishlist."
+msgstr "به علاقه‌مندی‌ها اضافه شد."
+
+msgid "Removed from your wishlist."
+msgstr "از علاقه‌مندی‌ها حذف شد."
+
+msgid "Your wishlist is empty."
+msgstr "فهرست علاقه‌مندی‌های شما خالی است."
+
+msgid "Tap the heart on a product to save it here for later."
+msgstr "روی قلب محصول بزنید تا برای بعد اینجا ذخیره شود."
+
+msgid "Added to compare."
+msgstr "به مقایسه اضافه شد."
+
+msgid "Removed from compare."
+msgstr "از مقایسه حذف شد."
+
+#, python-format
+msgid "You can compare up to %(max)s products. Remove one first."
+msgstr "حداکثر %(max)s محصول را می‌توان مقایسه کرد. ابتدا یکی را حذف کنید."
+
+msgid "Your compare list is empty."
+msgstr "فهرست مقایسهٔ شما خالی است."
+
+#, python-format
+msgid "Add up to %(n)s products to compare them side by side."
+msgstr "تا %(n)s محصول اضافه کنید تا کنار هم مقایسه شوند."
+
+msgid "Clear all"
+msgstr "پاک کردن همه"
+
+msgid "Price"
+msgstr "قیمت"
+
+msgid "Availability"
+msgstr "موجودی"
+
+msgid "Reviews"
+msgstr "نظرات"
+
+msgid "There are no reviews yet. Be the first to review this product."
+msgstr "هنوز نظری ثبت نشده است. اولین نفری باشید که برای این محصول نظر می‌دهد."
+
+msgid "Write a review"
+msgstr "ثبت نظر"
+
+msgid "Your rating"
+msgstr "امتیاز شما"
+
+msgid "Name"
+msgstr "نام"
+
+msgid "optional, not shown"
+msgstr "اختیاری، نمایش داده نمی‌شود"
+
+msgid "Review title"
+msgstr "عنوان نظر"
+
+msgid "optional"
+msgstr "اختیاری"
+
+msgid "Your review"
+msgstr "متن نظر شما"
+
+msgid "Submit review"
+msgstr "ثبت نظر"
+
+msgid "Reviews are published after approval."
+msgstr "نظرها پس از تایید نمایش داده می‌شوند."
+
+msgid "You have already reviewed this product. Thank you!"
+msgstr "شما قبلاً برای این محصول نظر ثبت کرده‌اید. سپاسگزاریم!"
+
+msgid "Only logged-in customers can write reviews."
+msgstr "فقط کاربران واردشده می‌توانند نظر ثبت کنند."
+
+msgid "Log in"
+msgstr "ورود"
+
+msgid "Please log in to write a review."
+msgstr "برای ثبت نظر ابتدا وارد حساب کاربری شوید."
+
+msgid "You have already reviewed this product."
+msgstr "شما قبلاً برای این محصول نظر ثبت کرده‌اید."
+
+msgid "Thank you! Your review will appear after it has been approved."
+msgstr "سپاسگزاریم! نظر شما پس از تایید نمایش داده می‌شود."
+
+msgid "Please choose a star rating."
+msgstr "لطفاً امتیاز ستاره‌ای را انتخاب کنید."
+
+msgid "Please write your review."
+msgstr "لطفاً متن نظر را بنویسید."
+
+msgid "Your review is too short."
+msgstr "نظر شما خیلی کوتاه است."
+
+msgid "Your review is too long."
+msgstr "نظر شما خیلی طولانی است."
+
+msgid "%(n)s review"
+msgid_plural "%(n)s reviews"
+msgstr[0] "%(n)s نظر"
+msgstr[1] "%(n)s نظر"
+
+msgid "Based on %(n)s review"
+msgid_plural "Based on %(n)s reviews"
+msgstr[0] "بر اساس %(n)s نظر"
+msgstr[1] "بر اساس %(n)s نظر"
+
+# --- customer account page ---
+
+#, python-format
+msgid "%(n)s item(s) could not be added because they are unavailable or need a size or color."
+msgstr "افزودن %(n)s مورد ممکن نبود چون ناموجودند یا باید سایز یا رنگ انتخاب شود."
+
+msgid "Account Settings"
+msgstr "تنظیمات حساب"
+
+msgid "Add All to Cart"
+msgstr "افزودن همه به سبد خرید"
+
+msgid "Add New Address"
+msgstr "افزودن آدرس جدید"
+
+msgid "Address name"
+msgstr "عنوان آدرس"
+
+msgid "Addresses"
+msgstr "آدرس‌ها"
+
+msgid "All Orders"
+msgstr "همهٔ سفارش‌ها"
+
+msgid "An edited review is published again after it has been approved."
+msgstr "نظر ویرایش‌شده پس از تأیید دوباره نمایش داده می‌شود."
+
+msgid "Awaiting approval"
+msgstr "در انتظار تأیید"
+
+msgid "Bahrain"
+msgstr "بحرین"
+
+msgid "Current Password"
+msgstr "رمز عبور فعلی"
+
+msgid "Default"
+msgstr "پیش‌فرض"
+
+msgid "Delete"
+msgstr "حذف"
+
+msgid "Delete Account"
+msgstr "حذف حساب کاربری"
+
+msgid "Delete this review?"
+msgstr "این نظر حذف شود؟"
+
+msgid "Edit"
+msgstr "ویرایش"
+
+msgid "Edit Review"
+msgstr "ویرایش نظر"
+
+msgid "Email Preferences"
+msgstr "تنظیمات ایمیل"
+
+msgid "Filter"
+msgstr "فیلتر"
+
+msgid "Iran"
+msgstr "ایران"
+
+msgid "Iraq"
+msgstr "عراق"
+
+msgid "Items"
+msgstr "اقلام"
+
+msgid "Jordan"
+msgstr "اردن"
+
+msgid "Kuwait"
+msgstr "کویت"
+
+msgid "Log Out"
+msgstr "خروج از حساب"
+
+msgid "Make Default"
+msgstr "انتخاب به‌عنوان پیش‌فرض"
+
+#, python-format
+msgid "Member since %(year)s"
+msgstr "عضو از سال %(year)s"
+
+msgid "Menu"
+msgstr "منو"
+
+msgid "My Addresses"
+msgstr "آدرس‌های من"
+
+msgid "My Reviews"
+msgstr "نظرهای من"
+
+msgid "My Wishlist"
+msgstr "علاقه‌مندی‌های من"
+
+msgid "New Password"
+msgstr "رمز عبور جدید"
+
+msgid "Newsletter"
+msgstr "خبرنامه"
+
+msgid "No orders match your search."
+msgstr "سفارشی با این جستجو پیدا نشد."
+
+msgid "Oman"
+msgstr "عمان"
+
+msgid "Once you delete your account, there is no going back. Your cart, wishlist, addresses and reviews are removed. Past orders are kept for our records."
+msgstr "پس از حذف حساب، راه برگشتی وجود ندارد. سبد خرید، علاقه‌مندی‌ها، آدرس‌ها و نظرهای شما حذف می‌شود. سفارش‌های قبلی برای سوابق فروشگاه نگه‌داری می‌شود."
+
+msgid "Order Confirmed"
+msgstr "سفارش ثبت شد"
+
+msgid "Order Information"
+msgstr "اطلاعات سفارش"
+
+msgid "Order Updates"
+msgstr "وضعیت سفارش"
+
+msgid "Paid"
+msgstr "پرداخت شده"
+
+msgid "Payment failed"
+msgstr "پرداخت ناموفق"
+
+msgid "Payment status"
+msgstr "وضعیت پرداخت"
+
+msgid "Permanently Delete My Account"
+msgstr "حذف دائمی حساب من"
+
+msgid "Personal Information"
+msgstr "اطلاعات شخصی"
+
+msgid "Please confirm that you want to delete your account."
+msgstr "لطفاً تأیید کنید که می‌خواهید حساب خود را حذف کنید."
+
+msgid "Price Details"
+msgstr "جزئیات قیمت"
+
+msgid "Promotions"
+msgstr "پیشنهادهای ویژه"
+
+msgid "Published"
+msgstr "منتشر شده"
+
+msgid "Qatar"
+msgstr "قطر"
+
+msgid "Receive emails about new promotions and deals"
+msgstr "دریافت ایمیل دربارهٔ پیشنهادها و تخفیف‌های جدید"
+
+msgid "Receive notifications about your order status"
+msgstr "دریافت اطلاع‌رسانی دربارهٔ وضعیت سفارش"
+
+msgid "Recipient name"
+msgstr "نام گیرنده"
+
+msgid "Refunded"
+msgstr "بازگشت وجه"
+
+msgid "Rejected"
+msgstr "رد شده"
+
+msgid "Remove this address?"
+msgstr "این آدرس حذف شود؟"
+
+msgid "Reorder"
+msgstr "سفارش مجدد"
+
+msgid "Saudi Arabia"
+msgstr "عربستان سعودی"
+
+msgid "Save Changes"
+msgstr "ذخیرهٔ تغییرات"
+
+msgid "Save Preferences"
+msgstr "ذخیرهٔ تنظیمات"
+
+msgid "Save address"
+msgstr "ذخیرهٔ آدرس"
+
+msgid "Search orders..."
+msgstr "جستجوی سفارش‌ها..."
+
+msgid "Security"
+msgstr "امنیت"
+
+msgid "Shipping Address"
+msgstr "آدرس ارسال"
+
+msgid "Staff accounts can only be removed from the admin panel."
+msgstr "حساب‌های مدیریتی فقط از پنل مدیریت حذف می‌شوند."
+
+msgid "Subscribe to our weekly newsletter"
+msgstr "اشتراک در خبرنامهٔ هفتگی"
+
+msgid "The address has been added."
+msgstr "آدرس اضافه شد."
+
+msgid "The address has been removed."
+msgstr "آدرس حذف شد."
+
+msgid "The address has been updated."
+msgstr "آدرس به‌روز شد."
+
+#, python-format
+msgid "The items of order %(number)s have been added to your cart."
+msgstr "اقلام سفارش %(number)s به سبد خرید اضافه شد."
+
+msgid "The password is incorrect."
+msgstr "رمز عبور نادرست است."
+
+msgid "There was nothing to add."
+msgstr "موردی برای افزودن نبود."
+
+msgid "This email address is already used by another account."
+msgstr "این ایمیل قبلاً برای حساب دیگری استفاده شده است."
+
+msgid "This order was cancelled"
+msgstr "این سفارش لغو شد"
+
+msgid "This order was returned"
+msgstr "این سفارش مرجوع شد"
+
+msgid "Track Order"
+msgstr "پیگیری سفارش"
+
+msgid "United Arab Emirates"
+msgstr "امارات متحدهٔ عربی"
+
+msgid "Unpaid"
+msgstr "پرداخت نشده"
+
+msgid "Update Password"
+msgstr "به‌روزرسانی رمز عبور"
+
+msgid "Use as my default address"
+msgstr "استفاده به‌عنوان آدرس پیش‌فرض"
+
+msgid "View Details"
+msgstr "مشاهدهٔ جزئیات"
+
+msgid "Yes, permanently delete my account"
+msgstr "بله، حساب من برای همیشه حذف شود"
+
+msgid "You can review a product from its page."
+msgstr "می‌توانید از صفحهٔ هر محصول برای آن نظر ثبت کنید."
+
+msgid "You haven't placed any orders yet."
+msgstr "هنوز سفارشی ثبت نکرده‌اید."
+
+msgid "You haven't saved any addresses yet."
+msgstr "هنوز آدرسی ذخیره نکرده‌اید."
+
+msgid "You haven't written any reviews yet."
+msgstr "هنوز نظری ثبت نکرده‌اید."
+
+msgid "Your account has been deleted."
+msgstr "حساب شما حذف شد."
+
+msgid "Your changes have been saved."
+msgstr "تغییرات ذخیره شد."
+
+msgid "Your default address has been changed."
+msgstr "آدرس پیش‌فرض تغییر کرد."
+
+msgid "Your email preferences have been saved."
+msgstr "تنظیمات ایمیل ذخیره شد."
+
+msgid "Your order has been delivered"
+msgstr "سفارش شما تحویل داده شد"
+
+msgid "Your order has been received and confirmed"
+msgstr "سفارش شما دریافت و تأیید شد"
+
+msgid "Your order is being prepared for shipment"
+msgstr "سفارش شما در حال آماده‌سازی برای ارسال است"
+
+msgid "Your order is on its way"
+msgstr "سفارش شما در راه است"
+
+msgid "Your password has been updated successfully."
+msgstr "رمز عبور با موفقیت به‌روز شد."
+
+msgid "Your review has been deleted."
+msgstr "نظر شما حذف شد."
+
+msgid "Your review has been updated and will appear again after it has been approved."
+msgstr "نظر شما به‌روز شد و پس از تأیید دوباره نمایش داده می‌شود."
+
+msgid "Your wishlist items have been added to your cart."
+msgstr "محصولات علاقه‌مندی‌ها به سبد خرید اضافه شد."
+
+# --- 404 page ---
+
+msgid "Page Not Found"
+msgstr "صفحه پیدا نشد"
+
+msgid "Oops! Page Not Found"
+msgstr "اوه! صفحه پیدا نشد"
+
+msgid "The page you are looking for might have been removed, had its name changed, or is temporarily unavailable."
+msgstr "ممکن است صفحه‌ای که دنبالش هستید حذف شده، نامش عوض شده یا موقتاً در دسترس نباشد."
+
+msgid "Back to Home"
+msgstr "بازگشت به خانه"
+
+msgid "Go Back"
+msgstr "بازگشت به صفحهٔ قبل"
+
+# --- about page ---
+
+msgid "Play video"
+msgstr "پخش ویدیو"
+
+# --- payments ---
+
+msgid "Payment gateway (for online payment)"
+msgstr "درگاه پرداخت (برای پرداخت آنلاین)"
+
+msgid "Online payment is not available right now. Please try again later."
+msgstr "پرداخت آنلاین در حال حاضر فعال نیست. لطفاً بعداً تلاش کنید."
+
+msgid "This order cannot be paid online."
+msgstr "این سفارش را نمی‌توان آنلاین پرداخت کرد."
+
+msgid "The selected payment gateway is not available."
+msgstr "درگاه انتخاب‌شده در دسترس نیست."
+
+msgid "This order has already been paid."
+msgstr "این سفارش قبلاً پرداخت شده است."
+
+msgid "Your previous payment is still being checked. Please try again in a few minutes."
+msgstr "پرداخت قبلی شما هنوز در حال بررسی است. چند دقیقهٔ دیگر دوباره تلاش کنید."
+
+msgid "Could not connect to the payment gateway. Please try again."
+msgstr "اتصال به درگاه پرداخت برقرار نشد. دوباره تلاش کنید."
+
+msgid "Redirecting to the payment gateway"
+msgstr "در حال انتقال به درگاه پرداخت"
+
+msgid "Continue to payment"
+msgstr "ادامه و پرداخت"
+
+msgid "Tracking number"
+msgstr "شمارهٔ پیگیری"
+
+msgid "The result of your payment is not confirmed yet. Please check again in a few minutes before paying again."
+msgstr "نتیجهٔ پرداخت شما هنوز تایید نشده است. پیش از پرداخت دوباره، چند دقیقه صبر و دوباره بررسی کنید."
+
+msgid "Pay now"
+msgstr "پرداخت"
+
+#: search
+msgid "Search results"
+msgstr "نتایج جستجو"
+
+#: search
+msgid "Results for"
+msgstr "نتایج برای"
+
+#: search
+msgid "Products"
+msgstr "محصولات"
+
+#: search
+msgid "Articles"
+msgstr "مقالات"
+
+#: search
+msgid "Article"
+msgstr "مقاله"
+
+#: search
+msgid "All"
+msgstr "همه"
+
+#: search
+msgid "Sort by"
+msgstr "مرتب‌سازی بر اساس"
+
+#: search
+msgid "Relevance"
+msgstr "مرتبط‌ترین"
+
+#: search
+msgid "Newest first"
+msgstr "جدیدترین"
+
+#: search
+msgid "Oldest first"
+msgstr "قدیمی‌ترین"
+
+#: search
+msgid "View all results"
+msgstr "مشاهدهٔ همهٔ نتایج"
+
+#: search
+msgid "Searching…"
+msgstr "در حال جستجو…"
+
+#: search
+msgid "No results found"
+msgstr "نتیجه‌ای پیدا نشد"
+
+#: search
+msgid "Search failed. Please try again."
+msgstr "جستجو انجام نشد. دوباره تلاش کنید."
+
+#: search
+msgid "Try different keywords or check the spelling."
+msgstr "کلمات دیگری را امتحان کنید یا املای کلمه را بررسی کنید."
+
+#: search
+msgid "Enter at least 2 characters to search."
+msgstr "برای جستجو دست‌کم ۲ نویسه وارد کنید."
+
+#: search
+#, python-format
+msgid "%(n)s min read"
+msgstr "%(n)s دقیقه مطالعه"
+
+# shop page (filters)
+
+#: shop
+msgid "Browse all products and filter by color, size, fabric, category, season and price."
+msgstr "همهٔ محصولات را ببینید و بر اساس رنگ، سایز، جنس پارچه، دسته‌بندی، فصل و قیمت فیلتر کنید."
+
+#: shop
+msgid "Filters"
+msgstr "فیلترها"
+
+#: shop
+msgid "Season"
+msgstr "فصل"
+
+#: shop
+msgid "Price range"
+msgstr "محدودهٔ قیمت"
+
+#: shop
+msgid "Min"
+msgstr "حداقل"
+
+#: shop
+msgid "Max"
+msgstr "حداکثر"
+
+#: shop
+msgid "Apply filters"
+msgstr "اعمال فیلترها"
+
+#: shop
+msgid "Price: low to high"
+msgstr "قیمت: کم به زیاد"
+
+#: shop
+msgid "Price: high to low"
+msgstr "قیمت: زیاد به کم"
+
+#: shop
+msgid "Biggest discount"
+msgstr "بیشترین تخفیف"
+
+#: shop
+msgid "No products match your filters."
+msgstr "محصولی با این فیلترها پیدا نشد."
+
+#: shop
+msgid "Try removing some filters."
+msgstr "چند فیلتر را بردارید و دوباره امتحان کنید."
+
+#: shop
+msgid "Show %(n)s products"
+msgstr "نمایش %(n)s محصول"
+
+# --- deals page ---
+
+msgid "Breadcrumb"
+msgstr "مسیر صفحه"
+
+msgid "Browse all products"
+msgstr "مشاهدهٔ همهٔ محصولات"
+
+msgid "Check back soon, new deals land often."
+msgstr "به‌زودی سر بزنید، تخفیف‌های تازه زیاد اضافه می‌شود."
+
+msgid "Discounted products"
+msgstr "محصولات تخفیف‌خورده"
+
+msgid "Discounted products and the last remaining sizes, at special prices."
+msgstr "محصولات تخفیف‌خورده و آخرین سایزهای باقی‌مانده با قیمت ویژه."
+
+msgid "Ends in"
+msgstr "پایان تا"
+
+msgid "Hot Deals"
+msgstr "تخفیف‌های ویژه"
+
+msgid "Last sizes"
+msgstr "آخرین سایزها"
+
+msgid "Last sizes, special price"
+msgstr "آخرین سایزها، قیمت ویژه"
+
+msgid "No deals right now."
+msgstr "فعلاً تخفیفی وجود ندارد."
+
+msgid "Pages"
+msgstr "صفحه‌ها"
+
+msgid "Preview: this page is not published yet, only staff can see it."
+msgstr "پیش‌نمایش: این صفحه هنوز منتشر نشده و فقط مدیران آن را می‌بینند."
+
+msgid "Shop the deals"
+msgstr "خرید تخفیف‌ها"
+
+msgid "Single size"
+msgstr "تک‌سایز"
+
+msgid "Up to"
+msgstr "تا"
+
+msgid "Limited sizes left"
+msgstr "سایزهای محدود باقی مانده"
+
+msgid "Available sizes"
+msgstr "سایزهای موجود"
+
+msgid "Only these sizes are left"
+msgstr "فقط همین سایزها موجودند"
+
+# --- compare page / misc ---
+
+msgid "Show differences only"
+msgstr "فقط تفاوت‌ها"
+
+msgid "Best price"
+msgstr "کمترین قیمت"
+
+msgid "No differences found"
+msgstr "تفاوتی پیدا نشد"
+
+msgid "SKU"
+msgstr "کد کالا"
+
+msgid "Single sizes"
+msgstr "تک‌سایزها"
+
+msgid "The last remaining sizes at a special price."
+msgstr "آخرین سایزهای باقی‌مانده با قیمت ویژه."
+
+msgid "Latest articles"
+msgstr "تازه‌ترین مقالات"
+
+msgid "Related articles"
+msgstr "مقالات مرتبط"
+
+msgid "No articles yet."
+msgstr "هنوز مقاله‌ای منتشر نشده است."

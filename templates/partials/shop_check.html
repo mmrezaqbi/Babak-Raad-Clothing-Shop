@@ -1,0 +1,7 @@
+{# One checkbox option of a shop filter. Needs: facet (input name), o (option dict from shop.filters) #}
+<label class="shop-check{% if o.empty %} is-empty{% endif %}{% if o.depth %} is-child{% endif %}" data-facet="{{ facet }}" data-value="{{ o.value }}" style="--d: {{ o.depth|default:0 }}">
+  <input type="checkbox" name="{{ facet }}" value="{{ o.value }}"{% if o.checked %} checked{% endif %}{% if o.empty %} disabled{% endif %}>
+  <span class="box" aria-hidden="true"></span>
+  <span class="label">{{ o.label }}</span>
+  <span class="count">{{ o.n }}</span>
+</label>

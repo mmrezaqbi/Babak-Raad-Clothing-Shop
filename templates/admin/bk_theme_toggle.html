@@ -1,0 +1,10 @@
+{% load i18n %}
+<button type="button" class="bk-theme-toggle" id="bk-theme-toggle" aria-label="{% translate 'Switch between light and dark theme' %}" title="{% translate 'Switch between light and dark theme' %}">
+  <span class="bk-theme-track" aria-hidden="true">
+    <svg class="bk-i-sun" viewBox="0 0 24 24" width="14" height="14"><use xlink:href="#icon-sun"/></svg>
+    <svg class="bk-i-moon" viewBox="0 0 24 24" width="14" height="14"><use xlink:href="#icon-moon"/></svg>
+    <span class="bk-theme-knob"></span>
+  </span>
+  <span class="visually-hidden bk-theme-when-light">{% translate 'Light' %}</span>
+  <span class="visually-hidden bk-theme-when-dark">{% translate 'Dark' %}</span>
+</button>

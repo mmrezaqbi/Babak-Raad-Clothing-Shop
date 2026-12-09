@@ -1,0 +1,480 @@
+/* Sticky app-style bottom bar for mobile / tablet (below 992px).
+   Uses the theme variables from main.css (--accent-color, --surface-color, --default-color ...),
+   so it follows the colour chosen in the panel and the RTL fonts from rtl.css. */
+
+.bk-mobile-bar {
+  display: none;
+}
+
+@media (max-width: 991.98px) {
+  :root {
+    --bk-bar-h: 64px;
+  }
+
+  /* room for the bar so it never covers the last block of the page */
+  body {
+    padding-bottom: calc(var(--bk-bar-h) + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* these icons now live in the bottom bar (header.html adds this class) */
+  .hide-on-mobile-bar {
+    display: none !important;
+  }
+
+  .bk-mobile-bar {
+    display: block;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1000;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    background: color-mix(in srgb, var(--surface-color), transparent 4%);
+    -webkit-backdrop-filter: saturate(160%) blur(14px);
+    backdrop-filter: saturate(160%) blur(14px);
+    border-top: 1px solid color-mix(in srgb, var(--default-color), transparent 90%);
+    border-radius: 18px 18px 0 0;
+    box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.08);
+    transition: transform 0.3s ease;
+  }
+
+  .bk-mobile-bar__inner {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1.15fr 1fr 1fr;
+    align-items: stretch;
+    height: var(--bk-bar-h);
+    padding: 0 4px;
+  }
+
+  /* hide while the full-screen menu is open or the on-screen keyboard is up */
+  .mobile-nav-active .bk-mobile-bar,
+  .bk-kb-open .bk-mobile-bar {
+    transform: translateY(115%);
+  }
+
+  .bk-item {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-width: 0;
+    color: color-mix(in srgb, var(--default-color), transparent 28%);
+    font-family: var(--nav-font);
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: 0;
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: color 0.25s ease;
+  }
+
+  .bk-item:hover,
+  .bk-item:focus-visible {
+    color: var(--accent-color);
+  }
+
+  .bk-item:focus-visible {
+    outline: 2px solid var(--accent-color);
+    outline-offset: -4px;
+    border-radius: 12px;
+  }
+
+  .bk-ico {
+    position: relative;
+    display: inline-flex;
+    transition: transform 0.25s ease;
+  }
+
+  .bk-ico i {
+    font-size: 23px;
+    line-height: 1;
+  }
+
+  .bk-label {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* press feedback, like a native tab bar */
+  .bk-item:active .bk-ico,
+  .bk-item:active .bk-shop-btn {
+    transform: scale(0.88);
+  }
+
+  /* current page: accent colour, filled icon, small indicator on the top edge */
+  .bk-item.active {
+    color: var(--accent-color);
+    font-weight: 700;
+  }
+
+  .bk-item.active .bk-ico {
+    transform: translateY(-1px);
+  }
+
+  .bk-item.active:not(.bk-item--shop)::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 22px;
+    height: 3px;
+    margin-left: -11px;
+    border-radius: 0 0 4px 4px;
+    background: var(--accent-color);
+  }
+
+  /* counters */
+  .bk-badge {
+    position: absolute;
+    top: -7px;
+    inset-inline-end: -11px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border: 2px solid var(--surface-color);
+    border-radius: 10px;
+    background: var(--accent-color);
+    color: var(--contrast-color);
+    font-family: var(--default-font);
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1;
+    box-sizing: content-box;
+  }
+
+  .bk-badge.is-zero {
+    display: none;
+  }
+
+  .bk-badge.bump {
+    animation: bk-bump 0.4s ease;
+  }
+
+  @keyframes bk-bump {
+    0% { transform: scale(1); }
+    40% { transform: scale(1.35); }
+    100% { transform: scale(1); }
+  }
+
+  /* shop: raised round button in the middle */
+  .bk-item--shop {
+    justify-content: flex-end;
+    padding-bottom: 7px;
+    gap: 3px;
+  }
+
+  .bk-shop-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: var(--accent-color);
+    color: var(--contrast-color);
+    box-shadow:
+      0 0 0 5px var(--surface-color),
+      0 8px 20px color-mix(in srgb, var(--accent-color), transparent 62%);
+    transform: translateY(-12px);
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+  }
+
+  .bk-shop-btn i {
+    font-size: 25px;
+    line-height: 1;
+  }
+
+  .bk-item--shop .bk-label {
+    margin-top: -12px;
+  }
+
+  .bk-item--shop.active .bk-shop-btn {
+    box-shadow:
+      0 0 0 5px var(--surface-color),
+      0 0 0 7px color-mix(in srgb, var(--accent-color), transparent 70%),
+      0 8px 20px color-mix(in srgb, var(--accent-color), transparent 62%);
+  }
+
+  /* shop page: the centre button is "Filters", so the old floating pill (shop.css) is not needed */
+  .shop-js .shop-filters-toggle {
+    display: none !important;
+  }
+
+  .bk-shop-btn {
+    position: relative;
+  }
+
+  .bk-shop-btn .bk-badge {
+    top: -3px;
+    inset-inline-end: -3px;
+    border-color: var(--accent-color);
+    background: var(--surface-color);
+    color: var(--accent-color);
+  }
+
+  .bk-badge[hidden] {
+    display: none;
+  }
+
+  /* keep the other floating elements above the bar */
+  .scroll-top {
+    bottom: calc(var(--bk-bar-h) + 18px + env(safe-area-inset-bottom, 0px));
+  }
+
+  #bk-toast {
+    bottom: calc(var(--bk-bar-h) + 18px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media (max-width: 359.98px) {
+  .bk-item {
+    font-size: 10px;
+  }
+
+  .bk-ico i {
+    font-size: 21px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bk-mobile-bar,
+  .bk-item,
+  .bk-ico,
+  .bk-shop-btn {
+    transition: none;
+  }
+
+  .bk-badge.bump {
+    animation: none;
+  }
+}
+
+@media print {
+  .bk-mobile-bar {
+    display: none !important;
+  }
+}
+
+/* ==========================================================================
+   Compact filter drawer (shop page, phones / tablets).
+   Goal: every filter group visible at once, without scrolling the drawer.
+   Selectors start with ".shop-js .shop-sidebar" so they win over shop.css even though it loads later
+   (including its bigger "pointer: coarse" touch sizes).
+   ========================================================================== */
+@media (max-width: 991.98px) {
+  .shop-js .shop-sidebar {
+    width: min(88vw, 350px);
+  }
+
+  /* header of the drawer */
+  .shop-js .shop-sidebar .shop-filters-head {
+    gap: 8px;
+    padding: 10px 14px;
+  }
+  .shop-js .shop-sidebar .shop-filters-head h2 {
+    gap: 6px;
+    font-size: 15px;
+  }
+  .shop-js .shop-sidebar .shop-badge {
+    min-width: 19px;
+    height: 19px;
+    padding: 0 5px;
+    font-size: 11px;
+  }
+  .shop-js .shop-sidebar .shop-reset {
+    font-size: 12px;
+  }
+  .shop-js .shop-sidebar .shop-close {
+    width: 30px;
+    height: 30px;
+    font-size: 13px;
+  }
+
+  /* group titles */
+  .shop-js .shop-sidebar .shop-widget-head {
+    padding: 8px 14px;
+    font-size: 13px;
+  }
+  .shop-js .shop-sidebar .shop-widget-head .sel {
+    min-width: 17px;
+    height: 17px;
+    padding: 0 5px;
+    font-size: 10px;
+    line-height: 17px;
+  }
+  .shop-js .shop-sidebar .shop-widget-head .bi-chevron-down {
+    font-size: 11px;
+  }
+  .shop-js .shop-sidebar .shop-widget-body .pad {
+    padding: 0 10px 7px;
+  }
+
+  /* checkbox lists: two columns when the list is flat (a category tree keeps one column so the nesting stays readable) */
+  .shop-js .shop-sidebar .shop-widget-body .pad:has(> .shop-check):not(:has(.is-child)) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 4px;
+  }
+  .shop-js .shop-sidebar .shop-scroll {
+    max-height: none;
+    overflow: visible;
+  }
+  .shop-js .shop-sidebar .shop-check {
+    gap: 7px;
+    padding-block: 4px;
+    padding-inline-end: 6px;
+    padding-inline-start: calc(6px + var(--d, 0) * 14px);
+    font-size: 12.5px;
+    border-radius: 8px;
+  }
+  .shop-js .shop-sidebar .shop-check.is-child {
+    font-size: 12px;
+  }
+  .shop-js .shop-sidebar .shop-check .box {
+    width: 16px;
+    height: 16px;
+    border-radius: 5px;
+  }
+  .shop-js .shop-sidebar .shop-check .box::after {
+    width: 8px;
+    height: 4px;
+  }
+  .shop-js .shop-sidebar .count {
+    min-width: 22px;
+    padding: 0 6px;
+    font-size: 10.5px;
+  }
+
+  /* colours */
+  .shop-js .shop-sidebar .shop-colors {
+    gap: 8px;
+    padding: 2px 4px;
+  }
+  .shop-js .shop-sidebar .shop-color .swatch {
+    width: 26px;
+    height: 26px;
+  }
+  .shop-js .shop-sidebar .shop-color .swatch::after {
+    width: 9px;
+    height: 5px;
+    margin-top: 8px;
+  }
+  .shop-js .shop-sidebar .shop-color.is-empty .swatch::before {
+    inset: 11px -2px auto;
+  }
+
+  /* sizes and colour names */
+  .shop-js .shop-sidebar .shop-sizes {
+    gap: 5px;
+    padding: 2px 4px;
+  }
+  .shop-js .shop-sidebar .shop-size span,
+  .shop-js .shop-sidebar .shop-color .pill {
+    min-width: 36px;
+    min-height: 0;
+    padding: 4px 9px;
+    font-size: 12px;
+    border-radius: 8px;
+  }
+
+  /* price */
+  .shop-js .shop-sidebar .shop-price-summary {
+    margin: 0 0 2px;
+    font-size: 13px;
+  }
+  .shop-js .shop-sidebar .shop-price .range-slider {
+    height: 24px;
+    margin: 4px 8px 2px;
+  }
+  .shop-js .shop-sidebar .shop-price .range-slider input[type=range]::-webkit-slider-thumb {
+    width: 20px;
+    height: 20px;
+  }
+  .shop-js .shop-sidebar .shop-price .range-slider input[type=range]::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+  }
+  .shop-js .shop-sidebar .shop-price-inputs {
+    gap: 8px;
+    margin-top: 4px;
+  }
+  .shop-js .shop-sidebar .shop-price-inputs span {
+    margin-bottom: 2px;
+    font-size: 11px;
+  }
+  .shop-js .shop-sidebar .shop-price-inputs input {
+    padding: 4px 8px;
+    font-size: 16px;            /* stays 16px: smaller text makes iOS zoom the page on focus */
+    border-radius: 8px;
+  }
+  .shop-js .shop-sidebar .shop-currency {
+    margin-top: 3px;
+    font-size: 11px;
+  }
+
+  /* bottom button */
+  .shop-js .shop-sidebar .shop-filters-foot {
+    padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px));
+  }
+  .shop-js .shop-sidebar .shop-filters-foot .btn {
+    padding: 8px 14px;
+    font-size: 14px;
+    border-radius: 10px;
+  }
+}
+
+/* short phones: tighten a little more so the groups still fit */
+@media (max-width: 991.98px) and (max-height: 700px) {
+  .shop-js .shop-sidebar .shop-filters-head {
+    padding-block: 8px;
+  }
+  .shop-js .shop-sidebar .shop-widget-head {
+    padding-block: 6px;
+    font-size: 12.5px;
+  }
+  .shop-js .shop-sidebar .shop-check {
+    padding-block: 2px;
+    font-size: 12px;
+  }
+  .shop-js .shop-sidebar .shop-color .swatch {
+    width: 22px;
+    height: 22px;
+  }
+  .shop-js .shop-sidebar .shop-color .swatch::after {
+    margin-top: 6px;
+  }
+  .shop-js .shop-sidebar .shop-size span,
+  .shop-js .shop-sidebar .shop-color .pill {
+    padding-block: 3px;
+    font-size: 11.5px;
+  }
+}
+
+/* ==========================================================================
+   Filter drawer stops above the bottom bar, so it never sits on top of it.
+   (#shop-sidebar in the selector beats "inset-block: 0" from shop.css, which loads later.)
+   ========================================================================== */
+@media (max-width: 991.98px) {
+  .shop-js .shop-sidebar#shop-sidebar {
+    bottom: calc(var(--bk-bar-h) + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* the bar's safe-area padding is already outside the drawer now */
+  .shop-js .shop-sidebar .shop-filters-foot {
+    padding-bottom: 8px;
+  }
+
+  /* rounded inner bottom corner: the drawer reads as a panel resting on the bar */
+  .shop-js .shop-sidebar .shop-filters {
+    border-end-end-radius: 18px;
+    box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.35);
+  }
+}

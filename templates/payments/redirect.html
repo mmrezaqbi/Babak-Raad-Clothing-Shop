@@ -1,0 +1,26 @@
+{% load i18n %}{% get_current_language as LANGUAGE_CODE %}{% get_current_language_bidi as IS_RTL %}<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE }}" dir="{% if IS_RTL %}rtl{% else %}ltr{% endif %}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>{% trans 'Redirecting to the payment gateway' %}</title>
+  <style>body{font-family:Vazirmatn,Tahoma,sans-serif;display:grid;place-items:center;min-height:90vh;margin:0;padding:16px;text-align:center}button{font:inherit;padding:10px 24px;cursor:pointer}</style>
+</head>
+<body>
+  {% if target.method == "POST" %}
+  <form id="gateway" method="post" action="{{ target.url }}">
+    {% for name, value in target.fields.items %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+    <p>{% trans 'Redirecting to the payment gateway' %}…</p>
+    <button type="submit">{% trans 'Continue to payment' %}</button>
+  </form>
+  <script>document.getElementById("gateway").submit();</script>
+  {% else %}
+  <div>
+    <p>{% trans 'Redirecting to the payment gateway' %}…</p>
+    <p><a id="gateway" href="{{ target.url }}">{% trans 'Continue to payment' %}</a></p>
+  </div>
+  <script>window.location.replace(document.getElementById("gateway").href);</script>
+  {% endif %}
+</body>
+</html>

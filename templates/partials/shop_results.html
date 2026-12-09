@@ -1,0 +1,112 @@
+{% load i18n static money %}
+{# Everything right of the filters: toolbar, active-filter chips, grid, pagination. Also the AJAX payload (shop.views.shop_list). #}
+<div class="shop-toolbar">
+  <p class="shop-count mb-0"><i class="bi bi-grid-3x3-gap"></i> <span class="shop-count-text">{% blocktrans with n=total %}{{ n }} products{% endblocktrans %}</span></p>
+  <div class="shop-sort">
+    <label for="shop-sort">{% trans 'Sort by' %}</label>
+    <select id="shop-sort" name="sort" form="shop-filters" aria-label="{% trans 'Sort by' %}" class="form-select form-select-sm" data-shop-sort>
+      {% for key, label in sorts %}<option value="{{ key }}"{% if key == sort %} selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+  </div>
+</div>
+
+{% if chips %}
+<div class="shop-chips">
+  {% for chip in chips %}
+  <a class="shop-chip" href="{{ chip.url }}" data-shop-link style="--i: {{ forloop.counter0 }}" title="{% trans 'Remove' %}"><span>{{ chip.label }}</span><i class="bi bi-x-lg"></i></a>
+  {% endfor %}
+  <a class="shop-chip-clear" href="{% url 'shop:list' %}" data-shop-link style="--i: {{ chips|length }}">{% trans 'Clear all' %}</a>
+</div>
+{% endif %}
+
+{% if items %}
+<section id="category-product-list" class="category-product-list section shop-grid pt-3">
+  <div class="row g-2 g-sm-3 g-lg-4">
+    {% for item in items %}{% with card=item.card %}
+    <div class="col-6 col-md-4 shop-cell" style="--i: {{ forloop.counter0 }}">
+      <div class="product-card">
+        <div class="product-image">
+          <a href="{{ card.product.get_absolute_url }}" class="product-link" aria-label="{{ card.product.localized_name }}">
+            <img src="{% if card.image %}{{ card.image.url }}{% else %}{% static 'img/logo.webp' %}{% endif %}" class="main-image img-fluid" alt="{{ card.product.localized_name }}" loading="lazy">
+            <img src="{% if item.hover %}{{ item.hover.url }}{% elif card.image %}{{ card.image.url }}{% else %}{% static 'img/logo.webp' %}{% endif %}" class="hover-image img-fluid" alt="" loading="lazy">
+          </a>
+          <div class="product-overlay">
+            <div class="product-actions">
+              <form method="post" action="{% url 'wishlist:toggle' card.product.pk %}" class="action-form js-toggle-form">
+                {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+                {% if card.product.pk in wishlist_ids %}
+                <button type="submit" class="action-btn wishlist-btn active" aria-pressed="true" aria-label="{% trans 'Remove from wishlist' %}"><i class="bi bi-heart-fill"></i></button>
+                {% else %}
+                <button type="submit" class="action-btn wishlist-btn" aria-pressed="false" aria-label="{% trans 'Add to wishlist' %}"><i class="bi bi-heart"></i></button>
+                {% endif %}
+              </form>
+              <form method="post" action="{% url 'wishlist:compare_toggle' card.product.pk %}" class="action-form js-toggle-form">
+                {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <button type="submit" class="action-btn compare-btn{% if card.product.pk in compare_ids %} active{% endif %}" aria-pressed="{% if card.product.pk in compare_ids %}true{% else %}false{% endif %}" aria-label="{% trans 'Compare' %}"><i class="bi bi-arrow-left-right"></i></button>
+              </form>
+              <a href="{{ card.product.get_absolute_url }}" class="action-btn" title="{% trans 'Quick view' %}" aria-label="{% trans 'Quick view' %}"><i class="bi bi-eye"></i></a>
+              {% if not card.in_stock %}
+              {% elif card.needs_options %}
+              <a href="{{ card.product.get_absolute_url }}" class="action-btn" title="{% trans 'Select Options' %}" aria-label="{% trans 'Select Options' %}"><i class="bi bi-sliders"></i></a>
+              {% else %}
+              <form action="{% url 'cart:add' card.product.pk %}" method="post">
+                {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <button type="submit" class="action-btn" title="{% trans 'Add to Cart' %}" aria-label="{% trans 'Add to Cart' %}"><i class="bi bi-cart-plus"></i></button>
+              </form>
+              {% endif %}
+            </div>
+          </div>
+          {% if not card.in_stock %}<div class="product-badge">{% trans 'Unavailable' %}</div>
+          {% elif card.on_sale %}<div class="product-badge sale"><span dir="ltr">-{{ card.percent }}%</span></div>
+          {% elif card.is_new %}<div class="product-badge new">{% trans 'New' %}</div>{% endif %}
+        </div>
+        <div class="product-details">
+          {% if card.category %}<div class="product-category">{{ card.category }}</div>{% endif %}
+          <h4 class="product-title"><a href="{{ card.product.get_absolute_url }}">{{ card.product.localized_name }}</a></h4>
+          <div class="product-meta">
+            <div class="product-price">
+              {{ card.final|money:currency }}
+              {% if card.on_sale %}<span class="original-price">{{ card.regular|money:currency }}</span>{% endif %}
+            </div>
+            {% if item.reviews %}
+            <div class="product-rating"><i class="bi bi-star-fill"></i> {{ item.rating }} <span>({{ item.reviews }})</span></div>
+            {% endif %}
+          </div>
+          {% if card.colors %}
+          <div class="shop-card-colors">
+            {% for name, hex in card.colors %}<span class="dot" title="{{ name }}" style="background-color: {{ hex }};"></span>{% endfor %}
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    {% endwith %}{% endfor %}
+  </div>
+</section>
+{% else %}
+<div class="shop-empty">
+  <i class="bi bi-search"></i>
+  <h3>{% trans 'No products match your filters.' %}</h3>
+  <p>{% trans 'Try removing some filters.' %}</p>
+  {% if chips %}<a href="{% url 'shop:list' %}" class="btn btn-primary" data-shop-link>{% trans 'Clear all' %}</a>{% endif %}
+</div>
+{% endif %}
+
+{% if page_obj and page_obj.paginator.num_pages > 1 %}
+<section id="category-pagination" class="category-pagination section">
+  <nav class="d-flex justify-content-center" aria-label="{% trans 'Shop' %}">
+    <ul>
+      {% if page_obj.has_previous %}
+      <li><a data-shop-link data-shop-page href="?{% if base_qs %}{{ base_qs }}&amp;{% endif %}page={{ page_obj.previous_page_number }}" aria-label="{% trans 'Previous' %}"><i class="bi {% if LANGUAGE_BIDI %}bi-arrow-right{% else %}bi-arrow-left{% endif %}"></i><span class="d-none d-sm-inline">{% trans 'Previous' %}</span></a></li>
+      {% endif %}
+      {% for n in pages %}
+      {% if n %}<li><a data-shop-link data-shop-page href="?{% if base_qs %}{{ base_qs }}&amp;{% endif %}page={{ n }}"{% if n == page_obj.number %} class="active" aria-current="page"{% endif %}>{{ n }}</a></li>
+      {% else %}<li class="ellipsis">…</li>{% endif %}
+      {% endfor %}
+      {% if page_obj.has_next %}
+      <li><a data-shop-link data-shop-page href="?{% if base_qs %}{{ base_qs }}&amp;{% endif %}page={{ page_obj.next_page_number }}" aria-label="{% trans 'Next' %}"><span class="d-none d-sm-inline">{% trans 'Next' %}</span><i class="bi {% if LANGUAGE_BIDI %}bi-arrow-left{% else %}bi-arrow-right{% endif %}"></i></a></li>
+      {% endif %}
+    </ul>
+  </nav>
+</section>
+{% endif %}

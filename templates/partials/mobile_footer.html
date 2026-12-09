@@ -1,0 +1,66 @@
+{% load i18n %}
+
+{% with view=request.resolver_match.view_name app=request.resolver_match.app_name %}
+<nav id="bk-mobile-bar" class="bk-mobile-bar" aria-label="{{ site.site_name|default:'Babak Raad' }}">
+  <div class="bk-mobile-bar__inner">
+
+    <!-- Wishlist -->
+    <a href="{% url 'wishlist:list' %}" class="bk-item{% if view == 'wishlist:list' %} active{% endif %}"{% if view == 'wishlist:list' %} aria-current="page"{% endif %}>
+      <span class="bk-ico">
+        <i class="bi {% if view == 'wishlist:list' %}bi-heart-fill{% else %}bi-heart{% endif %}"></i>
+        <span class="bk-badge{% if not wishlist_count %} is-zero{% endif %}" data-wishlist-count>{{ wishlist_count|default:0 }}</span>
+      </span>
+      <span class="bk-label">{% trans 'Wishlist' %}</span>
+    </a>
+
+    <!-- Compare -->
+    <a href="{% url 'wishlist:compare' %}" class="bk-item{% if view == 'wishlist:compare' %} active{% endif %}"{% if view == 'wishlist:compare' %} aria-current="page"{% endif %}>
+      <span class="bk-ico">
+        <i class="bi bi-arrow-left-right"></i>
+        <span class="bk-badge{% if not compare_count %} is-zero{% endif %}" data-compare-count>{{ compare_count|default:0 }}</span>
+      </span>
+      <span class="bk-label">{% trans 'Compare' %}</span>
+    </a>
+
+    {% if view == 'shop:list' %}
+    <!-- Filters (raised centre button): on the shop page this replaces the Shop button and opens the filter drawer.
+         Without JS it is a plain link that jumps to the filters. -->
+    <a href="#shop-sidebar" class="bk-item bk-item--shop bk-item--filters active" data-bk-filters aria-controls="shop-sidebar" aria-expanded="false">
+      <span class="bk-shop-btn">
+        <i class="bi bi-sliders2"></i>
+        <span class="bk-badge" data-shop-badge{% if not chips %} hidden{% endif %}>{{ chips|length }}</span>
+      </span>
+      <span class="bk-label">{% trans 'Filters' %}</span>
+    </a>
+    {% else %}
+    <!-- Shop (raised centre button) -->
+    <a href="{% url 'shop:list' %}" class="bk-item bk-item--shop{% if app == 'shop' %} active{% endif %}"{% if app == 'shop' %} aria-current="page"{% endif %}>
+      <span class="bk-shop-btn"><i class="bi bi-shop"></i></span>
+      <span class="bk-label">{% trans 'Shop' %}</span>
+    </a>
+    {% endif %}
+
+    <!-- Cart -->
+    <a href="{% url 'cart:detail' %}" class="bk-item{% if app == 'cart' %} active{% endif %}"{% if app == 'cart' %} aria-current="page"{% endif %}>
+      <span class="bk-ico">
+        <i class="bi {% if app == 'cart' %}bi-cart-fill{% else %}bi-cart3{% endif %}"></i>
+        <span class="bk-badge{% if not cart_count %} is-zero{% endif %}" data-cart-count>{{ cart_count|default:0 }}</span>
+      </span>
+      <span class="bk-label">{% trans 'Cart' %}</span>
+    </a>
+
+    <!-- Account: profile when signed in, sign-in page otherwise -->
+    {% if user.is_authenticated %}
+    <a href="{% url 'accounts:account' %}" class="bk-item{% if view == 'accounts:account' %} active{% endif %}"{% if view == 'accounts:account' %} aria-current="page"{% endif %}>
+    {% else %}
+    <a href="{% url 'accounts:login' %}?next={{ request.get_full_path|urlencode }}" class="bk-item{% if view == 'accounts:login' or view == 'accounts:register' %} active{% endif %}">
+    {% endif %}
+      <span class="bk-ico">
+        <i class="bi {% if view == 'accounts:account' or view == 'accounts:login' or view == 'accounts:register' %}bi-person-fill{% else %}bi-person{% endif %}"></i>
+      </span>
+      <span class="bk-label">{% trans 'Account' %}</span>
+    </a>
+
+  </div>
+</nav>
+{% endwith %}

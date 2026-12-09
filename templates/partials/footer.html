@@ -1,0 +1,90 @@
+{% load static i18n %}
+<footer id="footer" class="footer dark-background">
+  <div class="footer-main">
+    <div class="container">
+      <div class="row gy-4">
+        <div class="col-lg-4 col-md-6">
+          <div class="footer-widget footer-about">
+            <a href="{% url 'home' %}" class="logo">
+              {% if site.footer_logo %}
+              <img src="{{ site.footer_logo.url }}" alt="{{ site.site_name }}" style="max-height:{{ site.footer_logo_height }}px;width:auto">
+              {% if site.show_footer_logo_text %}<span class="sitename">{{ site.site_name|default:"Babak Raad" }}</span>{% endif %}
+              {% else %}
+              {% if site.logo %}<img src="{{ site.logo.url }}" alt="{{ site.site_name }}" style="max-height:{{ site.logo_height }}px;width:auto">{% endif %}
+              {% if not site.logo or site.show_logo_text %}<span class="sitename">{{ site.site_name|default:"Babak Raad" }}</span>{% endif %}
+              {% endif %}
+            </a>
+            {% if site.footer_about %}<p>{{ site.footer_about|linebreaksbr }}</p>{% elif site.tagline %}<p>{{ site.tagline }}</p>{% endif %}
+
+            {% if social_links %}
+            <div class="social-links mt-4">
+              <h5>{% trans 'Connect With Us' %}</h5>
+              <div class="social-icons">
+                {% for s in social_links %}<a href="{{ s.url }}" target="_blank" rel="noopener" aria-label="{{ s.get_platform_display }}"><i class="bi {{ s.icon }}"></i></a>{% endfor %}
+              </div>
+            </div>
+            {% endif %}
+          </div>
+        </div>
+
+        {% for col in footer_columns %}
+        <div class="col-lg-2 col-md-6 col-sm-6">
+          <div class="footer-widget">
+            <h4>{{ col.title }}</h4>
+            <ul class="footer-links">
+              {% for l in col.items.all %}<li><a href="{{ l.resolved_url }}" {% if l.new_tab %}target="_blank" rel="noopener"{% endif %}>{{ l.title }}</a></li>{% endfor %}
+            </ul>
+          </div>
+        </div>
+        {% endfor %}
+
+        {% if site.address or site.phone or site.email or site.working_hours %}
+        <div class="col-lg-4 col-md-6">
+          <div class="footer-widget">
+            <h4>{% trans 'Contact Information' %}</h4>
+            <div class="footer-contact">
+              {% if site.address %}<div class="contact-item"><i class="bi bi-geo-alt"></i><span>{{ site.address }}</span></div>{% endif %}
+              {% if site.phone %}<div class="contact-item"><i class="bi bi-telephone"></i><span dir="ltr">{{ site.phone }}</span></div>{% endif %}
+              {% if site.email %}<div class="contact-item"><i class="bi bi-envelope"></i><span>{{ site.email }}</span></div>{% endif %}
+              {% if site.working_hours %}<div class="contact-item"><i class="bi bi-clock"></i><span>{{ site.working_hours|linebreaksbr }}</span></div>{% endif %}
+            </div>
+          </div>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="footer-bottom">
+    <div class="container">
+      <div class="row gy-3 align-items-center">
+        <div class="col-lg-6 col-md-12">
+          <div class="copyright">
+            {% if site.copyright_text %}<p>{{ site.copyright_text }}</p>
+            {% else %}<p>© <span>{% trans 'Copyright' %}</span> <strong class="sitename">{{ site.site_name|default:"Babak Raad" }}</strong>. {% trans 'All Rights Reserved.' %}</p>{% endif %}
+          </div>
+          {% if site.show_template_credit %}
+          <div class="credits mt-1">
+            <!-- Licensing information: https://bootstrapmade.com/license/ -->
+            {% trans 'Designed by' %} <a href="https://linkedin.com/mmrezaqbi">Mohamad Reza Qarebaqi</a>
+          </div>
+          {% endif %}
+        </div>
+
+        <div class="col-lg-6 col-md-12">
+          <div class="d-flex flex-wrap justify-content-lg-end justify-content-center align-items-center gap-4">
+            <div class="payment-methods">
+              <div class="payment-icons">
+                <i class="bi bi-credit-card" role="img" aria-label="{% trans 'Credit Card' %}"></i>
+                <i class="bi bi-cash" role="img" aria-label="{% trans 'Cash on Delivery' %}"></i>
+              </div>
+            </div>
+            <div class="legal-links">
+              {% for l in legal_links %}<a href="{{ l.resolved_url }}" {% if l.new_tab %}target="_blank" rel="noopener"{% endif %}>{{ l.title }}</a>{% endfor %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</footer>

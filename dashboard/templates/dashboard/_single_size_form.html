@@ -1,0 +1,25 @@
+{% load panel_i18n %}
+<form class="ss-form" method="post" novalidate>
+  {% csrf_token %}
+  {% if message %}<div class="toast success" role="status">{{ message }}</div>{% endif %}
+  {% if row.paused %}<div class="toast warning">{{ "این قیمت متوقف است: موجودی دوباره شارژ شده یا محصول ارزان‌تر شده است. برای فعال‌سازی دوباره ذخیره کنید."|pt }}</div>{% endif %}
+  <p class="muted">{{ "قیمت اصلی"|pt }}: <bdi>{{ row.product.price|floatformat:"0g" }}</bdi> · {{ "قیمت فعلی"|pt }}: <bdi>{{ row.product.final_price|floatformat:"0g" }}</bdi>
+    · <a href="{% url 'dashboard:edit' 'products' row.product.pk %}">{{ "ویرایش محصول"|pt }}</a></p>
+  <div class="grid">
+    {% for field in form %}
+    <div class="fld{% if field.errors %} bad{% endif %}">
+      <label for="{{ field.id_for_label }}-{{ row.product.pk }}-{{ row.color_id }}">{{ "قیمت تک‌سایز"|pt }} ({{ field.label }})</label>
+      <input class="p-input" id="{{ field.id_for_label }}-{{ row.product.pk }}-{{ row.color_id }}" name="{{ field.html_name }}"
+             value="{{ field.value|default_if_none:'' }}" dir="ltr" inputmode="decimal" autocomplete="off"{% if not can_change %} disabled{% endif %}>
+      {% for error in field.errors %}<em>{{ error }}</em>{% endfor %}
+    </div>
+    {% endfor %}
+  </div>
+  {% if form.fields|length > 1 %}<p class="muted">{{ "ارز خالی بماند، این مورد در آن ارز در سایت نمایش داده نمی‌شود."|pt }}</p>{% endif %}
+  {% if can_change %}
+  <div class="toolbar ss-actions">
+    <button class="btn primary sm" type="submit" name="action" value="save"><i class="bi bi-check-lg"></i>{{ "ذخیرهٔ قیمت"|pt }}</button>
+    {% if row.offer %}<button class="btn ghost sm" type="submit" name="action" value="remove" data-confirm="{{ 'قیمت تک‌سایز حذف شود؟'|pt }}"><i class="bi bi-trash"></i>{{ "حذف قیمت"|pt }}</button>{% endif %}
+  </div>
+  {% endif %}
+</form>

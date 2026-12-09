@@ -1,0 +1,5 @@
+{% load panel_i18n %}<form method="post" action="{% url 'dashboard:language' %}" class="lang-switch" aria-label="{{ 'زبان پنل'|pt }}" data-confirm="{{ 'تغییرات ذخیره‌نشده از بین می‌رود. ادامه می‌دهید؟'|pt }}">
+  {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+  <i class="bi bi-translate" aria-hidden="true"></i>
+  {% for code, label in panel_languages %}<button type="submit" name="language" value="{{ code }}" lang="{{ code }}"{% if code == LANGUAGE_CODE %} class="on" aria-current="true"{% endif %}>{{ label }}</button>{% endfor %}
+</form>

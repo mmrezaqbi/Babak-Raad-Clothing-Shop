@@ -1,0 +1,49 @@
+{% extends "dashboard/base.html" %}
+{% load panel_i18n %}
+{% block title %}{{ res.title|pt }}{% endblock %}
+{% block heading %}<i class="bi {{ res.icon }}"></i> {{ res.title|pt }}{% endblock %}
+{% block content %}
+<section class="panel">
+  <form class="toolbar" method="get">
+    {% if res.search %}<input class="p-input" name="q" value="{{ q }}" placeholder="{{ 'جست‌وجو…'|pt }}">{% endif %}
+    {% for f in filters %}
+    <select class="p-input" name="{{ f.name }}" onchange="this.form.submit()"><option value="">{{ f.label }}: {{ "همه"|pt }}</option>
+      {% for v, t in f.opts %}<option value="{{ v }}" {% if v == f.val %}selected{% endif %}>{{ t }}</option>{% endfor %}</select>
+    {% endfor %}
+    <button class="btn ghost sm" type="submit"><i class="bi bi-search"></i>{{ "اعمال"|pt }}</button>
+    {% if can_add %}<a class="btn primary sm push" href="{% url 'dashboard:new' res.key %}"><i class="bi bi-plus-lg"></i>{{ "افزودن"|pt }}</a>{% endif %}
+  </form>
+  <div class="tbl-wrap"><table class="tbl">
+    <thead><tr>{% for n, label in cols %}<th>{{ label }}</th>{% endfor %}<th></th></tr></thead>
+    <tbody>
+    {% for row in rows %}
+    <tr>
+      {% for kind, text, raw in row.cells %}
+      <td>{% if kind == "badge" %}<span class="badge" data-v="{{ raw }}">{{ text }}</span>
+        {% elif kind == "bool" %}<i class="bi {% if raw %}bi-check-circle-fill ok{% else %}bi-dash-circle off{% endif %}"></i>
+        {% elif kind == "img" %}<img class="thumb" src="{{ text }}" alt="">
+        {% elif forloop.first or forloop.counter == 2 and cols.0.0 == "featured_image" %}<a href="{% url 'dashboard:edit' res.key row.obj.pk %}">{{ text }}</a>
+        {% else %}{{ text }}{% endif %}</td>
+      {% endfor %}
+      <td class="act">
+        {% for field, value, label, icon in row.quick %}
+        <form method="post" action="{% url 'dashboard:quick' res.key row.obj.pk field value %}" style="display:inline">{% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.get_full_path }}">
+          <button class="icon-btn" type="submit" title="{{ label }}" aria-label="{{ label }}"><i class="bi {{ icon }}"></i></button>
+        </form>
+        {% endfor %}
+        <a class="icon-btn" href="{% url 'dashboard:edit' res.key row.obj.pk %}" aria-label="{{ 'ویرایش'|pt }}"><i class="bi bi-pencil"></i></a></td>
+    </tr>
+    {% empty %}<tr><td colspan="{{ cols|length|add:1 }}" class="empty">{{ "موردی پیدا نشد."|pt }}{% if can_add %} <a href="{% url 'dashboard:new' res.key %}">{{ "اولین مورد را بسازید"|pt }}</a>{% endif %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% if pg.paginator.num_pages > 1 %}
+  <div class="pager">
+    {% if pg.has_previous %}<a class="btn ghost sm" href="?page={{ pg.previous_page_number }}&{{ keep }}">{{ "قبلی"|pt }}</a>{% endif %}
+    <span>{% ptf "صفحهٔ {n} از {total}" n=pg.number total=pg.paginator.num_pages %}</span>
+    {% if pg.has_next %}<a class="btn ghost sm" href="?page={{ pg.next_page_number }}&{{ keep }}">{{ "بعدی"|pt }}</a>{% endif %}
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

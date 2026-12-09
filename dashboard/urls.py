@@ -1,0 +1,20 @@
+from django.urls import path
+
+from . import views
+
+app_name = "dashboard"
+
+urlpatterns = [
+    path("", views.home, name="home"),
+    path("stats/", views.stats, name="stats"),
+    path("single-sizes/", views.single_sizes, name="single_sizes"),
+    path("single-sizes/<int:product_id>/<int:color_id>/", views.single_size_form, name="single_size_form"),
+    path("login/", views.PanelLogin.as_view(), name="login"),
+    path("logout/", views.panel_logout, name="logout"),
+    path("language/", views.set_panel_language, name="language"),
+    path("r/<slug:key>/", views.resource_list, name="list"),
+    path("r/<slug:key>/new/", views.resource_edit, name="new"),
+    path("r/<slug:key>/<int:pk>/", views.resource_edit, name="edit"),
+    path("r/<slug:key>/<int:pk>/delete/", views.resource_delete, name="delete"),
+    path("r/<slug:key>/<int:pk>/set/<slug:field>/<slug:value>/", views.resource_quick, name="quick"),
+]

@@ -1,0 +1,36 @@
+{% extends "dashboard/base.html" %}
+{% load panel_i18n %}
+{% block title %}{{ "نمای کلی"|pt }}{% endblock %}
+{% block heading %}{{ "نمای کلی"|pt }}{% endblock %}
+{% block content %}
+<div class="tiles">
+  {% for icon, label, n, key in tiles %}
+  <a class="tile tilt" href="{% url 'dashboard:list' key %}"><span class="cube"><i class="bi {{ icon }}"></i></span><b>{{ n }}</b><small>{{ label }}</small></a>
+  {% endfor %}
+</div>
+<div class="cols">
+  <section class="panel tilt-soft">
+    <h2>{{ "سفارش‌های ۱۴ روز گذشته"|pt }}</h2>
+    <div class="bars">{% for d in chart %}<div class="bar" title="{{ d.label }}: {{ d.n }}"><i style="height:{{ d.h }}%"></i><span>{{ d.label }}</span></div>{% endfor %}</div>
+  </section>
+  <section class="panel">
+    <h2>{{ "فروش پرداخت‌شده در ۳۰ روز"|pt }}</h2>
+    {% for r in revenue %}<div class="kv"><span>{% ptf "{n} سفارش" n=r.n %}</span><b>{{ r.text }}</b></div>{% empty %}<p class="muted">{{ "هنوز فروش پرداخت‌شده‌ای ثبت نشده."|pt }}</p>{% endfor %}
+    {% if channels %}<h3>{{ "به تفکیک کانال"|pt }}</h3>{% for c in channels %}<div class="kv"><span>{{ c.name }} · {{ c.orders }}</span><b>{{ c.revenue }}</b></div>{% endfor %}{% endif %}
+  </section>
+</div>
+<div class="cols">
+  <section class="panel"><h2>{{ "آخرین سفارش‌ها"|pt }}</h2>
+    <div class="tbl-wrap"><table class="tbl">
+      {% for o in recent %}<tr><td><a href="{% url 'dashboard:edit' 'orders' o.pk %}">{{ o.number }}</a></td><td>{{ o.full_name }}</td><td><span class="badge" data-v="{{ o.status }}">{{ o.get_status_display|pt }}</span></td><td>{{ o.total|floatformat:"-3" }} {{ o.currency }}</td></tr>
+      {% empty %}<tr><td class="muted">{{ "سفارشی نیست."|pt }}</td></tr>{% endfor %}
+    </table></div>
+  </section>
+  <section class="panel"><h2>{{ "موجودی کم"|pt }}</h2>
+    <div class="tbl-wrap"><table class="tbl">
+      {% for v in low %}<tr><td><a href="{% url 'dashboard:edit' 'products' v.product_id %}">{{ v }}</a></td><td><span class="badge" data-v="{% if v.stock == 0 %}cancelled{% else %}pending{% endif %}">{% ptf "{n} عدد" n=v.stock %}</span></td></tr>
+      {% empty %}<tr><td class="muted">{{ "همه‌چیز موجود است."|pt }}</td></tr>{% endfor %}
+    </table></div>
+  </section>
+</div>
+{% endblock %}

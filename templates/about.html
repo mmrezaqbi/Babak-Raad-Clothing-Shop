@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% load static i18n seo_tags %}
+{% block title %}{{ about.seo_title|default:about.title|default:_("About") }} - {{ site.site_name|default:"Babak Raad" }}{% endblock %}
+{% block meta_description %}{{ about.meta_description|default:about.description|default:site.default_meta_description }}{% endblock %}
+{% block robots %}{% if about.noindex %}noindex, nofollow{% else %}{{ block.super }}{% endif %}{% endblock %}
+{% block og_title %}{{ about.seo_title|default:about.title|default:site.site_name }}{% endblock %}
+{% block og_description %}{{ about.meta_description|default:about.description|default:site.default_meta_description }}{% endblock %}
+{% block og_image_tag %}{% if about.og_image %}<meta property="og:image" content="{{ about.og_image.url|abs_url }}">{% else %}{{ block.super }}{% endif %}{% endblock %}
+{% block jsonld %}{% url 'home' as home_url %}{% breadcrumb_jsonld _('Home') home_url _('About') %}{% endblock %}
+{% block body_class %}about-page{% endblock %}
+
+{% block content %}
+  <main class="main">
+
+    <!-- Page Title -->
+    <div class="page-title light-background">
+      <div class="container d-lg-flex justify-content-between align-items-center">
+        <h1 class="mb-2 mb-lg-0">{% trans 'About' %}</h1>
+        <nav class="breadcrumbs">
+          <ol>
+            <li><a href="{% url 'home' %}">{% trans 'Home' %}</a></li>
+            <li class="current">{% trans 'About' %}</li>
+          </ol>
+        </nav>
+      </div>
+    </div><!-- End Page Title -->
+
+    <!-- About Section (all texts are edited in the panel: محتوا › صفحهٔ درباره ما) -->
+    <section id="about-2" class="about-2 section">
+
+      <div class="container" data-aos="fade-up" data-aos-delay="100">
+
+        {% if about.badge %}<span class="section-badge"><i class="bi bi-info-circle"></i> {{ about.badge }}</span>{% endif %}
+        {% if about.title or about.description or about.paragraphs %}
+        <div class="row">
+          <div class="col-lg-6">
+            {% if about.title %}<h2 class="about-title">{{ about.title }}</h2>{% endif %}
+            {% if about.description %}<p class="about-description">{{ about.description|linebreaksbr }}</p>{% endif %}
+          </div>
+          <div class="col-lg-6">
+            {% for paragraph in about.paragraphs %}<p class="about-text">{{ paragraph|linebreaksbr }}</p>{% endfor %}
+          </div>
+        </div>
+        {% endif %}
+
+        {% if features %}
+        <div class="row features-boxes gy-4 mt-3">
+          {% for feature in features %}
+          <div class="col-lg-4" data-aos="fade-up" data-aos-delay="{{ forloop.counter|add:1 }}00">
+            <div class="feature-box">
+              <div class="icon-box">
+                <i class="bi {{ feature.icon }}"></i>
+              </div>
+              <h3>{% if feature.resolved_url %}<a href="{{ feature.resolved_url }}" class="stretched-link">{{ feature.title }}</a>{% else %}{{ feature.title }}{% endif %}</h3>
+              {% if feature.text %}<p>{{ feature.text|linebreaksbr }}</p>{% endif %}
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        {% if about.show_video and about.has_video %}
+        <div class="row mt-5">
+          <div class="col-lg-12" data-aos="zoom-in" data-aos-delay="200">
+            <div class="video-box">
+              <img src="{{ about.video_image.url }}" class="img-fluid" alt="{{ about.title|default:site.site_name }}" loading="lazy">
+              {% if about.video_url %}<a href="{{ about.video_url }}" class="glightbox pulsating-play-btn" aria-label="{% trans 'Play video' %}"></a>{% endif %}
+            </div>
+          </div>
+        </div>
+        {% endif %}
+
+      </div>
+
+    </section><!-- /About Section -->
+
+    {% if stats %}
+    <!-- Stats Section -->
+    <section id="stats" class="stats section light-background">
+
+      <div class="container" data-aos="fade-up" data-aos-delay="100">
+
+        <div class="row gy-4 justify-content-center">
+          {% for stat in stats %}
+          <div class="col-lg-3 col-md-6">
+            <div class="stats-item">
+              <i class="bi {{ stat.icon }}"></i>
+              <span data-purecounter-start="0" data-purecounter-end="{{ stat.number }}" data-purecounter-duration="1" class="purecounter">{{ stat.number }}</span>
+              <p><strong>{{ stat.label }}</strong>{% if stat.note %} <span>{{ stat.note }}</span>{% endif %}</p>
+            </div>
+          </div><!-- End Stats Item -->
+          {% endfor %}
+        </div>
+
+      </div>
+
+    </section><!-- /Stats Section -->
+    {% endif %}
+
+    {% if testimonials %}
+    <!-- Testimonials Section -->
+    <section id="testimonials" class="testimonials section">
+
+      <div class="container">
+
+        <div class="testimonial-masonry">
+          {% for item in testimonials %}
+          <div class="testimonial-item{% if item.highlight %} highlight{% endif %}" data-aos="fade-up"{% if forloop.counter0 %} data-aos-delay="{{ forloop.counter0 }}00"{% endif %}>
+            <div class="testimonial-content">
+              <div class="quote-pattern">
+                <i class="bi bi-quote"></i>
+              </div>
+              <p>{{ item.text|linebreaksbr }}</p>
+              <div class="client-info">
+                <div class="client-image">
+                  {% if item.photo %}<img src="{{ item.photo.url }}" alt="{{ item.name }}" loading="lazy">{% else %}<i class="bi bi-person-circle fs-1"></i>{% endif %}
+                </div>
+                <div class="client-details">
+                  <h3>{{ item.name }}</h3>
+                  {% if item.position %}<span class="position">{{ item.position }}</span>{% endif %}
+                </div>
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+
+      </div>
+
+    </section><!-- /Testimonials Section -->
+    {% endif %}
+
+  </main>
+{% endblock %}

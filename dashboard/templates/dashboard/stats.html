@@ -1,0 +1,68 @@
+{% extends "dashboard/base.html" %}
+{% load panel_i18n %}
+{% block title %}{{ "آمار بازدید"|pt }}{% endblock %}
+{% block heading %}{{ "آمار بازدید"|pt }}{% endblock %}
+{% block content %}
+<div class="range-bar">
+  <div class="chips">
+    {% for d, label in ranges %}<a class="chip{% if d == days %} on{% endif %}" href="?days={{ d }}">{{ label }}</a>{% endfor %}
+  </div>
+  <span class="muted">{% if days == 1 %}{{ report.end_text }}{% else %}{% ptf "{start} تا {end}" start=report.start_text end=report.end_text %}{% endif %} · {{ calendar_note }}</span>
+</div>
+
+<div class="tiles">
+  <div class="tile tilt"><span class="cube"><i class="bi bi-eye"></i></span><b>{{ report.summary.today.views }}</b><small>{% ptf "بازدید امروز · {n} بازدیدکننده" n=report.summary.today.visitors %}</small></div>
+  <div class="tile tilt"><span class="cube"><i class="bi bi-clock-history"></i></span><b>{{ report.summary.yesterday.views }}</b><small>{% ptf "بازدید دیروز · {n} بازدیدکننده" n=report.summary.yesterday.visitors %}</small></div>
+  <div class="tile tilt"><span class="cube"><i class="bi bi-calendar-week"></i></span><b>{{ report.summary.week.views }}</b><small>{% ptf "۷ روز اخیر · {n} بازدیدکننده" n=report.summary.week.visitors %}</small></div>
+  <div class="tile tilt"><span class="cube"><i class="bi bi-calendar-month"></i></span><b>{{ report.summary.month.views }}</b><small>{% ptf "۳۰ روز اخیر · {n} بازدیدکننده" n=report.summary.month.visitors %}</small></div>
+</div>
+
+<section class="panel">
+  <h2>{{ "روند بازدید روزانه"|pt }}</h2>
+  <div class="kv"><span>{{ "بازدید صفحه در بازهٔ انتخابی"|pt }}</span><b>{{ report.totals.views }}</b></div>
+  <div class="kv"><span>{{ "بازدیدکنندهٔ یکتا"|pt }}</span><b>{{ report.totals.visitors }}</b></div>
+  <div class="kv"><span>{{ "میانگین صفحه برای هر بازدیدکننده"|pt }}</span><b>{{ report.per_visitor }}</b></div>
+  <div class="legend"><span><i class="dot v"></i>{{ "بازدید صفحه"|pt }}</span><span><i class="dot u"></i>{{ "بازدیدکنندهٔ یکتا"|pt }}</span></div>
+  <div class="bars{% if report.series|length > 31 %} dense{% endif %}">
+    {% for s in report.series %}
+    <div class="bar" title="{% ptf "{label}: {views} بازدید، {visitors} بازدیدکننده" label=s.label views=s.views visitors=s.visitors %}">
+      <div class="pair"><i class="v" style="height:{{ s.h }}%"></i><i class="u" style="height:{{ s.hv }}%"></i></div>
+      <span>{% if forloop.counter0|divisibleby:label_every %}{% if report.series|length > 31 %}{{ s.short }}{% else %}{{ s.label }}{% endif %}{% endif %}</span>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<div class="cols">
+  <section class="panel">
+    <h2>{{ "پربازدیدترین صفحه‌ها"|pt }}</h2>
+    {% for r in report.pages %}
+    <div class="stat-row"><a class="path" dir="ltr" href="{{ r.name }}" target="_blank" rel="noopener">{{ r.name }}</a><b>{{ r.n }}</b><span class="meter"><i style="width:{{ r.pct }}%"></i></span></div>
+    {% empty %}<p class="muted">{{ "در این بازه بازدیدی ثبت نشده است."|pt }}</p>{% endfor %}
+  </section>
+  <section class="panel">
+    <h2>{{ "منبع ورودی"|pt }}</h2>
+    {% for r in report.sources %}
+    <div class="stat-row"><span class="path">{{ r.name }}</span><b>{{ r.n }}</b><span class="meter"><i style="width:{{ r.pct }}%"></i></span></div>
+    {% empty %}<p class="muted">{{ "در این بازه بازدیدی ثبت نشده است."|pt }}</p>{% endfor %}
+  </section>
+</div>
+
+<div class="cols">
+  <section class="panel">
+    <h2>{{ "دستگاه"|pt }}</h2>
+    {% for r in report.devices %}<div class="stat-row"><span class="path">{{ r.name }}</span><b>{{ r.pct }}{{ "٪"|pt }}</b><span class="meter"><i style="width:{{ r.pct }}%"></i></span></div>{% empty %}<p class="muted">—</p>{% endfor %}
+    <h3>{{ "مرورگر"|pt }}</h3>
+    {% for r in report.browsers %}<div class="stat-row"><span class="path">{{ r.name }}</span><b>{{ r.pct }}{{ "٪"|pt }}</b><span class="meter"><i style="width:{{ r.pct }}%"></i></span></div>{% empty %}<p class="muted">—</p>{% endfor %}
+  </section>
+  <section class="panel">
+    <h2>{{ "زبان بازدیدکنندگان"|pt }}</h2>
+    {% for r in report.languages %}<div class="stat-row"><span class="path">{{ r.name }}</span><b>{{ r.pct }}{{ "٪"|pt }}</b><span class="meter"><i style="width:{{ r.pct }}%"></i></span></div>{% empty %}<p class="muted">—</p>{% endfor %}
+    <h3>{{ "ساعت‌های پربازدید (به وقت سرور)"|pt }}</h3>
+    <div class="bars hours" dir="ltr">
+      {% for h in report.by_hour %}<div class="bar" title="{% ptf "ساعت {hour}: {n} بازدید" hour=h.hour n=h.n %}"><div class="pair"><i class="v" style="height:{{ h.h }}%"></i></div><span>{% if h.hour|divisibleby:3 %}{{ h.hour }}{% endif %}</span></div>{% endfor %}
+    </div>
+  </section>
+</div>
+<p class="muted">{{ "فقط بازدید انسانی ثبت می‌شود (ربات‌ها، پنل مدیریت و حساب‌های کارمندان حساب نمی‌شوند). آدرس IP ذخیره نمی‌شود. برای کم کردن حجم داده‌ها:"|pt }} <code dir="ltr">python manage.py prune_pageviews --days 400</code></p>
+{% endblock %}

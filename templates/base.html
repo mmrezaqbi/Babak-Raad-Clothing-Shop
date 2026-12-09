@@ -1,0 +1,146 @@
+{% load static i18n seo_tags %}
+{% get_current_language as LANGUAGE_CODE %}
+{% get_current_language_bidi as IS_RTL %}
+<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE }}" dir="{% if IS_RTL %}rtl{% else %}ltr{% endif %}">
+
+<head>
+  <meta charset="utf-8">
+  <meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport">
+  <title>{% block title %}{{ site.site_name }}{% endblock %}</title>
+  <meta name="description" content="{% block meta_description %}{{ site.default_meta_description }}{% endblock %}">
+  <meta name="keywords" content="{% block meta_keywords %}{% endblock %}">
+  {# One robots tag per page: pages that must stay out of Google override the robots block #}
+  <meta name="robots" content="{% block robots %}index, follow, max-image-preview:large, max-snippet:-1{% endblock %}">
+  <meta name="author" content="{{ site.site_name }}">
+  {% if site.accent_color %}<meta name="theme-color" content="{{ site.accent_color }}">{% endif %}
+  {% block extra_meta %}{% endblock %}
+
+  <!-- Search-console ownership verification (panel: ظاهر سایت › تنظیمات کلی › تنظیمات سئو) -->
+  {% if site.google_site_verification %}<meta name="google-site-verification" content="{{ site.google_site_verification }}">{% endif %}
+  {% if site.bing_site_verification %}<meta name="msvalidate.01" content="{{ site.bing_site_verification }}">{% endif %}
+
+  <!-- Open Graph / Twitter card. Pages override og_type, og_title, og_description, og_image_tag (or the whole og_meta) -->
+  {% block og_meta %}
+  <meta property="og:type" content="{% block og_type %}website{% endblock %}">
+  <meta property="og:site_name" content="{{ site.site_name }}">
+  <meta property="og:locale" content="{% og_locale LANGUAGE_CODE %}">
+  {% og_locale_alternates LANGUAGE_CODE %}
+  <meta property="og:title" content="{% block og_title %}{{ site.home_seo_title|default:site.site_name }}{% endblock %}">
+  <meta property="og:description" content="{% block og_description %}{{ site.default_meta_description }}{% endblock %}">
+  {% if request.resolver_match %}<meta property="og:url" content="{% abs_url_for_lang LANGUAGE_CODE %}">{% endif %}
+  {% block og_image_tag %}{% if site.og_image %}<meta property="og:image" content="{{ site.og_image.url|abs_url }}">{% elif site.logo %}<meta property="og:image" content="{{ site.logo.url|abs_url }}">{% endif %}{% endblock %}
+  <meta name="twitter:card" content="summary_large_image">
+  {% endblock %}
+  
+  <!-- Canonical & language alternates (pages that must not be indexed can empty this block) -->
+  {% block seo_links %}
+  {% if request.resolver_match %}
+  <link rel="canonical" href="{% abs_url_for_lang LANGUAGE_CODE %}">
+  {% get_available_languages as LANGS %}
+  {% for code, name in LANGS %}
+  <link rel="alternate" hreflang="{{ code }}" href="{% abs_url_for_lang code %}">
+  {% endfor %}
+  <link rel="alternate" hreflang="x-default" href="{% abs_url_for_lang 'fa' %}">
+  {% endif %}
+  {% endblock %}
+
+  <!-- Favicons -->
+  <link href="{% if site.favicon %}{{ site.favicon.url }}{% else %}{% static 'img/favicon.png' %}{% endif %}" rel="icon">
+  <link href="{% static 'img/apple-touch-icon.png' %}" rel="apple-touch-icon">
+
+  <!-- Fonts -->
+  <link href="https://fonts.googleapis.com" rel="preconnect">
+  <link href="https://fonts.gstatic.com" rel="preconnect" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,100;0,300;0,400;0,500;0,700;0,900;1,100;1,300;1,400;1,500;1,700;1,900&family=Montserrat:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap" rel="stylesheet">
+  {% if IS_RTL %}
+  {# Vazirmatn covers both Persian and Arabic scripts #}
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@100..900&display=swap" rel="stylesheet">
+  {% endif %}
+
+  <!-- Vendor CSS Files -->
+  {% if IS_RTL %}
+  <link href="{% static 'vendor/bootstrap/css/bootstrap.rtl.min.css' %}" rel="stylesheet">
+  {% else %}
+  <link href="{% static 'vendor/bootstrap/css/bootstrap.min.css' %}" rel="stylesheet">
+  {% endif %}
+  <link href="{% static 'vendor/bootstrap-icons/bootstrap-icons.css' %}" rel="stylesheet">
+  <link href="{% static 'vendor/swiper/swiper-bundle.min.css' %}" rel="stylesheet">
+  <link href="{% static 'vendor/aos/aos.css' %}" rel="stylesheet">
+  <link href="{% static 'vendor/glightbox/css/glightbox.min.css' %}" rel="stylesheet">
+  <link href="{% static 'vendor/drift-zoom/drift-basic.css' %}" rel="stylesheet">
+
+  <!-- Main CSS File -->
+  <link href="{% static 'css/main.css' %}" rel="stylesheet">
+  {% if IS_RTL %}
+  <link href="{% static 'css/rtl.css' %}" rel="stylesheet">
+  {% endif %}
+  <link href="{% static 'css/search.css' %}" rel="stylesheet">
+  <link href="{% static 'css/mobile-footer.css' %}" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/mobile-popups.css' %}">
+  {% block extra_css %}{% endblock %}
+  {% if site.accent_color %}<style>:root{--accent-color:{{ site.accent_color }}}</style>{% endif %}
+  {% block jsonld %}{% endblock %}
+  {{ site.head_code|safe }}
+
+  <!-- =======================================================
+  * Template Name: NiceShop
+  * Template URL: https://bootstrapmade.com/niceshop-bootstrap-ecommerce-template/
+  * Updated: Aug 26 2025 with Bootstrap v5.3.7
+  * Author: BootstrapMade.com
+  * License: https://bootstrapmade.com/license/
+  ======================================================== -->
+</head>
+<body class="{% block body_class %}{% endblock %}">
+
+  {% include "partials/header.html" %}
+
+  {# Django messages (login, cart, checkout...) — the demo templates never displayed them #}
+  {% if messages %}
+  <div class="container mt-3">
+    {% for message in messages %}
+    <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags|default:'info' }}{% endif %} alert-dismissible fade show" role="alert">
+      {{ message }}
+      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="{% trans 'Close' %}"></button>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% block content %}{% endblock %}
+
+  {% include "partials/footer.html" %}
+
+  {# Sticky app-style bottom bar (mobile / tablet only) #}
+  {% include "partials/mobile_footer.html" %}
+
+  <!-- Scroll Top -->
+  <a href="#" id="scroll-top" class="scroll-top d-flex align-items-center justify-content-center" aria-label="{% trans 'Back to top' %}"><i class="bi bi-arrow-up-short"></i></a>
+
+  <!-- Preloader -->
+  <div id="preloader"></div>
+
+  {% include "partials/language_popup.html" %}
+  {% block popups %}{% endblock %}
+
+  <!-- Vendor JS Files -->
+  <script src="{% static 'vendor/bootstrap/js/bootstrap.bundle.min.js' %}"></script>
+  <script src="{% static 'vendor/php-email-form/validate.js' %}"></script>
+  <script src="{% static 'vendor/swiper/swiper-bundle.min.js' %}"></script>
+  <script src="{% static 'vendor/aos/aos.js' %}"></script>
+  <script src="{% static 'vendor/glightbox/js/glightbox.min.js' %}"></script>
+  <script src="{% static 'vendor/drift-zoom/Drift.min.js' %}"></script>
+  <script src="{% static 'vendor/purecounter/purecounter_vanilla.js' %}"></script>
+
+  <!-- Main JS File -->
+  <script src="{% static 'js/main.js' %}"></script>
+  <script src="{% static 'js/wishlist.js' %}"></script>
+  <script src="{% static 'js/search.js' %}"></script>
+  <script src="{% static 'js/mobile-footer.js' %}"></script>
+  <script src="{% static 'js/mobile-popus.js' %}"></script>
+  {% block extra_js %}{% endblock %}
+
+  {{ site.body_end_code|safe }}
+</body>
+
+</html>
