@@ -131,18 +131,8 @@ def _size_chart(product):
 
 
 def _gallery(product):
-    """[(url, alt)] in the active language: featured image first, then the gallery; no duplicates."""
-    images, seen = [], set()
-
-    def add(file, alt):
-        if file and file.name not in seen:
-            seen.add(file.name)
-            images.append({"url": file.url, "alt": alt})
-
-    add(product.localized_featured_image, product.localized_name)
-    for g in product.gallery.all():
-        add(g.localized_image, g.localized_alt)
-    return images
+    """[{url, alt}] of the active language only: its featured image first, then its own gallery pictures."""
+    return [{"url": file.url, "alt": alt} for file, alt in product.gallery_images()]
 
 
 def _structured_data(request, product, image_urls, prices, currency, in_stock, summary=None, reviews=(),

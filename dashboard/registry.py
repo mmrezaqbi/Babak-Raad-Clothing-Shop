@@ -103,7 +103,7 @@ RESOURCES = [
                  ("ترجمه (انگلیسی / عربی؛ خالی = متن فارسی)",
                   EN_AR("name", "description", "fabric", "zipper_type", "hardware_type", "cuff_type", "usage", "country_of_origin",
                          "seo_title", "meta_description")),
-                 ("تصاویر به تفکیک زبان (خالی = تصویر اصلی)", ("featured_image_en", "featured_image_ar")),
+                 ("تصاویر به تفکیک زبان", ("featured_image_en", "featured_image_ar")),
                  ("سئو", SEO + ("sku", "focus_keyword_synonyms", "related_keywords", "related_keywords_synonyms")),
              ),
              inlines=(

@@ -156,8 +156,7 @@ def _product_items(cards):
     items = []
     for card in cards:
         main = card.image.name if card.image else None
-        hover = next((img for img in (g.localized_image for g in card.product.gallery.all())
-                      if img and img.name != main), None)
+        hover = next((img for img, _alt in card.product.gallery_images() if img.name != main), None)
         avg, count = rated.get(card.product.pk, (None, 0))
         items.append({"card": card, "hover": hover, "rating": avg, "reviews": count})
     return items

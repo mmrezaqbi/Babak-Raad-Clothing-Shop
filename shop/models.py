@@ -61,6 +61,23 @@ def localized_file(obj, base, lang=None):
     return getattr(obj, base)
 
 
+def own_file(obj, base, lang):
+    """
+    The file of `base` made for exactly this language (`base` = Persian, `base_en`, `base_ar`), or None.
+    Unlike `localized_file` there is NO fallback to the Persian file: used by the product galleries, where every
+    language has its own pictures.
+    """
+    lang = (lang or "fa")[:2]
+    field = f"{base}_{lang}" if lang in ("en", "ar") else base
+    return getattr(obj, field, None) or None
+
+
+def gallery_language(lang=None):
+    """'fa' / 'en' / 'ar' for the given (or active) language."""
+    lang = (lang or get_language() or "fa")[:2]
+    return lang if lang in ("en", "ar") else "fa"
+
+
 # ---------------------------------------------------------------------------
 # Product specification choices (stored as a key, shown in the active language)
 # ---------------------------------------------------------------------------
@@ -383,11 +400,11 @@ class Product(models.Model):
     )
     featured_image_en = models.ImageField(
         "تصویر شاخص (English)", upload_to="products/featured/en/", null=True, blank=True,
-        help_text="اختیاری. خالی = تصویر شاخص اصلی در نسخهٔ انگلیسی نمایش داده می‌شود.",
+        help_text="اختیاری. فقط در نسخهٔ انگلیسی نمایش داده می‌شود؛ خالی = در نسخهٔ انگلیسی تصویر شاخصی نشان داده نمی‌شود.",
     )
     featured_image_ar = models.ImageField(
         "تصویر شاخص (العربية)", upload_to="products/featured/ar/", null=True, blank=True,
-        help_text="اختیاری. خالی = تصویر شاخص اصلی در نسخهٔ عربی نمایش داده می‌شود.",
+        help_text="اختیاری. فقط در نسخهٔ عربی نمایش داده می‌شود؛ خالی = در نسخهٔ عربی تصویر شاخصی نشان داده نمی‌شود.",
     )
     try_on_video = models.FileField(
         "ویدیو تن‌خور", upload_to="products/videos/", null=True, blank=True,
@@ -686,21 +703,44 @@ class Product(models.Model):
         rows = [(spec_label(key), self.spec_value(key)) for key in SPEC_KEYS]
         return [(label, value) for label, value in rows if value]
 
-    # --- Images in the active language (see `localized_file`) --------------
+    # --- Images per language (every language has its own gallery) -----------
     @property
     def localized_featured_image(self):
-        return localized_file(self, "featured_image")
+        """Featured image made for the active language only (None when this language has none)."""
+        return own_file(self, "featured_image", gallery_language())
+
+    def images_for(self, lang):
+        """
+        [(file, alt)] shown in exactly this language: its featured image first, then its gallery pictures.
+        No fallback: Arabic shows only Arabic pictures, English only English, Persian only Persian.
+        """
+        lang = gallery_language(lang)
+        images, seen = [], set()
+
+        def add(file, alt):
+            if file and file.name not in seen:
+                seen.add(file.name)
+                images.append((file, alt))
+
+        add(own_file(self, "featured_image", lang), localized(self, "name", lang))
+        for g in self.gallery.all():          # uses prefetch_related("gallery") when present
+            add(g.image_for(lang), g.alt_for(lang))
+        return images
+
+    def gallery_images(self, lang=None):
+        """
+        Pictures of the product page / cards in the active language: [(file, alt)].
+        Only a language that has no picture at all (nothing uploaded for it) shows the Persian ones, so a
+        product never appears without any image.
+        """
+        lang = gallery_language(lang)
+        return self.images_for(lang) or (self.images_for("fa") if lang != "fa" else [])
 
     @property
     def display_image(self):
-        """Featured image in the active language, else the first gallery image; None when there is none."""
-        if self.localized_featured_image:
-            return self.localized_featured_image
-        for g in self.gallery.all():          # uses prefetch_related("gallery") when present
-            image = g.localized_image
-            if image:
-                return image
-        return None
+        """First picture in the active language (cards, cart, ...); None when the product has no picture."""
+        images = self.gallery_images()
+        return images[0][0] if images else None
 
     # --- SEO helpers (fall back to sensible defaults) ---------------------
     @property
@@ -780,9 +820,12 @@ class ProductPrice(models.Model):
 
 
 class ProductImage(models.Model):
-    """Gallery image."""
+    """
+    Gallery picture. Each language has its own gallery: a row can carry a Persian, an English and an Arabic
+    picture (all optional, at least one) and every language shows only the pictures made for it.
+    """
     product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="gallery")
-    image = models.ImageField("تصویر", upload_to="products/gallery/")
+    image = models.ImageField("تصویر (فارسی)", upload_to="products/gallery/", null=True, blank=True)
     alt_text = models.CharField("متن جایگزین (alt)", max_length=200, blank=True)
     image_en = models.ImageField("تصویر (English)", upload_to="products/gallery/en/", null=True, blank=True)
     image_ar = models.ImageField("تصویر (العربية)", upload_to="products/gallery/ar/", null=True, blank=True)
@@ -798,13 +841,26 @@ class ProductImage(models.Model):
     def __str__(self):
         return f"{self.product.name} #{self.pk}"
 
+    def clean(self):
+        if not (self.image or self.image_en or self.image_ar):
+            raise ValidationError("حداقل یک تصویر (فارسی، English یا العربية) انتخاب کنید.")
+
+    def image_for(self, lang):
+        """Picture made for exactly this language (None when this row has none for it)."""
+        return own_file(self, "image", lang)
+
+    def alt_for(self, lang):
+        lang = gallery_language(lang)
+        alt = self.alt_text_en if lang == "en" else self.alt_text_ar if lang == "ar" else self.alt_text
+        return alt or localized(self.product, "name", lang)
+
     @property
     def localized_image(self):
-        return localized_file(self, "image")
+        return self.image_for(gallery_language())
 
     @property
     def localized_alt(self):
-        return localized(self, "alt_text") or self.product.localized_name
+        return self.alt_for(gallery_language())
 
 
 class Garment(models.Model):

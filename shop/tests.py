@@ -154,44 +154,73 @@ class CurrencyTests(TestCase):
 
 
 class LanguageImageTests(TestCase):
-    """Each language shows its own picture; a missing one falls back to the default (Persian) picture."""
+    """Each language has its own gallery: Persian shows Persian pictures, English English, Arabic Arabic."""
 
     def setUp(self):
+        from .models import ProductImage
         self.addCleanup(translation.activate, "fa")
         self.p = Product.objects.create(
-            name="شال", price=Decimal("1000"),
+            name="شال", name_en="Shawl", name_ar="وشاح", price=Decimal("1000"),
             featured_image="products/featured/fa.jpg", featured_image_en="products/featured/en/en.jpg")
+        ProductImage.objects.create(product=self.p, image="products/gallery/fa1.jpg", alt_text="شال ابریشم")
+        ProductImage.objects.create(product=self.p, image_en="products/gallery/en/en1.jpg", alt_text_en="Silk shawl")
+        ProductImage.objects.create(product=self.p, image_en="products/gallery/en/en2.jpg")
+        ProductImage.objects.create(product=self.p, image_ar="products/gallery/ar/ar1.jpg", alt_text_ar="وشاح حرير")
 
-    def test_featured_image_follows_the_active_language(self):
-        with translation.override("fa"):
-            self.assertEqual(self.p.localized_featured_image.name, "products/featured/fa.jpg")
+    def names(self, lang):
+        p = Product.objects.prefetch_related("gallery").get(pk=self.p.pk)
+        with translation.override(lang):
+            return [f.name for f, _alt in p.gallery_images()]
+
+    def test_every_language_shows_only_its_own_pictures(self):
+        self.assertEqual(self.names("fa"), ["products/featured/fa.jpg", "products/gallery/fa1.jpg"])
+        self.assertEqual(self.names("en"), ["products/featured/en/en.jpg", "products/gallery/en/en1.jpg",
+                                            "products/gallery/en/en2.jpg"])
+        self.assertEqual(self.names("ar"), ["products/gallery/ar/ar1.jpg"])      # no Arabic featured image
+
+    def test_alt_text_follows_the_picture_language(self):
+        p = Product.objects.prefetch_related("gallery").get(pk=self.p.pk)
         with translation.override("en"):
-            self.assertEqual(self.p.localized_featured_image.name, "products/featured/en/en.jpg")
-
-    def test_missing_language_image_falls_back_to_default(self):
-        with translation.override("ar"):                      # no Arabic picture uploaded
-            self.assertEqual(self.p.localized_featured_image.name, "products/featured/fa.jpg")
-
-    def test_gallery_image_and_alt_per_language(self):
-        from .models import ProductImage
-        g = ProductImage.objects.create(product=self.p, image="products/gallery/fa.jpg", alt_text="شال ابریشم",
-                                        image_ar="products/gallery/ar/ar.jpg", alt_text_ar="وشاح")
+            self.assertEqual([a for _f, a in p.gallery_images()], ["Shawl", "Silk shawl", "Shawl"])
         with translation.override("ar"):
-            self.assertEqual(g.localized_image.name, "products/gallery/ar/ar.jpg")
-            self.assertEqual(g.localized_alt, "وشاح")
-        with translation.override("en"):                      # nothing English: Persian picture + Persian alt
-            self.assertEqual(g.localized_image.name, "products/gallery/fa.jpg")
-            self.assertEqual(g.localized_alt, "شال ابریشم")
+            self.assertEqual([a for _f, a in p.gallery_images()], ["وشاح حرير"])
 
-    def test_display_image_uses_gallery_when_there_is_no_featured_image(self):
+    def test_language_without_any_picture_falls_back_to_persian(self):
         from .models import ProductImage
         p = Product.objects.create(name="کیف", price=Decimal("1"))
-        self.assertIsNone(p.display_image)
-        ProductImage.objects.create(product=p, image="products/gallery/bag.jpg", image_en="products/gallery/en/bag.jpg")
-        with translation.override("en"):
-            self.assertEqual(p.display_image.name, "products/gallery/en/bag.jpg")
-        with translation.override("fa"):
+        ProductImage.objects.create(product=p, image="products/gallery/bag.jpg")
+        with translation.override("ar"):
             self.assertEqual(p.display_image.name, "products/gallery/bag.jpg")
+        ProductImage.objects.create(product=p, image_ar="products/gallery/ar/bag.jpg")
+        with translation.override("ar"):                       # now Arabic has its own: Persian is no longer mixed in
+            self.assertEqual([f.name for f, _a in p.gallery_images()], ["products/gallery/ar/bag.jpg"])
+        with translation.override("fa"):
+            self.assertEqual([f.name for f, _a in p.gallery_images()], ["products/gallery/bag.jpg"])
+
+    def test_display_image_is_the_first_picture_of_the_language(self):
+        self.assertIsNone(Product.objects.create(name="کیف", price=Decimal("1")).display_image)
+        with translation.override("en"):
+            self.assertEqual(self.p.display_image.name, "products/featured/en/en.jpg")
+        with translation.override("ar"):
+            self.assertEqual(self.p.display_image.name, "products/gallery/ar/ar1.jpg")
+
+    def test_a_gallery_row_needs_at_least_one_picture(self):
+        from django.core.exceptions import ValidationError
+        from .models import ProductImage
+        with self.assertRaises(ValidationError):
+            ProductImage(product=self.p).full_clean()
+        ProductImage(product=self.p, image_ar="products/gallery/ar/x.jpg").full_clean()   # Arabic-only row is fine
+
+    def test_product_page_gallery_per_language(self):
+        expected = {
+            "fa": ["fa.jpg", "fa1.jpg"],
+            "en": ["en.jpg", "en1.jpg", "en2.jpg"],
+            "ar": ["ar1.jpg"],
+        }
+        for lang, files in expected.items():
+            r = self.client.get(f"/{lang}/product/{self.p.slug}/")
+            self.assertEqual(r.status_code, 200, lang)
+            self.assertEqual([g["url"].rsplit("/", 1)[-1] for g in r.context["gallery"]], files, lang)
 
 
 class ProductPageTests(TestCase):
