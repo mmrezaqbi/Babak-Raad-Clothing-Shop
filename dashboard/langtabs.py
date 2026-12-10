@@ -63,3 +63,45 @@ def arrange(fieldsets):
         if groups:
             panes.append((lang, groups))
     return panes, shared
+
+
+def arrange_sections(fieldsets):
+    """
+    One entry per fieldset, so every fieldset can become one tab of the edit form:
+      [{"title": str, "shared": [field, ...], "langs": [(language, [field, ...]), ...], "lang_first": bool}, ...]
+
+    ``shared``  fields that have no translation.
+    ``langs``   the translatable fields of this fieldset, once per language (same order in every language); the
+                English / Arabic variants follow their Persian field even when they sit in another fieldset
+                (e.g. the "translation" fieldsets), which therefore disappear as separate tabs.
+    ``lang_first``  the fieldset starts with a translatable field (a name or title), so those come first.
+    """
+    names = {n for _, fields in fieldsets for n in fields}
+    variants = {}
+    for _, fields in fieldsets:
+        for n in fields:
+            lang, base = split(n, names)
+            if lang:
+                variants.setdefault(base, {})[lang] = n
+
+    out = []
+    for title, fields in fieldsets:
+        shared, bases, lang_first = [], [], None
+        for n in fields:
+            lang, base = split(n, names)
+            if lang is None:
+                shared.append(n)
+            elif lang == "fa":
+                bases.append(base)
+            else:
+                continue
+            if lang_first is None:
+                lang_first = lang == "fa"
+        langs = []
+        for lang in TAB_LANGS:
+            picked = [variants[b][lang] for b in bases if lang in variants[b]]
+            if picked:
+                langs.append((lang, picked))
+        if shared or langs:
+            out.append({"title": title, "shared": shared, "langs": langs, "lang_first": bool(lang_first)})
+    return out

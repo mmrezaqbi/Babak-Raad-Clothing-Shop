@@ -1,4 +1,4 @@
-{% load panel_i18n %}<div class="fld {% if f.widget_type == 'textarea' or f.widget_type == 'selectmultiple' or f.widget_type == 'clearablefile' %}wide{% endif %} {% if f.widget_type == 'checkbox' %}check{% endif %} {% if f.errors %}bad{% endif %}">
+{% load panel_i18n %}<div class="fld {% if f.widget_type == 'textarea' or f.widget_type == 'selectmultiple' %}wide{% endif %} {% if f.widget_type == 'media' %}is-media{% endif %} {% if f.widget_type == 'checkbox' %}check{% endif %} {% if f.errors %}bad{% endif %}">
   {% if f.widget_type == 'checkbox' %}<label>{{ f }} <span>{{ f.label }}</span></label>
   {% else %}<label for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}{% endif %}
   {% if f.help_text %}<small>{{ f.help_text }}</small>{% endif %}

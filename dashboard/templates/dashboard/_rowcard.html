@@ -1,0 +1,15 @@
+{% load panel_i18n %}<div class="rowcard">
+  {% for h in form.hidden_fields %}{{ h }}{% endfor %}
+  <div class="rc-head">
+    <span class="rc-no" aria-hidden="true"></span>
+    {% for f in form.visible_fields %}{% if f.name == "DELETE" %}<label class="rc-del">{{ f }}<i class="bi bi-trash"></i><span>{{ "حذف"|pt }}</span></label>{% endif %}{% endfor %}
+  </div>
+  <div class="rc-grid">
+    {% for f in form.visible_fields %}{% if f.name != "DELETE" %}
+    <div class="rc-f{% if f.widget_type == 'textarea' or f.widget_type == 'selectmultiple' %} wide{% endif %}{% if f.widget_type == 'media' %} is-media{% endif %}{% if f.widget_type == 'checkbox' %} check{% endif %}{% if f.errors %} bad{% endif %}"{% if f.field.panel_lang %} data-lang="{{ f.field.panel_lang }}"{% endif %}>
+      <label{% if f.widget_type != 'checkbox' and f.widget_type != 'media' %} for="{{ f.id_for_label }}"{% endif %}>{{ f.label }}</label>{{ f }}
+      {% for e in f.errors %}<em>{{ e|pt }}</em>{% endfor %}
+    </div>{% endif %}{% endfor %}
+  </div>
+  {% if form.non_field_errors %}<div class="rc-err">{% for e in form.non_field_errors %}<em>{{ e|pt }}</em>{% endfor %}</div>{% endif %}
+</div>

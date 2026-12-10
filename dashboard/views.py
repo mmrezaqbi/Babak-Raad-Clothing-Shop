@@ -32,9 +32,10 @@ from blog.models import Article
 from analytics.reports import RANGES, build_report
 from localdates.calendars import format_date
 
-from .langtabs import TAB_LABELS, TAB_LANGS, arrange, split, strip_language_note
+from .langtabs import TAB_LABELS, TAB_LANGS, arrange_sections, split, strip_language_note
 from .panel_i18n import LANGUAGE_COOKIE, PANEL_LANGUAGES, t
 from .registry import GROUPS, LABELS, REGISTRY, Resource
+from .ui import MediaInput, section_icon, short_title
 
 
 # ---------------------------------------------------------------- access
@@ -163,12 +164,22 @@ class DateTimeLocal(forms.DateTimeInput):
     input_type = "datetime-local"
 
 
+def use_media_widget(field):
+    """Every file / image field shows its current file and a live preview of the newly chosen one."""
+    if isinstance(field, forms.FileField) and not isinstance(field.widget, MediaInput):
+        field.widget = MediaInput(kind="image" if isinstance(field, forms.ImageField) else "file")
+        field.widget.is_required = field.required
+
+
 class PanelForm(forms.ModelForm):
     def __init__(self, *a, **kw):
         super().__init__(*a, **kw)
         for name, f in self.fields.items():
+            use_media_widget(f)
             w = f.widget
-            if isinstance(w, forms.CheckboxInput):
+            if isinstance(w, MediaInput):
+                pass
+            elif isinstance(w, forms.CheckboxInput):
                 w.attrs["class"] = "p-check"
             elif isinstance(w, forms.SelectMultiple):
                 w.attrs["class"] = "p-input p-multi"
@@ -243,7 +254,10 @@ def build_formset(inl):
         def add_fields(self, form, index):
             super().add_fields(form, index)
             for f in form.fields.values():
+                use_media_widget(f)
                 w = f.widget
+                if isinstance(w, MediaInput):
+                    continue
                 if isinstance(w, forms.CheckboxInput):
                     w.attrs["class"] = "p-check"
                 elif isinstance(w, forms.FileInput):
@@ -410,7 +424,8 @@ def resource_list(request, key):
     qs = qs.distinct()
     pg = Paginator(qs, 25).get_page(request.GET.get("page"))
     cols = [header_for(res.model, c) for c in res.columns]
-    rows = [{"obj": o, "cells": [cell(o, n) for n, _ in cols],
+    # (kind, text, raw, column title): the title is what a phone shows beside each value
+    rows = [{"obj": o, "cells": [(*cell(o, n), label) for n, label in cols],
              "quick": [(f, v, t(label), icon) for f, v, label, icon in res.quick if getattr(o, f) != v]} for o in pg]
     keep = "&".join(f"{k}={quote(v)}" for k, v in request.GET.items() if k != "page" and v)
     return page(request, "dashboard/list.html", res=res, cols=cols, rows=rows, pg=pg, q=q, filters=filters, keep=keep,
@@ -464,22 +479,37 @@ def resource_edit(request, key, pk=None):
                 return redirect("dashboard:list", key=key)
         else:
             messages.error(request, t("فرم خطا دارد؛ موارد قرمز را اصلاح کنید."))
-    pane_names, shared = arrange(res.fieldsets)
-    # a tab with an error is flagged, and the first such tab is opened
+
+    # a language tab with an error is flagged, and the first such tab is opened
     bad = {getattr(form.fields.get(n), "panel_lang", None) for n in form.errors} if posting else set()
     if posting:
         for s in sets:
             for row in s["fs"].forms:
                 bad |= {getattr(row.fields.get(n), "panel_lang", None) for n in row.errors}
-    panes = [{"code": code, "label": TAB_LABELS[code], "bad": code in bad,
-              "groups": [{"title": t(title), "fields": [form[f] for f in fs]} for title, fs in groups]}
-             for code, groups in pane_names]
-    has_tabs = bool(panes) or any(f.panel_lang for s in sets for f in s["fs"].empty_form.fields.values())
+    # one tab per fieldset (fields + their translations), then one tab per inline table
+    sections = []
+    for i, s in enumerate(arrange_sections(res.fieldsets)):
+        names = list(s["shared"]) + [n for _, ns in s["langs"] for n in ns]
+        title = t(s["title"])
+        sections.append({
+            "id": f"s{i}", "icon": section_icon(s["title"]), "title": title, "short": short_title(title),
+            "errors": sum(len(form[n].errors) for n in names) if posting else 0,
+            "lang_first": s["lang_first"],
+            "shared": [form[n] for n in s["shared"]],
+            "langs": [{"code": c, "label": TAB_LABELS[c], "fields": [form[n] for n in ns]} for c, ns in s["langs"]],
+        })
+    for i, s in enumerate(sets):
+        raw = s["title"]
+        s["title"] = t(raw)
+        s["id"] = f"i{i}"
+        s["icon"] = section_icon(raw)
+        s["short"] = short_title(s["title"])
+        s["errors"] = (sum(len(errs) for row in s["fs"].forms for errs in row.errors.values()) + len(s["fs"].non_form_errors())) if posting else 0
+    stabs = [{k: s[k] for k in ("id", "icon", "title", "short", "errors")} for s in (*sections, *sets)]
+    active_section = next((s["id"] for s in stabs if s["errors"]), stabs[0]["id"] if stabs else "")
+    has_tabs = any(s["langs"] for s in sections) or any(f.panel_lang for s in sets for f in s["fs"].empty_form.fields.values())
     tabs = [{"code": c, "label": TAB_LABELS[c], "bad": c in bad} for c in TAB_LANGS] if has_tabs else []
     active_tab = next((c for c in TAB_LANGS if c in bad), TAB_LANGS[0])
-    sections = [{"title": t(title), "fields": [form[f] for f in fs]} for title, fs in shared]
-    for s in sets:
-        s["title"] = t(s["title"])
     info = [{"title": t(title), "rows": [(header_for(res.model, n)[1], cell(obj, n)) for n in fs]}
             for title, fs in res.info] if not creating else []
     tables = []
@@ -490,8 +520,8 @@ def resource_edit(request, key, pk=None):
             tables.append({"title": t(title), "heads": [h for _, h in hs],
                            "rows": [[cell(o, n) for n, _ in hs] for o in getattr(obj, rel).all()]})
     return page(request, "dashboard/form.html", res=res, obj=obj, creating=creating, form=form, sections=sections,
-                sets=sets, info=info, tables=tables, panes=panes, tabs=tabs, active_tab=active_tab,
-                can_delete=res.can_delete and not creating and can(request.user, res, "delete"))
+                sets=sets, stabs=stabs, active_section=active_section, info=info, tables=tables, tabs=tabs,
+                active_tab=active_tab, can_delete=res.can_delete and not creating and can(request.user, res, "delete"))
 
 
 @panel_required

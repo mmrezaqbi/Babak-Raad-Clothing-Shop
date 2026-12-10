@@ -2,17 +2,20 @@
 <html lang="{{ LANGUAGE_CODE }}" dir="{{ LANGUAGE_BIDI|yesno:'rtl,ltr' }}">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#050d14">
   <meta name="robots" content="noindex, nofollow">
   <title>{% block title %}{{ "پنل مدیریت"|pt }}{% endblock %} | {{ site.site_name|default:"Babak Raad" }}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300..800&display=swap" rel="stylesheet">
   <link href="{% static 'vendor/bootstrap-icons/bootstrap-icons.css' %}" rel="stylesheet">
-  <link href="{% static 'dashboard/css/panel.css' %}" rel="stylesheet">
+  <link href="{% static 'dashboard/css/panel.css' %}?v=5" rel="stylesheet">
+  <link href="{% static 'dashboard/css/panel-ui.css' %}?v=5" rel="stylesheet">
 </head>
-<body data-combo-hint="{{ 'ترکیب‌ها خودکار از روی سایزها و رنگ‌های انتخاب‌شده ساخته می‌شوند؛ فقط تعداد (موجودی) هر ترکیب را وارد کنید و ذخیره بزنید.'|pt }}">
+<body data-combo-hint="{{ 'ترکیب‌ها خودکار از روی سایزها و رنگ‌های انتخاب‌شده ساخته می‌شوند؛ فقط تعداد (موجودی) هر ترکیب را وارد کنید و ذخیره بزنید.'|pt }}" data-t-filter="{{ 'جست‌وجو در گزینه‌ها…'|pt }}">
 <div class="ambient" aria-hidden="true"><i></i><i></i><i></i></div>
 <div class="shell">
+  <div class="scrim" id="scrim" hidden></div>
   <aside class="side" id="side">
     <a class="brand" href="{% url 'dashboard:home' %}">
       {% if site.logo %}<img src="{{ site.logo.url }}" alt="">{% else %}<span class="mark">{{ site.site_name|default:"B"|slice:":1" }}</span>{% endif %}
@@ -32,13 +35,13 @@
   </aside>
   <div class="main">
     <header class="top">
-      <button class="icon-btn menu-btn" type="button" id="menuBtn" aria-label="{{ 'منو'|pt }}"><i class="bi bi-list"></i></button>
+      <button class="icon-btn menu-btn" type="button" id="menuBtn" aria-label="{{ 'منو'|pt }}" aria-controls="side" aria-expanded="false"><i class="bi bi-list"></i></button>
       <h1>{% block heading %}{% endblock %}</h1>
       <div class="top-actions">
         {% include "dashboard/_lang_switch.html" %}
-        <a class="btn ghost sm" href="/" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-left"></i><span>{{ "مشاهدهٔ سایت"|pt }}</span></a>
+        <a class="btn ghost sm" href="/" target="_blank" rel="noopener" title="{{ 'مشاهدهٔ سایت'|pt }}"><i class="bi bi-box-arrow-up-left"></i><span>{{ "مشاهدهٔ سایت"|pt }}</span></a>
         <form method="post" action="{% url 'dashboard:logout' %}">{% csrf_token %}
-          <button class="btn ghost sm" type="submit"><i class="bi bi-power"></i>{{ request.user.get_username }}</button>
+          <button class="btn ghost sm" type="submit" title="{{ request.user.get_username }}"><i class="bi bi-power"></i><span>{{ request.user.get_username }}</span></button>
         </form>
       </div>
     </header>
@@ -48,6 +51,6 @@
     </main>
   </div>
 </div>
-<script src="{% static 'dashboard/js/panel.js' %}"></script>
+<script src="{% static 'dashboard/js/panel.js' %}?v=5" defer></script>
 </body>
 </html>

@@ -5,7 +5,7 @@
 {% block content %}
 <section class="panel">
   <form class="toolbar" method="get">
-    {% if res.search %}<input class="p-input" name="q" value="{{ q }}" placeholder="{{ 'جست‌وجو…'|pt }}">{% endif %}
+    {% if res.search %}<input class="p-input" type="search" name="q" value="{{ q }}" placeholder="{{ 'جست‌وجو…'|pt }}">{% endif %}
     {% for f in filters %}
     <select class="p-input" name="{{ f.name }}" onchange="this.form.submit()"><option value="">{{ f.label }}: {{ "همه"|pt }}</option>
       {% for v, t in f.opts %}<option value="{{ v }}" {% if v == f.val %}selected{% endif %}>{{ t }}</option>{% endfor %}</select>
@@ -13,15 +13,15 @@
     <button class="btn ghost sm" type="submit"><i class="bi bi-search"></i>{{ "اعمال"|pt }}</button>
     {% if can_add %}<a class="btn primary sm push" href="{% url 'dashboard:new' res.key %}"><i class="bi bi-plus-lg"></i>{{ "افزودن"|pt }}</a>{% endif %}
   </form>
-  <div class="tbl-wrap"><table class="tbl">
+  <div class="tbl-wrap"><table class="tbl cardify">
     <thead><tr>{% for n, label in cols %}<th>{{ label }}</th>{% endfor %}<th></th></tr></thead>
     <tbody>
     {% for row in rows %}
     <tr>
-      {% for kind, text, raw in row.cells %}
-      <td>{% if kind == "badge" %}<span class="badge" data-v="{{ raw }}">{{ text }}</span>
+      {% for kind, text, raw, label in row.cells %}
+      <td data-label="{{ label }}"{% if kind == "img" %} class="c-img"{% elif forloop.first or forloop.counter == 2 and cols.0.0 == "featured_image" %} class="c-title"{% endif %}>{% if kind == "badge" %}<span class="badge" data-v="{{ raw }}">{{ text }}</span>
         {% elif kind == "bool" %}<i class="bi {% if raw %}bi-check-circle-fill ok{% else %}bi-dash-circle off{% endif %}"></i>
-        {% elif kind == "img" %}<img class="thumb" src="{{ text }}" alt="">
+        {% elif kind == "img" %}<img class="thumb" src="{{ text }}" alt="" loading="lazy">
         {% elif forloop.first or forloop.counter == 2 and cols.0.0 == "featured_image" %}<a href="{% url 'dashboard:edit' res.key row.obj.pk %}">{{ text }}</a>
         {% else %}{{ text }}{% endif %}</td>
       {% endfor %}

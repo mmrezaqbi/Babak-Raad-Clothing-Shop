@@ -1,0 +1,6 @@
+{% load panel_i18n %}{% for l in s.langs %}
+<div class="lang-block" data-lang="{{ l.code }}">
+  <div class="lang-chip" lang="{{ l.code }}">{{ l.label }}</div>
+  {% if l.code != "fa" %}<p class="muted">{{ "هر فیلدی که خالی بماند، در سایت متن یا تصویر فارسی نمایش داده می‌شود."|pt }}</p>{% endif %}
+  <div class="grid">{% for f in l.fields %}{% include "dashboard/_field.html" %}{% endfor %}</div>
+</div>{% endfor %}
