@@ -73,9 +73,9 @@ def _header_parent(form):
     form.fields["parent"].queryset = qs
 
 
-def _link_picker(form):
-    """Turn the 'url' box into a box + a list of the site's pages and links (dashboard/links.py)."""
-    field = form.fields.get("url")
+def _link_picker(form, name="url"):
+    """Turn the 'url' box (or the field called `name`) into a box + a list of the site's pages and links (dashboard/links.py)."""
+    field = form.fields.get(name)
     if field is None:
         return
     field.widget = LinkPickerWidget(attrs={"maxlength": field.max_length})
@@ -230,9 +230,9 @@ RESOURCES = [
                         "نظرات مشتریان", 0),
              )),
     Resource("header-menu", MenuItem, "منوی هدر", "bi-menu-button-wide",
-             columns=("title", "parent", "url", "order", "is_active"), base={"place": "header"}, fixed={"place": "header"},
-             hook=_header_form,
-             fieldsets=(("آیتم منو", ("parent",) + T3("title") + ("url", "new_tab", "order", "is_active")),)),
+             columns=("title", "parent", "url", "mega_menu", "order", "is_active"), base={"place": "header"},
+             fixed={"place": "header"}, select=("mega_menu",), hook=_header_form,
+             fieldsets=(("آیتم منو", ("parent",) + T3("title") + ("url", "mega_menu", "new_tab", "order", "is_active")),)),
     Resource("footer-columns", FooterColumn, "ستون‌های فوتر", "bi-layout-three-columns",
              columns=("title", "order", "is_active"),
              fieldsets=(("ستون", T3("title") + ("order", "is_active")),)),
@@ -265,7 +265,7 @@ GROUPS = [
     ("سفارش‌ها", "bi-box-seam", ("orders", "sources")),
     ("پرداخت", "bi-wallet2", ("payment-settings", "payment-gateways", "payment-transactions")),
     ("محتوا", "bi-pen", ("articles", "article-categories", "pages", "about")),
-    ("ظاهر سایت", "bi-stars", ("settings", "header-menu", "footer-columns", "footer-links", "legal-links", "social", "announcements")),
+    ("ظاهر سایت", "bi-stars", ("settings", "header-menu", "megamenus", "megamenu-tabs", "megamenu-links", "footer-columns", "footer-links", "legal-links", "social", "announcements")),
     ("کاربران", "bi-person-gear", ("users",)),
 ]
 
@@ -316,3 +316,11 @@ _panel_i18n.TEXTS.update({
     "تعداد رقم اعشار برای این ارز بیش از حد مجاز است.": ("Too many decimal places for this currency.", "خانات عشرية أكثر من المسموح لهذه العملة."),
     "قیمت تک‌سایز باید کمتر از قیمت فعلی محصول باشد.": ("The single-size price must be below the current price.", "يجب أن يكون السعر أقل من السعر الحالي."),
 })
+
+# ---- header mega menus (dashboard/megamenu_panel.py) ------------------------------------------------------------
+from . import megamenu_panel as _mega_panel             # noqa: E402
+
+RESOURCES.extend(_mega_panel.resources(Resource, Inline, T3, _link_picker))
+REGISTRY.update({r.key: r for r in RESOURCES})
+for _key, _value in _mega_panel.TEXTS.items():
+    _panel_i18n.TEXTS.setdefault(_key, _value)

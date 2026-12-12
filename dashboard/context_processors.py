@@ -15,6 +15,7 @@ def site(request):
         data = {
             "site": SiteSettings.cached(),
             "header_menu": list(active.filter(place=MenuItem.Place.HEADER, parent__isnull=True)
+                                .select_related("mega_menu")
                                 .prefetch_related(Prefetch("children", queryset=active))),
             "footer_columns": list(FooterColumn.objects.filter(is_active=True)
                                    .prefetch_related(Prefetch("items", queryset=active))),

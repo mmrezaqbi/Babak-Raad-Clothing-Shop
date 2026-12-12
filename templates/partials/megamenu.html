@@ -1,0 +1,94 @@
+{% load i18n megamenu_tags %}
+{# A header menu item that opens a mega menu (panel: ظاهر سایت › مگامنوها). Needs: item (dashboard.MenuItem with mega_menu) #}
+{% megamenu item.mega_menu as mm %}
+{% if mm %}
+<li class="products-megamenu-{{ mm.variant }}">
+  <a href="{{ item.resolved_url }}"{% if item.new_tab %} target="_blank" rel="noopener"{% endif %}><span>{{ item.title }}</span> <i class="bi bi-chevron-down toggle-dropdown"></i></a>
+
+  <!-- Mobile view -->
+  <ul class="mobile-megamenu">
+    {% include "partials/megamenu_mobile.html" with nodes=mm.mobile %}
+  </ul>
+
+  <!-- Desktop view -->
+  <div class="desktop-megamenu">
+    <div class="megamenu-tabs">
+      <ul class="nav nav-tabs" role="tablist">
+        {% for tab in mm.tabs %}
+        <li class="nav-item" role="presentation">
+          <button class="nav-link{% if forloop.first %} active{% endif %}" id="{{ tab.id }}-tab" data-bs-toggle="tab" data-bs-target="#{{ tab.id }}" type="button" role="tab" aria-controls="{{ tab.id }}" aria-selected="{% if forloop.first %}true{% else %}false{% endif %}"{% if not forloop.first %} tabindex="-1"{% endif %}>{{ tab.title }}</button>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <div class="megamenu-content tab-content">
+      {% for tab in mm.tabs %}
+      <div class="tab-pane fade{% if forloop.first %} show active{% endif %}" id="{{ tab.id }}" role="tabpanel" aria-labelledby="{{ tab.id }}-tab">
+
+        {% if tab.kind == "products" %}
+        <div class="product-grid">
+          {% for p in tab.products %}
+          <div class="product-card">
+            <div class="product-image">
+              {% if p.image %}<a href="{{ p.url }}" tabindex="-1" aria-hidden="true"><img src="{{ p.image }}" alt="{{ p.name }}" loading="lazy"></a>{% endif %}
+              {% if p.percent %}<span class="badge-sale" dir="ltr">-{{ p.percent }}%</span>{% elif p.is_new %}<span class="badge-new">{% trans 'New' %}</span>{% endif %}
+            </div>
+            <div class="product-info">
+              <h5>{{ p.name }}</h5>
+              <p class="price">{% if p.old_price %}<span class="original-price">{{ p.old_price }}</span> {% endif %}{{ p.price }}</p>
+              <a href="{{ p.url }}" class="btn-view">{% trans 'View Details' %}</a>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+
+        {% elif tab.kind == "categories" %}
+        <div class="category-grid">
+          {% for cat in tab.categories %}
+          <div class="category-column">
+            <h4>{{ cat.name }}</h4>
+            <ul>
+              {% for child in cat.children %}<li><a href="{{ child.url }}">{{ child.name }}</a></li>{% endfor %}
+              <li><a href="{{ cat.url }}">{% if cat.children %}{% trans 'View all' %}{% else %}{{ cat.name }}{% endif %}</a></li>
+            </ul>
+          </div>
+          {% endfor %}
+        </div>
+
+        {% else %}
+        <div class="category-layout">
+          <div class="categories-section">
+            <div class="category-headers" style="grid-template-columns:repeat({{ tab.col_count }},1fr)">
+              {% for col in tab.columns %}<h4>{{ col.title }}</h4>{% endfor %}
+            </div>
+            <div class="category-links">
+              {% for row in tab.rows %}
+              <div class="link-row" style="grid-template-columns:repeat({{ tab.col_count }},1fr)">
+                {% for link in row %}{% if link %}<a href="{{ link.url }}"{% if link.new_tab %} target="_blank" rel="noopener"{% endif %}>{{ link.title }}</a>{% else %}<span></span>{% endif %}{% endfor %}
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+          {% if tab.banner %}
+          <div class="featured-section">
+            <div class="featured-image">
+              <img src="{{ tab.banner.image }}" alt="{{ tab.banner.alt }}" loading="lazy">
+              <div class="featured-content">
+                {% if tab.banner.title %}<h3>{{ tab.banner.title|linebreaksbr }}</h3>{% endif %}
+                {% if tab.banner.url %}<a href="{{ tab.banner.url }}" class="btn-shop">{{ tab.banner.button }}</a>{% endif %}
+              </div>
+            </div>
+          </div>
+          {% endif %}
+        </div>
+        {% endif %}
+
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</li>
+{% else %}
+<li><a href="{{ item.resolved_url }}" {% if request.path == item.resolved_url %}class="active"{% endif %} {% if item.new_tab %}target="_blank" rel="noopener"{% endif %}>{{ item.title }}</a></li>
+{% endif %}

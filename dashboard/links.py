@@ -1,9 +1,11 @@
 """Addresses that can be picked in the panel's link fields (header menu, footer links...).
 
 The picker never stores a language-specific path. It stores a URL name (``about``, ``cart:detail``) or a token
-(``page:<slug>``, ``product:<slug>``); ``dashboard.models.resolve_link`` turns it into the address of the visitor's
+(``page:<slug>``, ``product:<slug>``, ``category:<slug>``); ``dashboard.models.resolve_link`` turns it into the address of the visitor's
 language when the page is rendered.
 """
+from urllib.parse import urlencode
+
 from django import forms
 from django.urls import NoReverseMatch, reverse
 from django.utils import translation
@@ -28,6 +30,7 @@ BUILT_IN = (
 )
 
 PRODUCT_LIMIT = 60
+CATEGORY_LIMIT = 100
 
 
 def _path(name, *args):
@@ -39,16 +42,20 @@ def _path(name, *args):
 
 def link_groups():
     """[(group title, [(value, label, path), ...]), ...] — the paths are shown in Persian, the stored value is neutral."""
-    from shop.models import Product
+    from shop.models import Category, Product
 
     with translation.override("fa"):
         built_in = [(name, label, _path(name)) for name, label in BUILT_IN]
         pages = [(f"page:{p.slug}", p.title or p.slug, _path("site_page", p.slug))
                  for p in SitePage.objects.filter(is_active=True)]
+        shop = _path("shop:list")
+        categories = [(f"category:{c.slug}", str(c), f"{shop}?{urlencode({'category': c.slug})}")
+                      for c in Category.objects.filter(is_active=True).select_related("parent__parent")[:CATEGORY_LIMIT]]
         products = [(f"product:{p.slug}", p.name, _path("shop:product", p.slug))
                     for p in Product.objects.filter(is_active=True).exclude(slug="").order_by("-pk")[:PRODUCT_LIMIT]]
     groups = [("صفحه‌های اصلی سایت", [i for i in built_in if i[2]]),
               ("برگه‌های سایت", pages),
+              ("دسته‌بندی‌های فروشگاه", categories),
               ("محصولات (جدیدترین‌ها)", products)]
     return [(title, items) for title, items in groups if items]
 

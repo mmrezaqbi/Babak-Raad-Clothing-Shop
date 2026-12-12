@@ -1,0 +1,10 @@
+{# Phone version of a mega menu: a tree of nodes (dashboard/megamenu.py _mobile_nodes), drawn recursively #}
+{% for node in nodes %}
+{% if node.children %}
+<li class="dropdown"><a href="{{ node.url|default:'#' }}"><span>{{ node.title }}</span> <i class="bi bi-chevron-down toggle-dropdown"></i></a>
+  <ul>{% include "partials/megamenu_mobile.html" with nodes=node.children %}</ul>
+</li>
+{% else %}
+<li><a href="{{ node.url|default:'#' }}"{% if node.new_tab %} target="_blank" rel="noopener"{% endif %}>{{ node.title }}</a></li>
+{% endif %}
+{% endfor %}

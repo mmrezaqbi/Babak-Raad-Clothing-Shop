@@ -93,6 +93,7 @@ class MediaInput(forms.ClearableFileInput):
 
 # --- tab titles ---------------------------------------------------------------------------------------------
 _ICONS = (
+    ("بنر", "bi-image"), ("لینک", "bi-link-45deg"), ("ستون", "bi-layout-three-columns"),
     ("ترجمه", "bi-translate"), ("سئو", "bi-search"), ("تخفیف", "bi-percent"), ("موجودی", "bi-boxes"),
     ("قیمت", "bi-cash-coin"), ("سایز", "bi-rulers"), ("گالری", "bi-images"), ("تصاویر", "bi-images"),
     ("تصویر", "bi-image"), ("رسانه", "bi-play-btn"), ("لوگو", "bi-image"), ("ظاهر", "bi-palette2"),

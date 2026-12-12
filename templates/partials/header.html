@@ -147,7 +147,9 @@
       <nav id="navmenu" class="navmenu">
         <ul>
           {% for item in header_menu %}
-          {% if item.children.all %}
+          {% if item.mega_menu_id and item.mega_menu.is_active %}
+          {% include "partials/megamenu.html" with item=item %}
+          {% elif item.children.all %}
           <li class="dropdown">
             <a href="{{ item.resolved_url }}"><span>{{ item.title }}</span> <i class="bi bi-chevron-down toggle-dropdown"></i></a>
             <ul>

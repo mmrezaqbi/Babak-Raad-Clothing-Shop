@@ -1,6 +1,9 @@
 """Editable site structure: brand, header menu, footer, social links, announcements."""
+import uuid
+from urllib.parse import urlencode
+
 from django.core.cache import cache
-from django.core.validators import RegexValidator
+from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator
 from django.db import models
 from django.db.models.signals import post_delete, post_save
 from django.dispatch import receiver
@@ -181,6 +184,10 @@ class MenuItem(models.Model):
     url = models.CharField("آدرس", max_length=300, blank=True,
                            help_text="آدرس کامل، مسیر مثل /fa/cart/، یا نام URL مثل cart:detail")
     new_tab = models.BooleanField("باز شدن در تب جدید", default=False)
+    mega_menu = models.ForeignKey(
+        "MegaMenu", verbose_name="مگامنو", null=True, blank=True, on_delete=models.SET_NULL, related_name="menu_items",
+        help_text="اختیاری. اگر یک مگامنو انتخاب شود، با رفتن موس روی این آیتم (در موبایل: با لمس فلش آن) "
+                  "مگامنو باز می‌شود. فقط برای آیتم‌های اصلی هدر که زیرمنو ندارند.")
     order = models.PositiveSmallIntegerField("ترتیب", default=0)
     is_active = models.BooleanField("فعال", default=True)
 
@@ -212,6 +219,11 @@ class MenuItem(models.Model):
                 errors["parent"] = "زیرمنو فقط برای هدر مجاز است."
             elif self.parent_id == self.pk or self.parent.parent_id:
                 errors["parent"] = "فقط یک سطح زیرمنو مجاز است."
+        if self.mega_menu_id:
+            if self.place != self.Place.HEADER or self.parent_id:
+                errors["mega_menu"] = "مگامنو فقط برای آیتم‌های اصلی هدر ممکن است."
+            elif self.pk and self.children.exists():
+                errors["mega_menu"] = "این آیتم زیرمنو دارد؛ زیرمنوها را حذف کنید یا مگامنو را خالی بگذارید."
         if errors:
             raise ValidationError(errors)
 
@@ -260,12 +272,167 @@ class Announcement(models.Model):
 
 
 # ---------------------------------------------------------------------------
+# Mega menus of the header (templates/partials/megamenu.html). A header menu item can open one of them.
+#   kind "products": tabs filled automatically from the shop (best sellers, new arrivals, sale, categories)
+#   kind "catalog":  tabs with columns of links (typed in the panel) and an optional banner
+# ---------------------------------------------------------------------------
+
+class MegaMenu(models.Model):
+    class Kind(models.TextChoices):
+        PRODUCTS = "products", "نوع ۱ — تب‌های محصول و دسته‌بندی (خودکار از فروشگاه)"
+        CATALOG = "catalog", "نوع ۲ — تب‌ها با ستون‌های لینک و بنر (دستی)"
+
+    name = models.CharField("نام مگامنو (فقط در پنل دیده می‌شود)", max_length=80)
+    kind = models.CharField("نوع", max_length=10, choices=Kind.choices, default=Kind.PRODUCTS,
+                            help_text="نوع ۱: کارت محصول‌ها و دسته‌بندی‌ها خودکار از فروشگاه خوانده می‌شوند. "
+                                      "نوع ۲: ستون‌های لینک و بنر را خودتان وارد می‌کنید.")
+    products_per_tab = models.PositiveSmallIntegerField(
+        "تعداد محصول در هر تب", default=4, validators=[MinValueValidator(1), MaxValueValidator(8)],
+        help_text="فقط نوع ۱ (۱ تا ۸).")
+    categories_limit = models.PositiveSmallIntegerField(
+        "تعداد ستون دسته‌بندی", default=4, validators=[MinValueValidator(1), MaxValueValidator(6)],
+        help_text="فقط نوع ۱؛ تب دسته‌بندی‌ها (۱ تا ۶).")
+    is_active = models.BooleanField("فعال", default=True)
+
+    class Meta:
+        ordering = ["id"]
+        verbose_name = "مگامنو"
+        verbose_name_plural = "مگامنوها"
+
+    def __str__(self):
+        return self.name or f"مگامنو #{self.pk}"
+
+    @property
+    def variant(self):
+        """1 / 2: the CSS class of the template (products-megamenu-1 / products-megamenu-2)."""
+        return 1 if self.kind == self.Kind.PRODUCTS else 2
+
+
+class MegaMenuTab(models.Model):
+    class Source(models.TextChoices):
+        FEATURED = "featured", "پرفروش‌ها (محصولات ویژه)"
+        NEW = "new", "تازه‌ها"
+        SALE = "sale", "تخفیف‌ها"
+        CATEGORIES = "categories", "دسته‌بندی‌ها (خودکار)"
+        LINKS = "links", "ستون‌های لینک (دستی)"
+
+    PRODUCT_SOURCES = (Source.FEATURED, Source.NEW, Source.SALE)
+    SOURCES_BY_KIND = {
+        MegaMenu.Kind.PRODUCTS: (Source.FEATURED, Source.NEW, Source.SALE, Source.CATEGORIES),
+        MegaMenu.Kind.CATALOG: (Source.LINKS,),
+    }
+    DEFAULT_TITLES = {   # English msgids that already have fa / ar translations in locale/
+        Source.FEATURED: "Featured Items", Source.NEW: "New Arrivals", Source.SALE: "Sale",
+        Source.CATEGORIES: "Categories", Source.LINKS: "Categories",
+    }
+
+    menu = models.ForeignKey(MegaMenu, verbose_name="مگامنو", on_delete=models.CASCADE, related_name="tabs")
+    source = models.CharField("محتوای تب", max_length=12, choices=Source.choices, default=Source.FEATURED,
+                              help_text="مگامنوی نوع ۱: پرفروش‌ها، تازه‌ها، تخفیف‌ها یا دسته‌بندی‌ها. "
+                                        "مگامنوی نوع ۲: «ستون‌های لینک».")
+    title_fa, title_en, title_ar = trio(
+        "عنوان تب", max_length=60, help_text="خالی = عنوان پیش‌فرض (مثلاً «تازه‌ها»). برای تب لینک‌ها حتماً پر شود.")
+    image = models.ImageField("تصویر بنر کنار لینک‌ها", upload_to="megamenu/", null=True, blank=True,
+                              help_text="فقط تب «ستون‌های لینک». خالی = بنر نمایش داده نمی‌شود.")
+    banner_title_fa, banner_title_en, banner_title_ar = trio(
+        "متن روی بنر", field=models.TextField, help_text="هر خط یک سطر در بنر.")
+    banner_button_fa, banner_button_en, banner_button_ar = trio(
+        "متن دکمهٔ بنر", max_length=40, help_text="خالی = «همین حالا بخرید».")
+    banner_url = models.CharField("آدرس دکمهٔ بنر", max_length=300, blank=True,
+                                  help_text="خالی = دکمه نمایش داده نمی‌شود.")
+    order = models.PositiveSmallIntegerField("ترتیب", default=0)
+    is_active = models.BooleanField("فعال", default=True)
+
+    class Meta:
+        ordering = ["order", "id"]
+        verbose_name = "تب مگامنو"
+        verbose_name_plural = "تب‌های مگامنو"
+
+    title = i18n("title")
+    banner_title = i18n("banner_title")
+    banner_button = i18n("banner_button")
+
+    def __str__(self):
+        return f"{self.menu} › {self.display_title}" if self.menu_id else self.display_title
+
+    @property
+    def display_title(self):
+        from django.utils.translation import gettext
+        return self.title or gettext(self.DEFAULT_TITLES.get(self.source, "Categories"))
+
+    @property
+    def banner_link(self):
+        return resolve_link(self.banner_url)
+
+    def clean(self):
+        from django.core.exceptions import ValidationError
+        if self.menu_id:
+            allowed = self.SOURCES_BY_KIND[self.menu.kind]
+            if self.source not in allowed:
+                names = "، ".join(str(self.Source(s).label) for s in allowed)
+                raise ValidationError({"source": f"این نوع مگامنو فقط این محتواها را دارد: {names}"})
+        if self.source == self.Source.LINKS and not (self.title_fa or self.title_en or self.title_ar):
+            raise ValidationError({"title_fa": "برای تب لینک‌ها حداقل یک عنوان لازم است."})
+
+
+class MegaMenuColumn(models.Model):
+    tab = models.ForeignKey(MegaMenuTab, verbose_name="تب", on_delete=models.CASCADE, related_name="columns")
+    title_fa, title_en, title_ar = trio("عنوان ستون", max_length=100)
+    order = models.PositiveSmallIntegerField("ترتیب", default=0)
+    is_active = models.BooleanField("فعال", default=True)
+
+    class Meta:
+        ordering = ["order", "id"]
+        verbose_name = "ستون مگامنو"
+        verbose_name_plural = "ستون‌های مگامنو"
+
+    title = i18n("title")
+
+    def __str__(self):
+        return f"{self.tab} › {self.title or '#%s' % self.pk}"
+
+    def clean(self):
+        from django.core.exceptions import ValidationError
+        if not (self.title_fa or self.title_en or self.title_ar):
+            raise ValidationError({"title_fa": "حداقل یک عنوان لازم است."})
+
+
+class MegaMenuLink(models.Model):
+    column = models.ForeignKey(MegaMenuColumn, verbose_name="ستون", on_delete=models.CASCADE, related_name="links")
+    title_fa, title_en, title_ar = trio("عنوان", max_length=100)
+    url = models.CharField("آدرس", max_length=300, blank=True,
+                           help_text="آدرس کامل، مسیر مثل /fa/cart/، یا نام URL مثل cart:detail")
+    new_tab = models.BooleanField("باز شدن در تب جدید", default=False)
+    order = models.PositiveSmallIntegerField("ترتیب", default=0)
+    is_active = models.BooleanField("فعال", default=True)
+
+    class Meta:
+        ordering = ["order", "id"]
+        verbose_name = "لینک مگامنو"
+        verbose_name_plural = "لینک‌های مگامنو"
+
+    title = i18n("title")
+
+    def __str__(self):
+        return self.title or f"لینک #{self.pk}"
+
+    @property
+    def resolved_url(self):
+        return resolve_link(self.url) or "#"
+
+    def clean(self):
+        from django.core.exceptions import ValidationError
+        if not (self.title_fa or self.title_en or self.title_ar):
+            raise ValidationError({"title_fa": "حداقل یک عنوان لازم است."})
+
+
+# ---------------------------------------------------------------------------
 # About page (templates/about.html): every text of the page is edited in the panel
 # ---------------------------------------------------------------------------
 
 ICON_VALIDATOR = RegexValidator(r"^bi-[a-z0-9-]+$", "آیکون باید با bi- شروع شود، مثل bi-star")
 
-# "page:<slug>" and "product:<slug>" are what the panel's link picker stores (see dashboard/links.py)
+# "page:<slug>", "product:<slug>" and "category:<slug>" are what the panel's link picker stores (see dashboard/links.py)
 LINK_TOKENS = {"page": "site_page", "product": "shop:product"}
 
 
@@ -277,6 +444,8 @@ def resolve_link(value):
     if value.startswith(("http://", "https://", "/", "#", "tel:", "mailto:")):
         return value
     kind, _, arg = value.partition(":")
+    if kind == "category" and arg:
+        return f"{reverse('shop:list')}?{urlencode({'category': arg})}"
     if kind in LINK_TOKENS and arg:
         try:
             return reverse(LINK_TOKENS[kind], args=[arg])
@@ -488,5 +657,26 @@ class SitePage(models.Model):
 @receiver([post_save, post_delete], sender=MenuItem)
 @receiver([post_save, post_delete], sender=SocialLink)
 @receiver([post_save, post_delete], sender=Announcement)
+@receiver([post_save, post_delete], sender=MegaMenu)
 def _clear_site_cache(sender, **kwargs):
     cache.delete_many(["dash_settings"] + [f"dash_ctx:{c}" for c in LANGS])
+
+
+MEGA_VERSION_KEY = "dash_mega_version"
+
+
+def mega_cache_version():
+    """Part of every mega-menu cache key; a new value makes all cached mega menus stale at once."""
+    version = cache.get(MEGA_VERSION_KEY)
+    if version is None:
+        version = uuid.uuid4().hex
+        cache.set(MEGA_VERSION_KEY, version, None)
+    return version
+
+
+@receiver([post_save, post_delete], sender=MegaMenu)
+@receiver([post_save, post_delete], sender=MegaMenuTab)
+@receiver([post_save, post_delete], sender=MegaMenuColumn)
+@receiver([post_save, post_delete], sender=MegaMenuLink)
+def _clear_mega_cache(sender, **kwargs):
+    cache.set(MEGA_VERSION_KEY, uuid.uuid4().hex, None)
