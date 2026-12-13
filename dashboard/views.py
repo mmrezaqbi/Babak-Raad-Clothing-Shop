@@ -1,9 +1,10 @@
 from datetime import timedelta
 from decimal import Decimal
 from functools import wraps
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
 from django import forms
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import logout, views as auth_views
 from django.contrib.auth.forms import AuthenticationForm
@@ -18,7 +19,8 @@ from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.template.loader import render_to_string
 from django.urls import reverse
-from django.utils import timezone
+from django.utils import timezone, translation
+from django.utils.encoding import uri_to_iri
 from django.utils.timezone import localtime
 from django.utils.translation import get_language
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -395,6 +397,18 @@ def single_size_form(request, product_id, color_id):
     }, status=status)
 
 
+def product_share_text(request):
+    """نام و لینک فارسی همهٔ محصولات فعال، برای فرستادن در واتساپ / تلگرام."""
+    root = settings.SITE_URL.rstrip("/")
+    if urlsplit(root).hostname in (None, "127.0.0.1", "localhost"):     # SITE_URL تنظیم نشده: دامنهٔ همین درخواست
+        root = request.build_absolute_uri("/").rstrip("/")
+    with translation.override("fa"):
+        # uri_to_iri: آدرس فارسی خوانا بماند، نه %D9%BE...
+        items = [f"{p.name}\n{root}{uri_to_iri(p.get_absolute_url())}"
+                 for p in Product.objects.filter(is_active=True).only("name", "slug").order_by("-created_at")]
+    return "\n\n".join(items), len(items)
+
+
 @panel_required
 def resource_list(request, key):
     res = get_res(key)
@@ -428,8 +442,9 @@ def resource_list(request, key):
     rows = [{"obj": o, "cells": [(*cell(o, n), label) for n, label in cols],
              "quick": [(f, v, t(label), icon) for f, v, label, icon in res.quick if getattr(o, f) != v]} for o in pg]
     keep = "&".join(f"{k}={quote(v)}" for k, v in request.GET.items() if k != "page" and v)
+    share_text, share_count = product_share_text(request) if res.model is Product else ("", 0)
     return page(request, "dashboard/list.html", res=res, cols=cols, rows=rows, pg=pg, q=q, filters=filters, keep=keep,
-                can_add=res.can_add and can(request.user, res, "add"))
+                can_add=res.can_add and can(request.user, res, "add"), share_text=share_text, share_count=share_count)
 
 
 @panel_required

@@ -11,8 +11,33 @@
       {% for v, t in f.opts %}<option value="{{ v }}" {% if v == f.val %}selected{% endif %}>{{ t }}</option>{% endfor %}</select>
     {% endfor %}
     <button class="btn ghost sm" type="submit"><i class="bi bi-search"></i>{{ "اعمال"|pt }}</button>
+    {% if share_count %}<button class="btn ghost sm" type="button" id="copyLinks" data-done="{% ptf 'لینک {n} محصول کپی شد' n=share_count %}" data-fail="{{ 'کپی نشد؛ متن زیر را دستی کپی کنید.'|pt }}"><i class="bi bi-clipboard"></i><span>{{ "کپی لینک همهٔ محصولات"|pt }}</span></button>{% endif %}
     {% if can_add %}<a class="btn primary sm push" href="{% url 'dashboard:new' res.key %}"><i class="bi bi-plus-lg"></i>{{ "افزودن"|pt }}</a>{% endif %}
   </form>
+  {% if share_count %}
+  <textarea class="p-input" id="shareText" rows="8" dir="auto" readonly hidden>{{ share_text }}</textarea>
+  <script>
+  (function () {
+    var button = document.getElementById('copyLinks'), box = document.getElementById('shareText');
+    var label = button.querySelector('span'), original = label.textContent;
+    function done() {
+      box.hidden = true;
+      label.textContent = button.dataset.done;
+      setTimeout(function () { label.textContent = original; }, 2500);
+    }
+    function fallback() {   // مرورگر قدیمی یا سایت بدون https
+      box.hidden = false; box.focus(); box.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) {}
+      if (ok) done(); else label.textContent = button.dataset.fail;
+    }
+    button.addEventListener('click', function () {
+      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(box.value).then(done, fallback);
+      else fallback();
+    });
+  })();
+  </script>
+  {% endif %}
   <div class="tbl-wrap"><table class="tbl cardify">
     <thead><tr>{% for n, label in cols %}<th>{{ label }}</th>{% endfor %}<th></th></tr></thead>
     <tbody>

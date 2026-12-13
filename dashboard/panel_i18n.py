@@ -577,6 +577,13 @@ TEXTS = {
 }
 
 
+TEXTS.update({
+    "کپی لینک همهٔ محصولات": ("Copy all product links", "نسخ روابط جميع المنتجات"),
+    "لینک {n} محصول کپی شد": ("Links of {n} products copied", "تم نسخ روابط {n} منتج"),
+    "کپی نشد؛ متن زیر را دستی کپی کنید.": ("Could not copy; copy the text below by hand.", "تعذّر النسخ؛ انسخ النص أدناه يدويًا."),
+})
+
+
 def t(text, lang=None):
     """`text` (Persian) in the panel's language; unknown texts are returned unchanged."""
     text = str(text)
