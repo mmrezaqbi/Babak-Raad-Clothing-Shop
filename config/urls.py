@@ -62,6 +62,8 @@ urlpatterns = [
          {'sitemaps': {'static': StaticViewSitemap, 'pages': SitePageSitemap, 'categories': CategorySitemap, 'products': ProductSitemap, 'articles': ArticleSitemap, 'deals': DealsSitemap}},
          name='django.contrib.sitemaps.views.sitemap'),
     path('panel/', include('dashboard.urls')),
+    # warehouse API: outside i18n_patterns, authenticated by an HMAC signature
+    path('api/fibonacci/v1/', include('fibonacci_api.urls')),
     # bank return addresses: outside i18n_patterns so they never depend on the visitor's language
     path('payments/', include('payments.urls')),
 ]

@@ -4,7 +4,7 @@ from django.utils import translation
 from .models import SiteSettings
 from .panel_i18n import LANGUAGE_COOKIE, PANEL_LANGUAGES
 
-SKIP = ("/panel/", "/admin/", "/static/", "/media/", "/payments/callback/")
+SKIP = ("/panel/", "/admin/", "/static/", "/media/", "/payments/callback/", "/api/fibonacci/")
 
 
 class PanelLanguageMiddleware:

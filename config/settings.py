@@ -38,6 +38,13 @@ ALLOWED_HOSTS = [h.strip() for h in os.environ.get('ALLOWED_HOSTS', '').split(',
 SITE_URL = os.environ.get('SITE_URL', 'http://127.0.0.1:8000').rstrip('/')
 
 
+# --- اتصال انبار Fibonacci -------------------------------------------------------------------------------
+# کلید مشترک (حداقل ۳۲ نویسه). خالی = API خاموش. فقط در .env نگه دارید.
+FIBONACCI_API_SECRET = os.environ.get('FIBONACCI_API_SECRET', '').strip()
+# اختیاری: فقط همین IPها (IP سرور انبار، با ویرگول). خالی = بدون محدودیت.
+FIBONACCI_API_ALLOWED_IPS = [i.strip() for i in os.environ.get('FIBONACCI_API_ALLOWED_IPS', '').split(',') if i.strip()]
+
+
 # Application definition
 
 INSTALLED_APPS = [
@@ -59,6 +66,7 @@ INSTALLED_APPS = [
     'localdates.apps.LocalDatesConfig',   # Jalali / Gregorian / Hijri dates by language
     'analytics.apps.AnalyticsConfig',     # site visit statistics
     'deals.apps.DealsConfig',             # deals page + single-size special prices
+    'fibonacci_api.apps.FibonacciApiConfig',  # signed stock API for the Fibonacci warehouse app
 ]
 
 MIDDLEWARE = [
