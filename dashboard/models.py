@@ -680,3 +680,94 @@ def mega_cache_version():
 @receiver([post_save, post_delete], sender=MegaMenuLink)
 def _clear_mega_cache(sender, **kwargs):
     cache.set(MEGA_VERSION_KEY, uuid.uuid4().hex, None)
+
+
+# ---------------------------------------------------------------------------
+# Hero section at the top of the home page (templates/index.html).
+# An empty text keeps the template's own translated text; an empty product slot is filled automatically.
+# ---------------------------------------------------------------------------
+
+class HomeHeroSettings(models.Model):
+    """Single row (pk=1): texts, buttons, features and the three products of the home page hero."""
+    is_enabled = models.BooleanField("نمایش هیرو سکشن", default=True)
+
+    # Products
+    featured_product = models.ForeignKey(
+        "shop.Product", verbose_name="محصول اول (کارت بزرگ)", null=True, blank=True,
+        on_delete=models.SET_NULL, related_name="+", help_text="خالی = انتخاب خودکار (پرفروش‌ترین محصول).")
+    second_product = models.ForeignKey(
+        "shop.Product", verbose_name="محصول دوم (کارت کوچک)", null=True, blank=True,
+        on_delete=models.SET_NULL, related_name="+", help_text="خالی = انتخاب خودکار (از جدیدترین محصولات).")
+    third_product = models.ForeignKey(
+        "shop.Product", verbose_name="محصول سوم (کارت کوچک)", null=True, blank=True,
+        on_delete=models.SET_NULL, related_name="+", help_text="خالی = انتخاب خودکار (از جدیدترین محصولات).")
+
+    # Texts
+    title_fa, title_en, title_ar = trio("عنوان اصلی", max_length=120, help_text="خالی = متن پیش‌فرض قالب.")
+    description_fa, description_en, description_ar = trio(
+        "توضیح زیر عنوان", field=models.TextField, help_text="خالی = متن پیش‌فرض قالب.")
+
+    # Buttons
+    primary_text_fa, primary_text_en, primary_text_ar = trio("متن دکمهٔ اول", max_length=40)
+    primary_url = models.CharField("آدرس دکمهٔ اول", max_length=300, blank=True)
+    secondary_text_fa, secondary_text_en, secondary_text_ar = trio("متن دکمهٔ دوم", max_length=40)
+    secondary_url = models.CharField("آدرس دکمهٔ دوم", max_length=300, blank=True)
+
+    # Features under the buttons
+    show_features = models.BooleanField("نمایش سه ویژگی زیر دکمه‌ها", default=True)
+    feature1_icon = models.CharField("آیکون ویژگی اول", max_length=40, default="bi-truck", validators=[ICON_VALIDATOR])
+    feature1_text_fa, feature1_text_en, feature1_text_ar = trio("متن ویژگی اول", max_length=60)
+    feature2_icon = models.CharField("آیکون ویژگی دوم", max_length=40, default="bi-award", validators=[ICON_VALIDATOR])
+    feature2_text_fa, feature2_text_en, feature2_text_ar = trio("متن ویژگی دوم", max_length=60)
+    feature3_icon = models.CharField("آیکون ویژگی سوم", max_length=40, default="bi-headset", validators=[ICON_VALIDATOR])
+    feature3_text_fa, feature3_text_en, feature3_text_ar = trio("متن ویژگی سوم", max_length=60)
+
+    show_floating_icons = models.BooleanField("نمایش آیکون‌های شناور کنار محصولات", default=True)
+
+    class Meta:
+        verbose_name = "هیرو سکشن صفحهٔ اصلی"
+        verbose_name_plural = "هیرو سکشن صفحهٔ اصلی"
+
+    title = i18n("title")
+    description = i18n("description")
+    primary_text = i18n("primary_text")
+    secondary_text = i18n("secondary_text")
+    feature1_text = i18n("feature1_text")
+    feature2_text = i18n("feature2_text")
+    feature3_text = i18n("feature3_text")
+
+    def __str__(self):
+        return "هیرو سکشن صفحهٔ اصلی"
+
+    @property
+    def product_ids(self):
+        """[big card, small card, small card]; None = fill automatically."""
+        return [self.featured_product_id, self.second_product_id, self.third_product_id]
+
+    @property
+    def primary_link(self):
+        return resolve_link(self.primary_url) or "#best-sellers"
+
+    @property
+    def secondary_link(self):
+        return resolve_link(self.secondary_url) or "#promo-cards"
+
+    def clean(self):
+        from django.core.exceptions import ValidationError
+        seen, errors = set(), {}
+        for name in ("featured_product", "second_product", "third_product"):
+            pk = getattr(self, f"{name}_id")
+            if pk and pk in seen:
+                errors[name] = "این محصول قبلاً انتخاب شده است؛ سه محصول متفاوت انتخاب کنید."
+            seen.add(pk)
+        if errors:
+            raise ValidationError(errors)
+
+    def save(self, *args, **kwargs):
+        self.pk = 1
+        super().save(*args, **kwargs)
+
+    @classmethod
+    def load(cls):
+        obj, _ = cls.objects.get_or_create(pk=1)
+        return obj

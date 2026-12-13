@@ -265,7 +265,7 @@ GROUPS = [
     ("سفارش‌ها", "bi-box-seam", ("orders", "sources")),
     ("پرداخت", "bi-wallet2", ("payment-settings", "payment-gateways", "payment-transactions")),
     ("محتوا", "bi-pen", ("articles", "article-categories", "pages", "about")),
-    ("ظاهر سایت", "bi-stars", ("settings", "header-menu", "megamenus", "megamenu-tabs", "megamenu-links", "footer-columns", "footer-links", "legal-links", "social", "announcements")),
+    ("ظاهر سایت", "bi-stars", ("settings", "home-hero", "header-menu", "megamenus", "megamenu-tabs", "megamenu-links", "footer-columns", "footer-links", "legal-links", "social", "announcements")),
     ("کاربران", "bi-person-gear", ("users",)),
 ]
 
@@ -323,4 +323,12 @@ from . import megamenu_panel as _mega_panel             # noqa: E402
 RESOURCES.extend(_mega_panel.resources(Resource, Inline, T3, _link_picker))
 REGISTRY.update({r.key: r for r in RESOURCES})
 for _key, _value in _mega_panel.TEXTS.items():
+    _panel_i18n.TEXTS.setdefault(_key, _value)
+
+# ---- home page hero (dashboard/hero_panel.py) -------------------------------------------------------------------
+from . import hero_panel as _hero_panel                 # noqa: E402
+
+RESOURCES.extend(_hero_panel.resources(Resource, T3, _link_picker))
+REGISTRY.update({r.key: r for r in RESOURCES})
+for _key, _value in _hero_panel.TEXTS.items():
     _panel_i18n.TEXTS.setdefault(_key, _value)

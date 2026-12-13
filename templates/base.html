@@ -137,7 +137,8 @@
   <script src="{% static 'js/wishlist.js' %}"></script>
   <script src="{% static 'js/search.js' %}"></script>
   <script src="{% static 'js/mobile-footer.js' %}"></script>
-  <script src="{% static 'js/mobile-popus.js' %}"></script>
+  <script src="{% static 'js/mobile-popups.js' %}"></script>
+  {% if IS_RTL %}<script src="{% static 'js/rtl-digits.js' %}"></script>{% endif %}
   {% block extra_js %}{% endblock %}
 
   {{ site.body_end_code|safe }}

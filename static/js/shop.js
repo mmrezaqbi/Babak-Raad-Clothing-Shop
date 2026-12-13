@@ -120,6 +120,11 @@
   /* ---------------------------------------------------------------- AJAX */
   var ctrl = null, loadTimer = null, reqId = 0;
 
+  function latin(s) {                       // Persian / Arabic digits -> 0-9 (rtl-digits.js rewrites the page text)
+    return String(s == null ? '' : s)
+      .replace(/[\u06F0-\u06F9]/g, function (c) { return c.charCodeAt(0) - 0x06F0; })
+      .replace(/[\u0660-\u0669]/g, function (c) { return c.charCodeAt(0) - 0x0660; });
+  }
   function applyCounts(counts) {
     [].forEach.call(form.querySelectorAll('[data-facet]'), function (el) {
       var facet = counts[el.dataset.facet];
@@ -128,7 +133,7 @@
       if (n === undefined) return;
       var input = el.querySelector('input');
       var count = el.querySelector('.count');
-      if (count && count.textContent !== String(n)) {
+      if (count && latin(count.textContent) !== String(n)) {
         count.textContent = n;
         count.classList.remove('tick'); void count.offsetWidth; count.classList.add('tick');
       }
@@ -171,7 +176,7 @@
       var oldCount = (results.querySelector('.shop-count-text') || {}).textContent;
       results.innerHTML = data.results;
       var count = results.querySelector('.shop-count-text');
-      if (count && count.textContent !== oldCount) count.classList.add('bump');
+      if (count && latin(count.textContent) !== latin(oldCount)) count.classList.add('bump');
       if (hadFocus === 'shop-sort') { var s = document.getElementById('shop-sort'); if (s) s.focus(); }
       applyCounts(data.counts);
       applyMeta(data);

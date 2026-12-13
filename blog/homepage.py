@@ -12,6 +12,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from django.db.models import Q, Sum
 from django.utils import timezone
 
+from dashboard.models import HomeHeroSettings
 from orders.models import Order, OrderItem
 from shop.currency import BASE_CURRENCY
 from shop.models import Category, Product
@@ -177,15 +178,39 @@ def _flash_sale(sale_cards):
     }
 
 
+def _hero_cards(hero, best, currency):
+    """
+    (big card, [small cards]) of the hero. The products picked in the panel keep their place; an empty slot, or a
+    product that is inactive or has no price in this currency, is filled automatically.
+    """
+    chosen = hero.product_ids
+    picked = {c.product.pk: c for c in catalog_cards([pk for pk in chosen if pk], currency)}
+    ranked_ids = {c.product.pk for c in best if c.ranked}
+    for pk, card in picked.items():
+        card.ranked = pk in ranked_ids
+
+    slots = [picked.get(pk) for pk in chosen]
+    used = list(picked)
+    if slots[0] is None:
+        slots[0] = next((c for c in best if c.product.pk not in used), None)
+        if slots[0]:
+            used.append(slots[0].product.pk)
+    fill = iter(_newest(currency, slots[1:].count(None), exclude=used))
+    cards = [c for c in [slots[0]] + [s or next(fill, None) for s in slots[1:]] if c]
+    # a very small shop may have nothing left for the big card: the first small one takes its place
+    return (cards[0] if cards else None), cards[1:]
+
+
 def build_home(currency):
     """Context for templates/index.html."""
     best = _best_sellers(currency, BEST_POOL)
-    hero_featured = best[0] if best else None
-    hero_minis = _newest(currency, 2, exclude=[hero_featured.product.pk] if hero_featured else [])
+    hero = HomeHeroSettings.load()
+    hero_featured, hero_minis = _hero_cards(hero, best, currency)
 
     categories = _categories(currency)
     on_sale = _on_sale(currency, 4)
     return {
+        "hero": hero,
         "hero_featured": hero_featured,
         "hero_minis": hero_minis,
         "featured_category": categories[0] if categories else None,

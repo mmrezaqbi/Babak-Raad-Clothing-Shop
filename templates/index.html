@@ -11,32 +11,39 @@
 
   <main class="main">
 
-    <!-- Hero Section -->
+    {% if hero.is_enabled %}
+    <!-- Hero Section (texts and products: panel > home page hero) -->
     <section id="hero" class="hero section">
 
       <div class="hero-container">
         <div class="hero-content">
           <div class="content-wrapper" data-aos="fade-up" data-aos-delay="100">
-            <h1 class="hero-title">{% trans 'Discover Amazing Products' %}</h1>
-            <p class="hero-description">{% trans 'Explore our curated collection of premium items designed to enhance your lifestyle. From fashion to tech, find everything you need with exclusive deals and fast shipping.' %}</p>
+            {% trans 'Discover Amazing Products' as default_title %}
+            <h1 class="hero-title">{{ hero.title|default:default_title }}</h1>
+            {% trans 'Explore our curated collection of premium items designed to enhance your lifestyle. From fashion to tech, find everything you need with exclusive deals and fast shipping.' as default_description %}
+            <p class="hero-description">{{ hero.description|default:default_description }}</p>
             <div class="hero-actions" data-aos="fade-up" data-aos-delay="200">
-              <a href="#best-sellers" class="btn-primary">{% trans 'Shop Now' %}</a>
-              <a href="#promo-cards" class="btn-secondary">{% trans 'Browse Categories' %}</a>
+              {% trans 'Shop Now' as default_primary %}{% trans 'Browse Categories' as default_secondary %}
+              <a href="{{ hero.primary_link }}" class="btn-primary">{{ hero.primary_text|default:default_primary }}</a>
+              <a href="{{ hero.secondary_link }}" class="btn-secondary">{{ hero.secondary_text|default:default_secondary }}</a>
             </div>
+            {% if hero.show_features %}
+            {% trans 'Free Shipping' as default_feature1 %}{% trans 'Quality Guarantee' as default_feature2 %}{% trans '24/7 Support' as default_feature3 %}
             <div class="features-list" data-aos="fade-up" data-aos-delay="300">
               <div class="feature-item">
-                <i class="bi bi-truck"></i>
-                <span>{% trans 'Free Shipping' %}</span>
+                <i class="bi {{ hero.feature1_icon }}"></i>
+                <span>{{ hero.feature1_text|default:default_feature1 }}</span>
               </div>
               <div class="feature-item">
-                <i class="bi bi-award"></i>
-                <span>{% trans 'Quality Guarantee' %}</span>
+                <i class="bi {{ hero.feature2_icon }}"></i>
+                <span>{{ hero.feature2_text|default:default_feature2 }}</span>
               </div>
               <div class="feature-item">
-                <i class="bi bi-headset"></i>
-                <span>{% trans '24/7 Support' %}</span>
+                <i class="bi {{ hero.feature3_icon }}"></i>
+                <span>{{ hero.feature3_text|default:default_feature3 }}</span>
               </div>
             </div>
+            {% endif %}
           </div>
         </div>
 
@@ -68,6 +75,7 @@
           </div>
           {% endif %}
 
+          {% if hero.show_floating_icons %}
           <div class="floating-elements">
             <div class="floating-icon cart" data-aos="fade-up" data-aos-delay="600">
               <i class="bi bi-cart3"></i>
@@ -80,10 +88,12 @@
               <i class="bi bi-search"></i>
             </div>
           </div>
+          {% endif %}
         </div>
       </div>
 
     </section><!-- /Hero Section -->
+    {% endif %}
 
     {% if featured_category %}
     <!-- Promo Cards Section (top-level categories that have products) -->
