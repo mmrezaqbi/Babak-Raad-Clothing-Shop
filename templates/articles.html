@@ -1,12 +1,14 @@
 {% extends "base.html" %}
 {% load i18n seo_tags %}
 {# All published articles. Context: blog.views.article_list; articles are written in the panel (محتوا › مقالات) #}
-{% block title %}{% if category %}{{ category.seo_title_or_name }}{% else %}{% trans 'Articles' %}{% endif %} - {{ site.site_name|default:"Babak Raad" }}{% endblock %}
+{% block title %}{% if category %}{{ category.seo_title_or_name }}{% else %}{% trans 'Articles' %}{% endif %}{% include "partials/page_suffix.html" %} - {{ site.site_name|default:"Babak Raad" }}{% endblock %}
 {% block meta_description %}{% if category %}{{ category.meta_description_or_excerpt }}{% else %}{{ site.default_meta_description }}{% endif %}{% endblock %}
 {% block og_title %}{% trans 'Articles' %}{% endblock %}
 {% block body_class %}articles-page{% endblock %}
-{# filtered and later pages: followed but not indexed, so they do not compete with the main list #}
-{% block robots %}{% if category or page_obj.number > 1 %}noindex, follow{% else %}{{ block.super }}{% endif %}{% endblock %}
+{# a category filter is followed but not indexed (so it has no canonical); later pages are canonical to themselves #}
+{% block robots %}{% if category %}noindex, follow{% else %}{{ block.super }}{% endif %}{% endblock %}
+{% block seo_links %}{% if category %}{% elif canonical_query %}<link rel="canonical" href="{% abs_url_for_lang LANGUAGE_CODE canonical_query %}">{% else %}{{ block.super }}{% endif %}{% endblock %}
+{% block og_url %}<meta property="og:url" content="{% abs_url_for_lang LANGUAGE_CODE canonical_query %}">{% endblock %}
 {% block jsonld %}{% url 'home' as home_url %}{% trans 'Articles' as articles_label %}{% breadcrumb_jsonld _('Home') home_url articles_label %}{% endblock %}
 
 {% block content %}

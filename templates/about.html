@@ -3,6 +3,7 @@
 {% block title %}{{ about.seo_title|default:about.title|default:_("About") }} - {{ site.site_name|default:"Babak Raad" }}{% endblock %}
 {% block meta_description %}{{ about.meta_description|default:about.description|default:site.default_meta_description }}{% endblock %}
 {% block robots %}{% if about.noindex %}noindex, nofollow{% else %}{{ block.super }}{% endif %}{% endblock %}
+{% block seo_links %}{% if not about.noindex %}{{ block.super }}{% endif %}{% endblock %}
 {% block og_title %}{{ about.seo_title|default:about.title|default:site.site_name }}{% endblock %}
 {% block og_description %}{{ about.meta_description|default:about.description|default:site.default_meta_description }}{% endblock %}
 {% block og_image_tag %}{% if about.og_image %}<meta property="og:image" content="{{ about.og_image.url|abs_url }}">{% else %}{{ block.super }}{% endif %}{% endblock %}

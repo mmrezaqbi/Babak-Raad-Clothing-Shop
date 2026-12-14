@@ -2,7 +2,7 @@
 {% load images %}
 {% load i18n static money seo_tags %}
 {# The deals page: discounted products + single sizes. Context: deals.views.deals_page #}
-{% block title %}{{ seo.title }}{% endblock %}
+{% block title %}{{ seo.title }}{% include "partials/page_suffix.html" %}{% endblock %}
 {% block meta_description %}{{ seo.description|truncatechars:320 }}{% endblock %}
 {% block meta_keywords %}{{ seo.keywords }}{% endblock %}
 {% block body_class %}deals-body{% endblock %}
@@ -17,7 +17,7 @@
   <meta property="og:locale" content="{{ seo.og_locale }}">
   <meta property="og:title" content="{{ seo.title }}">
   <meta property="og:description" content="{{ seo.description|truncatechars:300 }}">
-  <meta property="og:url" content="{{ seo.canonical }}">
+  <meta property="og:url" content="{{ seo.canonical|default:seo.url }}">
   {% if seo.og_image %}<meta property="og:image" content="{{ seo.og_image }}">{% endif %}
   <meta name="twitter:card" content="{% if seo.og_image %}summary_large_image{% else %}summary{% endif %}">
   <meta name="twitter:title" content="{{ seo.title }}">
@@ -29,7 +29,7 @@
 {% block og_meta %}{% endblock %}
 
 {% block seo_links %}
-  <link rel="canonical" href="{{ seo.canonical }}">
+  {% if seo.canonical %}<link rel="canonical" href="{{ seo.canonical }}">{% endif %}
   {% if seo.alternates %}
   {% get_available_languages as LANGS %}
   {% for code, name in LANGS %}

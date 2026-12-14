@@ -1410,3 +1410,7 @@ msgstr "لا توجد مقالات بعد."
 #, python-format
 msgid "Too many failed attempts. Please try again in %(minutes)s minutes."
 msgstr "محاولات فاشلة كثيرة. يرجى المحاولة بعد %(minutes)s دقيقة."
+
+#, python-format
+msgid "Page %(number)s"
+msgstr "صفحة %(number)s"

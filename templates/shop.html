@@ -1,28 +1,28 @@
 {% extends "base.html" %}
 {% load i18n static money seo_tags %}
 {# The shop: every product with filters. Context: shop.filters.shop_context #}
-{% block title %}{% if seo.title %}{{ seo.title }}{% else %}{% trans 'Shop' %}{% endif %} - {{ site.site_name|default:"Babak Raad" }}{% endblock %}
+{% block title %}{% if seo.title %}{{ seo.title }}{% else %}{% trans 'Shop' %}{% endif %}{% include "partials/page_suffix.html" %} - {{ site.site_name|default:"Babak Raad" }}{% endblock %}
 {% block meta_description %}{% if seo.description %}{{ seo.description }}{% else %}{% trans 'Browse all products and filter by color, size, fabric, category, season and price.' %}{% endif %}{% endblock %}
-{# the shop with several filters, another sort order or a later page is followed but not indexed (see shop.views._shop_seo) #}
+{# indexable pages are canonical to themselves; noindex pages have no canonical / hreflang (shop.views._shop_seo) #}
 {% block robots %}{{ seo.robots }}{% endblock %}
-{# a category is a landing page of its own: its canonical address keeps ?category=<slug>; everything else points at /shop/ #}
 {% block seo_links %}
-  {% if request.resolver_match %}
+  {% if seo.indexable %}
   <link rel="canonical" href="{% abs_url_for_lang LANGUAGE_CODE seo.canonical_query %}">
-  {% if seo.canonical_query %}
+  {% if seo.alternates %}
   {% get_available_languages as LANGS %}
   {% for code, name in LANGS %}
   <link rel="alternate" hreflang="{{ code }}" href="{% abs_url_for_lang code seo.canonical_query %}">
   {% endfor %}
   <link rel="alternate" hreflang="x-default" href="{% abs_url_for_lang 'fa' seo.canonical_query %}">
-  {% else %}{{ block.super }}{% endif %}
+  {% endif %}
   {% endif %}
 {% endblock %}
+{% block og_url %}<meta property="og:url" content="{% abs_url_for_lang LANGUAGE_CODE seo.canonical_query %}">{% endblock %}
 {% block og_title %}{% if seo.title %}{{ seo.title }}{% else %}{% trans 'Shop' %}{% endif %} - {{ site.site_name|default:"Babak Raad" }}{% endblock %}
 {% block og_description %}{% if seo.description %}{{ seo.description }}{% else %}{% trans 'Browse all products and filter by color, size, fabric, category, season and price.' %}{% endif %}{% endblock %}
 {% block og_image_tag %}{% if seo.image %}<meta property="og:image" content="{{ seo.image|abs_url }}">
   <meta property="og:image:alt" content="{{ seo.h1 }}">{% else %}{{ block.super }}{% endif %}{% endblock %}
-{% block jsonld %}{% url 'home' as home_url %}{% url 'shop:list' as shop_url %}{% if seo.category %}{% breadcrumb_jsonld _('Home') home_url _('Shop') shop_url seo.h1 %}{% else %}{% breadcrumb_jsonld _('Home') home_url _('Shop') %}{% endif %}{% itemlist_jsonld seo.item_urls seo.h1|default:_('Shop') %}{% endblock %}
+{% block jsonld %}{% url 'home' as home_url %}{% url 'shop:list' as shop_url %}{% if seo.category %}{% breadcrumb_jsonld _('Home') home_url _('Shop') shop_url seo.h1 seo.category_url %}{% else %}{% breadcrumb_jsonld _('Home') home_url _('Shop') %}{% endif %}{% itemlist_jsonld seo.item_urls seo.h1|default:_('Shop') %}{% endblock %}
 {% block body_class %}shop-page{% endblock %}
 {% block extra_css %}<link href="{% static 'css/shop.css' %}" rel="stylesheet">{% endblock %}
 

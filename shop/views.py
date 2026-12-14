@@ -45,35 +45,45 @@ INDEXABLE = "index, follow, max-image-preview:large, max-snippet:-1"
 
 def _shop_seo(request, ctx):
     """
-    Search-engine tags of the shop page.
-      - /shop/ and /shop/?category=<slug> (one valid category, nothing else) are real landing pages: they are
-        indexed, and the category one has its own title, description, heading, image and canonical address
-        (the SEO fields of the category in the panel).
-      - Every other combination of filters, a different sort order and every page after the first are followed
-        but not indexed, and keep pointing at /shop/ as their canonical address, so they never compete with it.
+    Search-engine tags of the shop page. A page is either indexable and canonical to *itself*, or it is
+    "noindex, follow" with no canonical / hreflang at all: the two signals must never contradict each other.
+      - Indexable: /shop/ and /shop/?category=<slug> (one category that has products, nothing else), including
+        their later pages (?page=2 ...), which are canonical to themselves and not to page 1. The category has its
+        own title, description, heading, image and address (the SEO fields of the category in the panel).
+      - Not indexable: every other combination of filters (also price), another sort order, and a category that
+        is unknown, inactive or empty.
+    Tracking parameters (?utm_..., ?gclid=) are not filters: they keep the canonical address of the clean page.
     """
     wanted = parse_filters(request.GET)
     other_filters = bool(wanted["color"] or wanted["size"] or wanted["fabric"] or wanted["season"]
                          or wanted["price_min"] is not None or wanted["price_max"] is not None)
+    default_sort = wanted["sort"] == DEFAULT_SORT
     category = None
-    if len(wanted["category"]) == 1 and not other_filters and wanted["sort"] == DEFAULT_SORT:
-        category = Category.objects.filter(slug=wanted["category"][0], is_active=True).first()
-    unfiltered = not (wanted["category"] or other_filters) and wanted["sort"] == DEFAULT_SORT
-    first_page = ctx["page_obj"].number == 1
-    indexable = first_page and (unfiltered or category is not None)
+    if len(wanted["category"]) == 1 and not other_filters and default_sort:
+        slug = wanted["category"][0]
+        # category_options = active categories that have at least one active product (same list as the sitemap)
+        if any(option["value"] == slug for option in ctx["category_options"]):
+            category = Category.objects.filter(slug=slug).first()
+    unfiltered = not (wanted["category"] or other_filters) and default_sort
+    page = ctx["page_obj"].number                    # already clamped to a page that exists
+    indexable = unfiltered or category is not None
 
-    seo = {
+    category_query = f"category={quote(category.slug)}" if category else ""
+    page_query = f"page={page}" if page > 1 else ""
+    return {
         "category": category,
+        "category_url": f"{reverse('shop:list')}?{category_query}" if category else "",
         "robots": INDEXABLE if indexable else "noindex, follow",
-        "canonical_query": f"category={quote(category.slug)}" if category else "",
+        "indexable": indexable,
+        "alternates": indexable and page == 1,       # the number of pages can differ between currencies / languages
+        "canonical_query": "&".join(q for q in (category_query, page_query) if q) if indexable else "",
         "title": category.seo_title_or_name if category else "",
         "h1": category.localized_name if category else "",
         "description": category.meta_description_or_excerpt if category else "",
-        "intro": category.localized_description if category else "",
+        "intro": category.localized_description if category and page == 1 else "",
         "image": category.image.url if category and category.image else "",
         "item_urls": [item["card"].product.get_absolute_url() for item in ctx["items"]] if indexable else [],
     }
-    return seo
 
 
 @require_GET

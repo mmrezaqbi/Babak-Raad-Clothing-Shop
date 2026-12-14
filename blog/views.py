@@ -48,6 +48,7 @@ def article_list(request):
     # only categories that lead somewhere (their own or a subcategory's published articles)
     chips = [c for c in categories if c.all_articles().exists()]
     return render(request, "articles.html", {
+        "canonical_query": f"page={page.number}" if page.number > 1 else "",
         "page_obj": page, "pages": _page_links(page) if page.paginator.num_pages > 1 else [],
         "categories": chips, "category": category,
     })

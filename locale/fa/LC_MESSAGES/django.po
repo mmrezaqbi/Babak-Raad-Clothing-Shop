@@ -1402,3 +1402,7 @@ msgstr "هنوز مقاله‌ای منتشر نشده است."
 #, python-format
 msgid "Too many failed attempts. Please try again in %(minutes)s minutes."
 msgstr "تلاش‌های ناموفق زیاد بود. %(minutes)s دقیقهٔ دیگر دوباره امتحان کنید."
+
+#, python-format
+msgid "Page %(number)s"
+msgstr "صفحه %(number)s"

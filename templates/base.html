@@ -28,7 +28,7 @@
   {% og_locale_alternates LANGUAGE_CODE %}
   <meta property="og:title" content="{% block og_title %}{{ site.home_seo_title|default:site.site_name }}{% endblock %}">
   <meta property="og:description" content="{% block og_description %}{{ site.default_meta_description }}{% endblock %}">
-  {% if request.resolver_match %}<meta property="og:url" content="{% abs_url_for_lang LANGUAGE_CODE %}">{% endif %}
+  {% block og_url %}{% if request.resolver_match %}<meta property="og:url" content="{% abs_url_for_lang LANGUAGE_CODE %}">{% endif %}{% endblock %}
   {% block og_image_tag %}{% if site.og_image %}<meta property="og:image" content="{{ site.og_image.url|abs_url }}">{% elif site.logo %}<meta property="og:image" content="{{ site.logo.url|abs_url }}">{% endif %}{% endblock %}
   <meta name="twitter:card" content="summary_large_image">
   {% endblock %}

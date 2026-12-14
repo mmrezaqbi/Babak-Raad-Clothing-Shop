@@ -88,14 +88,12 @@ def deals_page(request):
     is_variant = bool(query)                       # a filtered / re-sorted copy of the page
     page_no = page.number if page.paginator.num_pages > 1 else 1
     here = absolute_url(request.path)
-    if cfg.canonical_url:
-        canonical = cfg.canonical_url
-    elif is_variant:
-        canonical = here                           # filtered copies point at the plain page
+    noindex = cfg.noindex or is_variant or not cfg.is_enabled
+    if noindex:
+        canonical = ""                             # never "noindex" and "the real page is over there" together
     else:
-        canonical = here + (f"?page={page_no}" if page_no > 1 else "")
-    robots = "noindex, follow" if (cfg.noindex or is_variant or not cfg.is_enabled) \
-        else "index, follow, max-image-preview:large"
+        canonical = cfg.canonical_url or here + (f"?page={page_no}" if page_no > 1 else "")
+    robots = "noindex, follow" if noindex else "index, follow, max-image-preview:large"
 
     seo_title = cfg.seo_title or f"{copy['title']} - {site_name}"
     description = cfg.meta_description or copy["subtitle"]
@@ -138,7 +136,8 @@ def deals_page(request):
         "preview_only": not cfg.is_enabled,
         "seo": {
             "title": seo_title, "description": description, "keywords": keywords, "robots": robots,
-            "canonical": canonical, "alternates": not is_variant and page_no == 1, "og_image": og_image,
+            "canonical": canonical, "alternates": canonical == here,       # only the plain first page, canonical to itself
+            "og_image": og_image,
             "og_locale": OG_LOCALES.get(language, language), "site_name": site_name, "url": here,
             "jsonld": jsonld,
         },

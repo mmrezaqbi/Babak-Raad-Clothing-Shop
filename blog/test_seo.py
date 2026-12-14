@@ -134,7 +134,7 @@ class SeoTagTests(TestCase):
         self.assertEqual(r.content.decode().count('<meta name="robots"'), 1)
         filtered = self.client.get("/fa/shop/?category=sport&sort=price_asc")
         self.assertContains(filtered, '<meta name="robots" content="noindex, follow">', html=True)
-        self.assertContains(filtered, '<link rel="canonical" href="https://example.com/fa/shop/">', html=True)
+        self.assertNotContains(filtered, 'rel="canonical"')      # never noindex + a canonical elsewhere
         xml = self.client.get("/sitemap.xml").content.decode()
         self.assertIn("/fa/shop/?category=sport", xml.replace("&amp;", "&"))
 
