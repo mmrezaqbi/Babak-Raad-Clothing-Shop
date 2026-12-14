@@ -19,6 +19,7 @@ from django.utils.translation import get_language, gettext
 from blog.homepage import _best_sellers, _newest, _on_sale
 from shop.currency import BASE_CURRENCY, format_money
 from shop.filters import _category_tree
+from shop.images import small_url
 
 from .models import MegaMenu, MegaMenuColumn, MegaMenuLink, MegaMenuTab, mega_cache_version
 
@@ -36,7 +37,7 @@ def _product(card, currency, lang):
     return {
         "name": product.localized_name,
         "url": product.get_absolute_url(),
-        "image": card.image.url if card.image else "",
+        "image": small_url(card.image) if card.image else "",
         "price": format_money(card.final, currency, lang),
         "old_price": format_money(card.regular, currency, lang) if card.on_sale else "",
         "percent": card.percent if card.on_sale else 0,

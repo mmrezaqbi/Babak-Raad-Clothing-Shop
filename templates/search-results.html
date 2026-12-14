@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load images %}
 {% load i18n static money local_dates %}
 {% block title %}{% trans 'Search results' %}{% if query %}: {{ query }}{% endif %} - {{ site.site_name|default:"Babak Raad" }}{% endblock %}
 {% block body_class %}search-results-page{% endblock %}
@@ -90,8 +91,8 @@
             <div class="product-card">
               <div class="product-image">
                 <a href="{{ card.product.get_absolute_url }}" class="product-link" aria-label="{{ card.product.localized_name }}">
-                  <img src="{% if card.image %}{{ card.image.url }}{% else %}{% static 'img/logo.webp' %}{% endif %}" class="main-image img-fluid" alt="{{ card.product.localized_name }}" loading="lazy">
-                  <img src="{% if item.hover %}{{ item.hover.url }}{% elif card.image %}{{ card.image.url }}{% else %}{% static 'img/logo.webp' %}{% endif %}" class="hover-image img-fluid" alt="" loading="lazy">
+                  <img src="{% if card.image %}{{ card.image.url }}{% else %}{% static 'img/logo.webp' %}{% endif %}"{% img_srcset card.image "(min-width: 1200px) 25vw, (min-width: 768px) 33vw, 50vw" %} class="main-image img-fluid" alt="{{ card.product.localized_name }}" loading="lazy">
+                  <img src="{% if item.hover %}{{ item.hover.url }}{% elif card.image %}{{ card.image.url }}{% else %}{% static 'img/logo.webp' %}{% endif %}"{% if item.hover %}{% img_srcset item.hover "(min-width: 1200px) 25vw, (min-width: 768px) 33vw, 50vw" %}{% elif card.image %}{% img_srcset card.image "(min-width: 1200px) 25vw, (min-width: 768px) 33vw, 50vw" %}{% endif %} class="hover-image img-fluid" alt="" loading="lazy">
                 </a>
                 <div class="product-overlay">
                   <div class="product-actions">
@@ -148,7 +149,7 @@
             <article class="search-article-card">
               <a class="search-article-card__image" href="{% url 'article_detail' a.slug %}" tabindex="-1" aria-hidden="true">
                 {% with img=a.localized_featured_image %}
-                {% if img %}<img src="{{ img.url }}" alt="" loading="lazy">{% else %}<span class="search-article-card__placeholder"><i class="bi bi-journal-text"></i></span>{% endif %}
+                {% if img %}<img src="{{ img.url }}"{% img_srcset img "(min-width: 1200px) 25vw, (min-width: 768px) 33vw, 50vw" %} alt="" loading="lazy">{% else %}<span class="search-article-card__placeholder"><i class="bi bi-journal-text"></i></span>{% endif %}
                 {% endwith %}
               </a>
               <div class="search-article-card__body">

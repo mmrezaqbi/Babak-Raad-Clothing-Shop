@@ -12,6 +12,7 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 
 from pathlib import Path
 import os
+import sys
 
 from dotenv import load_dotenv
 
@@ -70,6 +71,7 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    'config.profiling.SlowRequestMiddleware',         # does nothing unless SLOW_REQUEST_MS is set
     'django.middleware.security.SecurityMiddleware',
     'django.middleware.gzip.GZipMiddleware',          # smaller HTML / JSON-LD: faster pages (a Core Web Vitals signal)
     'django.contrib.sessions.middleware.SessionMiddleware',
@@ -124,8 +126,31 @@ DATABASES = {
         'HOST': os.environ.get('DB_HOST', 'localhost'),
         'PORT': os.environ.get('DB_PORT', '5432'),
         'CONN_MAX_AGE': 60,
+        'CONN_HEALTH_CHECKS': True,      # a reused connection that the server dropped is reopened, not an error
     }
 }
+
+# Connection pool (optional, needs psycopg[pool]): DB_POOL=True. Replaces the persistent connections above.
+if os.getenv('DB_POOL', '').lower() in ('1', 'true', 'yes'):
+    DATABASES['default']['CONN_MAX_AGE'] = 0
+    DATABASES['default']['OPTIONS'] = {'pool': {
+        'min_size': int(os.getenv('DB_POOL_MIN', '2')),
+        'max_size': int(os.getenv('DB_POOL_MAX', '10')),
+        'timeout': 10,
+    }}
+
+# Cache: Redis when REDIS_URL is set (shared by all workers), otherwise in memory (per process).
+REDIS_URL = os.getenv('REDIS_URL', '')
+if REDIS_URL:
+    CACHES = {'default': {'BACKEND': 'django.core.cache.backends.redis.RedisCache', 'LOCATION': REDIS_URL,
+                          'KEY_PREFIX': 'babakraad'}}
+
+# How long the shop sidebar numbers (live counts, price slider) may be reused; 0 turns this off.
+# Off while testing: a test's rolled-back rows would stay in the cache for the next test.
+SHOP_CACHE_SECONDS = 0 if sys.argv[1:2] == ['test'] else int(os.getenv('SHOP_CACHE_SECONDS', '60'))
+
+# Query profiling: set SLOW_REQUEST_MS=500 to log every slower request with its slowest queries.
+SLOW_REQUEST_MS = int(os.getenv('SLOW_REQUEST_MS', '0'))
 
 
 # Password validation
@@ -220,11 +245,12 @@ LOGOUT_REDIRECT_URL = 'home'
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
 
-STATIC_URL = '/static/'
+# Point these at a CDN (e.g. https://cdn.example.com/static/) to serve files from it; see deploy/nginx.conf.example.
+STATIC_URL = os.getenv('STATIC_URL', '/static/')
 STATICFILES_DIRS= [os.path.join(BASE_DIR , "static"),]
 STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')
 
-MEDIA_URL = "/media/"
+MEDIA_URL = os.getenv('MEDIA_URL', '/media/')
 MEDIA_ROOT = os.path.join(BASE_DIR , 'media')
 
 
@@ -236,3 +262,11 @@ MAILERS = {
         'BACKEND': 'django.core.mail.backends.console.EmailBackend',
     },
 }
+
+# STATIC_MANIFEST=True (production): collectstatic adds a content hash to every file name, so browsers and the CDN
+# can cache them for a year, and writes a .gz copy of CSS / JS for nginx `gzip_static`.
+if os.getenv('STATIC_MANIFEST', '').lower() in ('1', 'true', 'yes'):
+    STORAGES = {
+        'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+        'staticfiles': {'BACKEND': 'config.storage.CompressedManifestStorage'},
+    }

@@ -1,4 +1,4 @@
-{% load i18n static money %}
+{% load images %}{% load i18n static money %}
 {# Discounted products: category chips, sorting, 3D cards, pagination. Needs the context of deals.views.deals_page #}
 {% if cfg.show_discounts and deal_count %}
 <section id="deals-products" class="deals-section" aria-labelledby="deals-products-title">
@@ -39,8 +39,8 @@
           <div class="deal-card-in">
             <div class="deal-media">
               <a href="{{ card.product.get_absolute_url }}" class="deal-link" aria-label="{{ card.product.localized_name }}">
-                <img src="{% if card.image %}{{ card.image.url }}{% else %}{% static 'img/logo.webp' %}{% endif %}" class="deal-img deal-img-main" alt="{{ card.product.localized_name }}" loading="lazy">
-                {% if item.hover %}<img src="{{ item.hover.url }}" class="deal-img deal-img-hover" alt="" loading="lazy">{% endif %}
+                <img src="{% if card.image %}{{ card.image.url }}{% else %}{% static 'img/logo.webp' %}{% endif %}"{% img_srcset card.image "(min-width: 1200px) 25vw, (min-width: 768px) 33vw, 50vw" %} class="deal-img deal-img-main" alt="{{ card.product.localized_name }}" loading="lazy">
+                {% if item.hover %}<img src="{{ item.hover.url }}"{% if item.hover %}{% img_srcset item.hover "(min-width: 1200px) 25vw, (min-width: 768px) 33vw, 50vw" %}{% elif card.image %}{% img_srcset card.image "(min-width: 1200px) 25vw, (min-width: 768px) 33vw, 50vw" %}{% endif %} class="deal-img deal-img-hover" alt="" loading="lazy">{% endif %}
               </a>
               <span class="deal-off" dir="ltr">-{{ card.percent }}%</span>
               <div class="deal-actions">

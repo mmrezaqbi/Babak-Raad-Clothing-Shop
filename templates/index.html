@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load images %}
 {% load static i18n money seo_tags %}
 
 {% block title %}{{ site.home_seo_title|default:site.site_name|default:"Babak Raad" }}{% endblock %}
@@ -51,7 +52,7 @@
           {% if hero_featured %}
           <div class="product-showcase" data-aos="fade-left" data-aos-delay="200">
             <div class="product-card featured">
-              <a href="{{ hero_featured.product.get_absolute_url }}"><img src="{% if hero_featured.image %}{{ hero_featured.image.url }}{% else %}{% static 'img/logo.webp' %}{% endif %}" alt="{{ hero_featured.product.localized_name }}" class="img-fluid"></a>
+              <a href="{{ hero_featured.product.get_absolute_url }}"><img src="{% if hero_featured.image %}{{ hero_featured.image.url }}{% else %}{% static 'img/logo.webp' %}{% endif %}"{% img_srcset hero_featured.image "(min-width: 992px) 33vw, 100vw" %} alt="{{ hero_featured.product.localized_name }}" class="img-fluid"></a>
               {% if hero_featured.ranked %}<div class="product-badge">{% trans 'Best Seller' %}</div>{% endif %}
               <div class="product-info">
                 <h4><a href="{{ hero_featured.product.get_absolute_url }}">{{ hero_featured.product.localized_name }}</a></h4>
@@ -66,7 +67,7 @@
             <div class="product-grid">
               {% for card in hero_minis %}
               <div class="product-mini" data-aos="zoom-in" data-aos-delay="{{ forloop.counter|add:3 }}00">
-                <a href="{{ card.product.get_absolute_url }}" aria-label="{{ card.product.localized_name }}"><img src="{% if card.image %}{{ card.image.url }}{% else %}{% static 'img/logo.webp' %}{% endif %}" alt="{{ card.product.localized_name }}" class="img-fluid"></a>
+                <a href="{{ card.product.get_absolute_url }}" aria-label="{{ card.product.localized_name }}"><img src="{% if card.image %}{{ card.image.url }}{% else %}{% static 'img/logo.webp' %}{% endif %}"{% img_srcset card.image "(min-width: 992px) 33vw, 100vw" %} alt="{{ card.product.localized_name }}" class="img-fluid"></a>
                 <span class="mini-price">{{ card.final|money:currency }}</span>
               </div>
               {% endfor %}
@@ -104,7 +105,7 @@
           <div class="col-lg-{% if small_categories %}6{% else %}12{% endif %}">
             <div class="category-featured" data-aos="fade-right" data-aos-delay="200">
               <div class="category-image">
-                <img src="{% if featured_category.image %}{{ featured_category.image.url }}{% else %}{% static 'img/logo.webp' %}{% endif %}" alt="{{ featured_category.category.localized_name }}" class="img-fluid">
+                <img src="{% if featured_category.image %}{{ featured_category.image.url }}{% else %}{% static 'img/logo.webp' %}{% endif %}"{% img_srcset featured_category.image "(min-width: 992px) 33vw, 100vw" %} alt="{{ featured_category.category.localized_name }}" class="img-fluid">
               </div>
               <div class="category-content">
                 <span class="category-tag">{% trans 'Trending Now' %}</span>
@@ -124,7 +125,7 @@
               <div class="col-xl-6">
                 <div class="category-card {% cycle 'cat-men' 'cat-kids' 'cat-cosmetics' 'cat-accessories' %}" data-aos="fade-up" data-aos-delay="{{ forloop.counter|add:2 }}00">
                   <div class="category-image">
-                    <img src="{% if item.image %}{{ item.image.url }}{% else %}{% static 'img/logo.webp' %}{% endif %}" alt="{{ item.category.localized_name }}" class="img-fluid">
+                    <img src="{% if item.image %}{{ item.image.url }}{% else %}{% static 'img/logo.webp' %}{% endif %}"{% img_srcset item.image "(min-width: 992px) 33vw, 100vw" %} alt="{{ item.category.localized_name }}" class="img-fluid">
                   </div>
                   <div class="category-content">
                     <h4>{{ item.category.localized_name }}</h4>
@@ -276,7 +277,7 @@
           <div class="col-lg-3 col-md-6" data-aos="zoom-in" data-aos-delay="{{ forloop.counter }}00">
             <div class="product-showcase">
               <div class="product-image">
-                <a href="{{ card.product.get_absolute_url }}" aria-label="{{ card.product.localized_name }}"><img src="{% if card.image %}{{ card.image.url }}{% else %}{% static 'img/logo.webp' %}{% endif %}" alt="{{ card.product.localized_name }}" class="img-fluid"></a>
+                <a href="{{ card.product.get_absolute_url }}" aria-label="{{ card.product.localized_name }}"><img src="{% if card.image %}{{ card.image.url }}{% else %}{% static 'img/logo.webp' %}{% endif %}"{% img_srcset card.image "(min-width: 992px) 33vw, 100vw" %} alt="{{ card.product.localized_name }}" class="img-fluid"></a>
                 <div class="discount-badge" dir="ltr">-{{ card.percent }}%</div>
               </div>
               <div class="product-details">

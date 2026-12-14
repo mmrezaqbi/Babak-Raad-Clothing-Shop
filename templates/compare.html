@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load images %}
 {% load static i18n money specs l10n %}
 {# Compare page. Context: wishlist.views.compare_page (cards, compare_max). Styles: static/css/compare.css, behaviour: static/js/compare.js #}
 {% block title %}{% trans 'Compare' %} - {{ site.site_name|default:"Babak Raad" }}{% endblock %}
@@ -31,7 +32,7 @@
           <div class="cmp-stage" data-cmp-stage aria-hidden="true">
             {% for card in cards %}
             <a class="cmp-slot" style="--k:{{ forloop.counter0 }}" href="{{ card.product.get_absolute_url }}" data-pid="{{ card.product.pk }}" tabindex="-1">
-              <img src="{% if card.image %}{{ card.image.url }}{% else %}{% static 'img/logo.webp' %}{% endif %}" alt="" width="160" height="213"{% if not forloop.first %} loading="lazy"{% endif %}>
+              <img src="{% if card.image %}{{ card.image.url }}{% else %}{% static 'img/logo.webp' %}{% endif %}"{% img_srcset card.image "(min-width: 768px) 240px, 45vw" %} alt="" width="160" height="213"{% if not forloop.first %} loading="lazy"{% endif %}>
               <i class="bi bi-plus-lg"></i>
             </a>
             {% endfor %}
@@ -78,7 +79,7 @@
           <div class="cmp-pcard" role="columnheader" data-pid="{{ card.product.pk }}" data-price="{% localize off %}{{ card.final }}{% endlocalize %}" data-cmp-tilt style="--i:{{ forloop.counter0 }}">
             <div class="cmp-pcard-in">
               <div class="cmp-media">
-                <a href="{{ card.product.get_absolute_url }}" tabindex="-1" aria-hidden="true"><img src="{% if card.image %}{{ card.image.url }}{% else %}{% static 'img/logo.webp' %}{% endif %}" alt="{{ card.product.localized_name }}" loading="lazy"></a>
+                <a href="{{ card.product.get_absolute_url }}" tabindex="-1" aria-hidden="true"><img src="{% if card.image %}{{ card.image.url }}{% else %}{% static 'img/logo.webp' %}{% endif %}"{% img_srcset card.image "(min-width: 768px) 240px, 45vw" %} alt="{{ card.product.localized_name }}" loading="lazy"></a>
                 <span class="cmp-glare" aria-hidden="true"></span>
                 <form method="post" action="{% url 'wishlist:compare_toggle' card.product.pk %}" class="cmp-remove-form" data-pid="{{ card.product.pk }}">
                   {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
@@ -110,7 +111,7 @@
             <div></div>
             {% for card in cards %}
             <div class="cmp-mini-item" data-pid="{{ card.product.pk }}">
-              <img src="{% if card.image %}{{ card.image.url }}{% else %}{% static 'img/logo.webp' %}{% endif %}" alt="" width="40" height="53">
+              <img src="{% if card.image %}{{ card.image.url }}{% else %}{% static 'img/logo.webp' %}{% endif %}"{% img_srcset card.image "(min-width: 768px) 240px, 45vw" %} alt="" width="40" height="53">
               <span><b>{{ card.product.localized_name }}</b><small>{{ card.final|money:currency }}</small></span>
             </div>
             {% endfor %}

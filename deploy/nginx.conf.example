@@ -1,0 +1,22 @@
+# Static files and uploads served by nginx (Django only serves them while DEBUG=True).
+# Copy the blocks into your server { } and adjust the paths. A CDN placed in front of the site
+# (or a cdn.* host pointing here) picks up the same cache headers; then set STATIC_URL / MEDIA_URL.
+
+gzip on;
+gzip_vary on;
+gzip_types text/css application/javascript image/svg+xml application/json;
+
+location /static/ {
+    alias /srv/babakraad/staticfiles/;
+    gzip_static on;                        # uses the .gz files made by collectstatic (STATIC_MANIFEST=True)
+    expires 1y;                            # safe only with STATIC_MANIFEST=True (file names change with content)
+    add_header Cache-Control "public, immutable";
+    add_header X-Content-Type-Options nosniff;          # nginx answers these, Django's headers do not apply
+}
+
+location /media/ {
+    alias /srv/babakraad/media/;
+    expires 30d;
+    add_header Cache-Control "public";
+    add_header X-Content-Type-Options nosniff;          # uploads must never be guessed as HTML / JS
+}

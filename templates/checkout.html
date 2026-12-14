@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load images %}
 {% load i18n money %}
 {% block title %}{% trans 'Checkout' %} - {{ site.site_name|default:"Babak Raad" }}{% endblock %}
 {% block body_class %}checkout-page{% endblock %}
@@ -134,7 +135,7 @@
                   {% for item in cart_lines %}{% if item.is_available %}
                   <li>
                     <span class="bk-thumb">
-                      {% with img=item.product.display_image %}{% if img %}<img src="{{ img.url }}" alt="">{% else %}<i class="bi bi-image" aria-hidden="true"></i>{% endif %}{% endwith %}
+                      {% with img=item.product.display_image %}{% if img %}<img src="{{ img|thumb }}" alt="">{% else %}<i class="bi bi-image" aria-hidden="true"></i>{% endif %}{% endwith %}
                       <b>{{ item.quantity }}</b>
                     </span>
                     <span class="bk-item-text">

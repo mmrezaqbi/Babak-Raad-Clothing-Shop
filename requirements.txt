@@ -8,3 +8,5 @@ psycopg2==2.9.13
 python-dotenv==1.2.4
 sqlparse==0.6.1
 tzdata==2026.6
+psycopg-pool==3.3.4
+redis==8.2.0

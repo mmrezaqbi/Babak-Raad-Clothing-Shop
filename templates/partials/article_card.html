@@ -1,10 +1,10 @@
-{% load local_dates %}
+{% load images %}{% load local_dates %}
 {# One article card (styles: static/css/search.css). Needs: a (blog.models.Article) #}
 <div class="col-md-6 col-lg-4">
   <article class="search-article-card">
     <a class="search-article-card__image" href="{{ a.get_absolute_url }}" tabindex="-1" aria-hidden="true">
       {% with img=a.localized_featured_image %}
-      {% if img %}<img src="{{ img.url }}" alt="" loading="lazy">{% else %}<span class="search-article-card__placeholder"><i class="bi bi-journal-text"></i></span>{% endif %}
+      {% if img %}<img src="{{ img.url }}"{% img_srcset img "(min-width: 992px) 33vw, 100vw" %} alt="" loading="lazy">{% else %}<span class="search-article-card__placeholder"><i class="bi bi-journal-text"></i></span>{% endif %}
       {% endwith %}
     </a>
     <div class="search-article-card__body">

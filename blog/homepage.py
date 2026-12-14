@@ -9,20 +9,20 @@ from dataclasses import dataclass, field
 from datetime import timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
-from django.db.models import Q, Sum
+from django.db.models import Count, F, Q, Sum
 from django.utils import timezone
 
 from dashboard.models import HomeHeroSettings
 from orders.models import Order, OrderItem
 from shop.currency import BASE_CURRENCY
 from shop.models import Category, Product
+from shop.price_query import priced_products
 
 from .models import Article
 
 NEW_DAYS = 14          # a product is "new" for this many days after it was created
 BEST_POOL = 7          # 4 in the Best Sellers grid + 3 in the "Best Sellers" column
 CATEGORY_CARDS = 5     # 1 big card + 4 small cards
-SALE_CANDIDATES = 60   # products with a discount configured that are checked for an active sale
 
 HEX_COLOR = re.compile(r"^#[0-9A-Fa-f]{6}$")
 
@@ -135,29 +135,41 @@ def _best_sellers(currency, limit):
 
 def _on_sale(currency, limit):
     """Products whose discount is running right now, biggest discount first."""
-    candidates = (
-        _catalog(currency)
-        .filter(Q(special_price__isnull=False) | Q(discount_percent__isnull=False)
-                | Q(currency_prices__special_price__isnull=False))
-        .distinct()[:SALE_CANDIDATES]
-    )
-    cards = [c for c in _cards(candidates, currency) if c.on_sale]
-    cards.sort(key=lambda c: (-c.percent, -c.product.pk))
-    return cards[:limit]
+    ids = (priced_products(currency).filter(db_final__lt=F("db_regular"))
+           .order_by("-db_percent", "-pk").values_list("pk", flat=True)[:limit])
+    return catalog_cards(list(ids), currency)
 
 
 def _categories(currency):
     """Top-level categories that actually have products to show: [{'category', 'count', 'image'}]."""
+    roots = list(Category.objects.filter(is_active=True, parent__isnull=True))
+    if not roots:
+        return []
+    children = {}
+    for pk, parent_id in Category.objects.values_list("pk", "parent_id"):     # the whole tree in one query
+        children.setdefault(parent_id, []).append(pk)
+
+    def descendants(pk):
+        ids = [pk]
+        for child in children.get(pk, []):
+            ids += descendants(child)
+        return ids
+
+    covers = {root.pk: descendants(root.pk) for root in roots}
+    offered = priced_products(currency)
+    counts = Product.categories.through.objects.filter(product_id__in=offered.values("pk")).aggregate(
+        **{f"c{pk}": Count("product_id", distinct=True, filter=Q(category_id__in=ids)) for pk, ids in covers.items()})
+
     result = []
-    for category in Category.objects.filter(is_active=True, parent__isnull=True):
-        products = _catalog(currency).filter(categories__in=category.get_descendant_ids()).distinct()
-        count = products.count()
+    for category in roots:
+        count = counts[f"c{category.pk}"]
         if not count:
             continue
         image = category.image
         if not image:
-            with_image = (products.prefetch_related(None)
-                          .exclude(featured_image__isnull=True).exclude(featured_image="").first())
+            with_image = (offered.filter(categories__in=covers[category.pk])
+                          .exclude(featured_image__isnull=True).exclude(featured_image="")
+                          .order_by("-created_at").first())
             image = with_image.localized_featured_image if with_image else None
         result.append({"category": category, "count": count, "image": image or None})
         if len(result) == CATEGORY_CARDS:

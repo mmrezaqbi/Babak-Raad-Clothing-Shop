@@ -1,4 +1,4 @@
-{% load i18n static money %}
+{% load images %}{% load i18n static money %}
 {# Single sizes: colours with a saved single-size price (panel > تک‌سایزها). The price applies in the cart: deals/pricing.py #}
 {% if onesize %}
 <section id="deals-onesize" class="deals-section deals-onesize" aria-labelledby="deals-onesize-title">
@@ -18,7 +18,7 @@
           <div class="one-card-in">
             <div class="one-media">
               <a href="{{ o.product.get_absolute_url }}" class="deal-link" aria-label="{{ o.product.localized_name }}">
-                <img src="{% if o.image %}{{ o.image.url }}{% else %}{% static 'img/logo.webp' %}{% endif %}" class="deal-img deal-img-main" alt="{{ o.product.localized_name }}" loading="lazy">
+                <img src="{% if o.image %}{{ o.image.url }}{% else %}{% static 'img/logo.webp' %}{% endif %}"{% img_srcset o.image "(min-width: 1200px) 25vw, (min-width: 768px) 33vw, 50vw" %} class="deal-img deal-img-main" alt="{{ o.product.localized_name }}" loading="lazy">
               </a>
               <span class="one-tag">{% if o.sizes|length == 1 %}{% trans 'Single size' %}{% else %}{% trans 'Last sizes' %}{% endif %}</span>
               <span class="deal-off" dir="ltr">-{{ o.percent }}%</span>

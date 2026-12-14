@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load images %}
 {% load i18n money %}
 {% block title %}{% trans 'Cart' %} - {{ site.site_name|default:"Babak Raad" }}{% endblock %}
 {% block body_class %}cart-page{% endblock %}
@@ -143,7 +144,7 @@
             {% for item in cart_lines %}
             <article class="bk-card bk-line{% if not item.is_available or item.exceeds_stock %} is-problem{% endif %}">
               <a class="bk-thumb" href="{{ item.product.get_absolute_url }}">
-                {% with img=item.product.display_image %}{% if img %}<img src="{{ img.url }}" alt="{{ item.product.localized_name }}" loading="lazy">{% else %}<i class="bi bi-image" aria-hidden="true"></i>{% endif %}{% endwith %}
+                {% with img=item.product.display_image %}{% if img %}<img src="{{ img|thumb }}" alt="{{ item.product.localized_name }}" loading="lazy">{% else %}<i class="bi bi-image" aria-hidden="true"></i>{% endif %}{% endwith %}
               </a>
 
               <div class="bk-info">

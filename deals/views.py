@@ -8,14 +8,15 @@ from django.urls import reverse
 from django.utils.translation import get_language, gettext as _
 from django.views.decorators.http import require_GET
 
+from blog.homepage import catalog_cards
 from blog.search import _page_links, _product_items
 from dashboard.models import SiteSettings
 from shop.currency import get_currency, label as currency_label
 
 from .availability import low_stock_map
 from .models import DealsPageSettings
-from .selectors import (SORTS, absolute_url, category_filter, discounted_cards, in_categories,
-                        sale_end, single_size_cards, sort_cards, structured_data)
+from .selectors import (SORTS, absolute_url, biggest_percent, category_filter, discounted_products, in_categories,
+                        sale_end, single_size_cards, sorted_ids, structured_data)
 
 OG_LOCALES = {"fa": "fa_IR", "en": "en_US", "ar": "ar_AR"}
 
@@ -47,16 +48,19 @@ def deals_page(request):
     sort = request.GET.get("sort")
     sort = sort if sort in SORTS else cfg.default_sort
 
-    all_cards = discounted_cards(currency) if cfg.show_discounts else []
-    chips, covers = category_filter(all_cards) if (cfg.show_category_filter and all_cards) else ([], {})
+    discounted = discounted_products(currency) if cfg.show_discounts else None
+    deal_count = discounted.count() if discounted is not None else 0
+    chips, covers = category_filter(discounted) if (cfg.show_category_filter and deal_count) else ([], {})
     category = request.GET.get("category", "").strip()
+    products = discounted
     if category in covers:
-        cards = in_categories(all_cards, covers[category])
+        products = in_categories(discounted, covers[category])
     else:
-        category, cards = "", all_cards
-    cards = sort_cards(cards, sort)
+        category = ""
 
-    page = Paginator(cards, cfg.per_page).get_page(request.GET.get("page"))
+    ids = sorted_ids(products, sort) if products is not None else []
+    page = Paginator(ids, cfg.per_page).get_page(request.GET.get("page"))
+    page.object_list = catalog_cards(list(page.object_list), currency)     # only this page is loaded
     items = _product_items(list(page.object_list))
     low = low_stock_map([it["card"].product.pk for it in items], cfg.low_stock_max_sizes)
     for it in items:
@@ -64,8 +68,11 @@ def deals_page(request):
     onesize = single_size_cards(currency)
 
     # ---- numbers for the hero ----
-    percents = [c.percent for c in all_cards] + [o["percent"] for o in onesize]
-    hero_cards = sorted(all_cards, key=lambda c: (-c.percent, -c.product.pk))[:3]
+    percents = [o["percent"] for o in onesize]
+    hero_cards = []
+    if deal_count:
+        percents.append(biggest_percent(discounted))
+        hero_cards = catalog_cards(list(sorted_ids(discounted, "discount")[:3]), currency)
 
     # ---- links that keep the filter (sort / category) ----
     query = {}
@@ -124,10 +131,10 @@ def deals_page(request):
         "sort": sort, "sorts": [(k, _(label)) for k, label in _sort_labels()], "category": category,
         "category_chips": chips, "base_qs": base_qs,
         "items": items, "page_obj": page, "pages": _page_links(page) if page.paginator.num_pages > 1 else [],
-        "total": len(cards), "deal_count": len(all_cards),
+        "total": page.paginator.count, "deal_count": deal_count,
         "onesize": onesize, "hero_cards": hero_cards,
         "max_percent": max(percents) if percents else 0,
-        "countdown_end": sale_end(all_cards) if cfg.show_countdown else None,
+        "countdown_end": sale_end(discounted) if cfg.show_countdown and deal_count else None,
         "preview_only": not cfg.is_enabled,
         "seo": {
             "title": seo_title, "description": description, "keywords": keywords, "robots": robots,

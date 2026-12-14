@@ -1,4 +1,4 @@
-{% load static i18n money %}
+{% load images %}{% load static i18n money %}
 {# One product of the "Best Sellers" grid. Needs: card (blog.homepage.Card) #}
 <div class="col-lg-3 col-md-6">
   <div class="product-item">
@@ -10,7 +10,7 @@
       {% elif card.is_new %}
       <div class="product-badge">{% trans 'New' %}</div>
       {% endif %}
-      <a href="{{ card.product.get_absolute_url }}" aria-label="{{ card.product.localized_name }}"><img src="{% if card.image %}{{ card.image.url }}{% else %}{% static 'img/logo.webp' %}{% endif %}" alt="{{ card.product.localized_name }}" class="img-fluid" loading="lazy"></a>
+      <a href="{{ card.product.get_absolute_url }}" aria-label="{{ card.product.localized_name }}"><img src="{% if card.image %}{{ card.image.url }}{% else %}{% static 'img/logo.webp' %}{% endif %}"{% img_srcset card.image "(min-width: 992px) 25vw, 50vw" %} alt="{{ card.product.localized_name }}" class="img-fluid" loading="lazy"></a>
       <div class="product-actions">
         <form method="post" action="{% url 'wishlist:toggle' card.product.pk %}" class="action-form js-toggle-form"{% if remove_on_toggle %} data-remove-card{% endif %}>
           {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">

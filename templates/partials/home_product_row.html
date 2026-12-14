@@ -1,8 +1,8 @@
-{% load static i18n money %}
+{% load images %}{% load static i18n money %}
 {# One small product of the three-column "Cards" section. Needs: card (blog.homepage.Card) #}
 <div class="product-card">
   <div class="product-image">
-    <a href="{{ card.product.get_absolute_url }}" aria-label="{{ card.product.localized_name }}"><img src="{% if card.image %}{{ card.image.url }}{% else %}{% static 'img/logo.webp' %}{% endif %}" alt="{{ card.product.localized_name }}" class="img-fluid" loading="lazy"></a>
+    <a href="{{ card.product.get_absolute_url }}" aria-label="{{ card.product.localized_name }}"><img src="{% if card.image %}{{ card.image.url }}{% else %}{% static 'img/logo.webp' %}{% endif %}"{% img_srcset card.image "120px" %} alt="{{ card.product.localized_name }}" class="img-fluid" loading="lazy"></a>
     {% if not card.in_stock %}
     <div class="product-badges"><span class="badge-limited">{% trans 'Unavailable' %}</span></div>
     {% elif card.on_sale %}

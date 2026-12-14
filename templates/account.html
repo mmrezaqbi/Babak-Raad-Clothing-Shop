@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load images %}
 {% load static i18n money local_dates %}
 {% block title %}{% trans 'Account' %} - {{ site.site_name|default:"Babak Raad" }}{% endblock %}
 {% block body_class %}account-page{% endblock %}
@@ -218,7 +219,7 @@
                       <div class="order-content">
                         <div class="product-grid">
                           {% for item in order.preview_items %}
-                          <img src="{% if item.product and item.product.display_image %}{{ item.product.display_image.url }}{% else %}{% static 'img/logo.webp' %}{% endif %}" alt="{{ item.product_name }}" loading="lazy">
+                          <img src="{% if item.product and item.product.display_image %}{{ item.product.display_image.url }}{% else %}{% static 'img/logo.webp' %}{% endif %}"{% img_srcset item.product.display_image "(min-width: 768px) 25vw, 50vw" %} alt="{{ item.product_name }}" loading="lazy">
                           {% endfor %}
                           {% if order.more_items %}<span class="more-items">+{{ order.more_items }}</span>{% endif %}
                         </div>
@@ -291,7 +292,7 @@
                             <div class="order-items">
                               {% for item in order.items.all %}
                               <div class="item">
-                                <img src="{% if item.product and item.product.display_image %}{{ item.product.display_image.url }}{% else %}{% static 'img/logo.webp' %}{% endif %}" alt="{{ item.product_name }}" loading="lazy">
+                                <img src="{% if item.product and item.product.display_image %}{{ item.product.display_image.url }}{% else %}{% static 'img/logo.webp' %}{% endif %}"{% img_srcset item.product.display_image "(min-width: 768px) 25vw, 50vw" %} alt="{{ item.product_name }}" loading="lazy">
                                 <div class="item-info">
                                   <h6>{% if item.product and item.product.is_active %}<a href="{{ item.product.get_absolute_url }}">{{ item.product_name }}</a>{% else %}{{ item.product_name }}{% endif %}</h6>
                                   <div class="item-meta">
@@ -408,7 +409,7 @@
                     {% with card=entry.card rating=entry.rating %}
                     <div class="wishlist-card">
                       <div class="wishlist-image">
-                        <a href="{{ card.product.get_absolute_url }}"><img src="{% if card.image %}{{ card.image.url }}{% else %}{% static 'img/logo.webp' %}{% endif %}" alt="{{ card.product.localized_name }}" loading="lazy"></a>
+                        <a href="{{ card.product.get_absolute_url }}"><img src="{% if card.image %}{{ card.image.url }}{% else %}{% static 'img/logo.webp' %}{% endif %}"{% img_srcset card.image "(min-width: 768px) 25vw, 50vw" %} alt="{{ card.product.localized_name }}" loading="lazy"></a>
                         <form method="post" action="{% url 'wishlist:toggle' card.product.pk %}" style="display: contents">
                           {% csrf_token %}
                           <input type="hidden" name="next" value="{{ tab_urls.wishlist }}">
@@ -473,7 +474,7 @@
                     {% for review in reviews %}
                     <div class="review-card" id="review-{{ review.pk }}">
                       <div class="review-header">
-                        <img src="{% if review.product.display_image %}{{ review.product.display_image.url }}{% else %}{% static 'img/logo.webp' %}{% endif %}" alt="{{ review.product.localized_name }}" class="product-image" loading="lazy">
+                        <img src="{% if review.product.display_image %}{{ review.product.display_image.url }}{% else %}{% static 'img/logo.webp' %}{% endif %}"{% img_srcset review.product.display_image "(min-width: 768px) 25vw, 50vw" %} alt="{{ review.product.localized_name }}" class="product-image" loading="lazy">
                         <div class="review-meta">
                           <h4>{% if review.product.is_active %}<a href="{{ review.product.get_absolute_url }}">{{ review.product.localized_name }}</a>{% else %}{{ review.product.localized_name }}{% endif %}</h4>
                           <div class="rating">

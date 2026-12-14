@@ -3,11 +3,11 @@ import json
 from decimal import ROUND_HALF_UP, Decimal
 
 from django.conf import settings
-from django.db.models import Q
+from django.db.models import Count, Exists, F, Max, Min, OuterRef, Q
 from django.utils import timezone
 
-from blog.homepage import _cards, _catalog
-from shop.models import Category
+from shop.models import Category, Product
+from shop.price_query import in_stock_q, price_ordering, priced_products
 
 from .availability import remaining_sizes
 from .models import SORT_CHOICES, SingleSizeOffer
@@ -25,44 +25,59 @@ def percent_off(regular, price):
 # Discounted products
 # ---------------------------------------------------------------------------
 
-def discounted_cards(currency):
-    """Cards of the products whose discount is running right now and that can be bought (in stock, priced)."""
-    products = (
-        _catalog(currency)
-        .filter(Q(special_price__isnull=False) | Q(discount_percent__isnull=False)
-                | Q(currency_prices__special_price__isnull=False))
-        .distinct()
-    )
-    return [c for c in _cards(products, currency) if c.on_sale and c.in_stock]
+def discounted_products(currency):
+    """
+    The products whose discount is running right now and that can be bought (in stock, priced), as a queryset:
+    nothing is loaded until a page of it is shown.
+    """
+    return priced_products(currency).filter(in_stock_q(), db_final__lt=F("db_regular"))
 
 
-def sort_cards(cards, sort):
-    if sort == "price_asc":
-        return sorted(cards, key=lambda c: (c.final, -c.product.pk))
-    if sort == "price_desc":
-        return sorted(cards, key=lambda c: (-c.final, -c.product.pk))
-    if sort == "newest":
-        return sorted(cards, key=lambda c: (c.product.created_at, c.product.pk), reverse=True)
-    return sorted(cards, key=lambda c: (-c.percent, -c.product.pk))      # "discount"
+def sorted_ids(products, sort):
+    """Product ids in the chosen order (unknown sort = biggest discount)."""
+    sort = sort if sort in ("price_asc", "price_desc", "newest") else "discount"
+    return products.order_by(*price_ordering(sort)).values_list("pk", flat=True)
 
 
-def category_filter(cards):
+def biggest_percent(products):
+    return int(products.aggregate(value=Max("db_percent"))["value"] or 0)
+
+
+def category_filter(products):
     """
     ([{'slug', 'name', 'count'}], {slug: {category ids it covers}}): the top-level categories that have at least
-    one of `cards`, so the visitor can narrow the deals down.
+    one of `products`, so the visitor can narrow the deals down.
     """
+    children = {}
+    for pk, parent_id in Category.objects.values_list("pk", "parent_id"):     # the whole tree in one query
+        children.setdefault(parent_id, []).append(pk)
+
+    def descendants(pk):
+        ids = {pk}
+        for child in children.get(pk, []):
+            ids |= descendants(child)
+        return ids
+
+    roots = list(Category.objects.filter(is_active=True, parent__isnull=True))
+    if not roots:
+        return [], {}
+    all_covers = {root.pk: descendants(root.pk) for root in roots}
+    counts = Product.categories.through.objects.filter(product_id__in=products.values("pk")).aggregate(
+        **{f"c{pk}": Count("product_id", distinct=True, filter=Q(category_id__in=sorted(ids)))
+           for pk, ids in all_covers.items()})
+
     chips, covers = [], {}
-    for root in Category.objects.filter(is_active=True, parent__isnull=True):
-        ids = set(root.get_descendant_ids())
-        count = sum(1 for c in cards if ids & {cat.pk for cat in c.product.categories.all()})
+    for root in roots:
+        count = counts[f"c{root.pk}"]
         if count:
-            covers[root.slug] = ids
+            covers[root.slug] = all_covers[root.pk]
             chips.append({"slug": root.slug, "name": root.localized_name, "count": count})
     return chips, covers
 
 
-def in_categories(cards, ids):
-    return [c for c in cards if ids & {cat.pk for cat in c.product.categories.all()}]
+def in_categories(products, ids):
+    links = Product.categories.through.objects.filter(product_id=OuterRef("pk"), category_id__in=sorted(ids))
+    return products.filter(Exists(links))
 
 
 # ---------------------------------------------------------------------------
@@ -105,11 +120,9 @@ def single_size_cards(currency):
 # Page-level helpers
 # ---------------------------------------------------------------------------
 
-def sale_end(cards):
+def sale_end(products):
     """The nearest product-discount end date still in the future, or None."""
-    now = timezone.now()
-    ends = [c.product.sale_ends_at for c in cards if c.product.sale_ends_at and c.product.sale_ends_at > now]
-    return min(ends) if ends else None
+    return products.aggregate(value=Min("sale_ends_at", filter=Q(sale_ends_at__gt=timezone.now())))["value"]
 
 
 def absolute_url(path):

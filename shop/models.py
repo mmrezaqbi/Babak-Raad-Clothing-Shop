@@ -470,6 +470,10 @@ class Product(models.Model):
 
     class Meta:
         ordering = ["-created_at"]
+        indexes = [
+            # the shop's default order ("newest first"), only over what visitors can see
+            models.Index(fields=["-created_at", "-id"], name="shop_product_live_newest", condition=Q(is_active=True)),
+        ]
         verbose_name = "محصول"
         verbose_name_plural = "محصولات"
 
