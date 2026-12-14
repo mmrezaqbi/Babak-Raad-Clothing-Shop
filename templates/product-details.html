@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static i18n money local_dates seo_tags %}
+{% load static i18n money local_dates seo_tags images %}
 
 {% block title %}{{ product.seo_title_or_name }} - {{ site.site_name }}{% endblock %}
 {% block meta_description %}{{ product.meta_description_or_excerpt }}{% endblock %}
@@ -247,7 +247,13 @@
               <div class="main-showcase">
                 <div class="image-zoom-container">
                   {% if gallery %}
-                  <img src="{{ gallery.0.url }}" alt="{{ gallery.0.alt }}" class="img-fluid main-product-image drift-zoom" id="main-product-image" fetchpriority="high" decoding="async" data-zoom="{{ gallery.0.url }}">
+                  {% with first=product.gallery_images.0 %}{% with file=first.0 %}
+                  {# the picture's own AVIF / WebP copies; static/js/main.js swaps src + data-zoom, the script below swaps the sources #}
+                  <picture>
+                    {% avif_source file "(min-width: 1200px) 760px, (min-width: 992px) 58vw, 100vw" %}
+                    <img src="{{ file.url }}"{% img_srcset file "(min-width: 1200px) 760px, (min-width: 992px) 58vw, 100vw" %}{% img_size file %} alt="{{ first.1 }}" class="img-fluid main-product-image drift-zoom" id="main-product-image" fetchpriority="high" decoding="async" data-zoom="{{ file|large }}">
+                  </picture>
+                  {% endwith %}{% endwith %}
                   {% else %}
                   <img src="{% static 'img/logo.webp' %}" alt="{{ product.localized_name }}" class="img-fluid main-product-image" id="main-product-image">
                   {% endif %}
@@ -263,9 +269,9 @@
 
               {% if gallery|length > 1 %}
               <div class="thumbnail-grid">
-                {% for img in gallery %}
-                <div class="thumbnail-wrapper thumbnail-item{% if forloop.first %} active{% endif %}" data-image="{{ img.url }}">
-                  <img src="{{ img.url }}" alt="{{ img.alt }}" class="img-fluid" loading="lazy">
+                {% for file, alt in product.gallery_images %}
+                <div class="thumbnail-wrapper thumbnail-item{% if forloop.first %} active{% endif %}" data-image="{{ file.url }}" {% gallery_data file %}>
+                  <img src="{{ file|thumb }}" alt="{{ alt }}" class="img-fluid" loading="lazy" decoding="async">
                 </div>
                 {% endfor %}
               </div>
@@ -586,7 +592,7 @@
       <div class="bk-sheet__drag">
         <span class="bk-sheet__handle" aria-hidden="true"></span>
         <div class="bk-sheet__head">
-          {% if gallery %}<img src="{{ gallery.0.url }}" alt="">{% endif %}
+          {% if gallery %}{% with first=product.gallery_images.0 %}<img src="{{ first.0|thumb }}" alt="" width="72" height="72" loading="lazy" decoding="async">{% endwith %}{% endif %}
           <div class="bk-sheet__info">
             <h2 id="bk-sheet-title">{{ product.localized_name }}</h2>
             {% if has_price %}<div class="bk-sheet__price">{{ final|money:currency }}{% if on_sale %}<del>{{ regular|money:currency }}</del>{% endif %}</div>{% endif %}
@@ -631,6 +637,37 @@
     if (location.hash === '#reviews') { window.addEventListener('load', function () { openReviews(); document.getElementById('reviews').scrollIntoView(); }); }
     document.querySelectorAll('.js-open-reviews').forEach(function (a) {
       a.addEventListener('click', function (e) { e.preventDefault(); openReviews(); document.getElementById('reviews').scrollIntoView({ behavior: 'smooth' }); });
+    });
+  })();
+  </script>
+  <script>
+  // main.js changes src / data-zoom when a thumbnail is clicked; the picture's WebP + AVIF source sets (and size)
+  // must follow, otherwise the browser keeps using the srcset of the first picture.
+  (function () {
+    var main = document.getElementById('main-product-image');
+    var thumbs = [].slice.call(document.querySelectorAll('.thumbnail-item'));
+    if (!main || !thumbs.length) return;
+    var SIZES = '(min-width: 1200px) 760px, (min-width: 992px) 58vw, 100vw';
+    var picture = main.parentNode && main.parentNode.tagName === 'PICTURE' ? main.parentNode : null;
+    thumbs.forEach(function (thumb) {
+      thumb.addEventListener('click', function () {
+        setTimeout(function () {                                   // after main.js has set src and data-zoom
+          var webp = thumb.getAttribute('data-srcset'), avif = thumb.getAttribute('data-avif');
+          if (webp) { main.srcset = webp; main.sizes = SIZES; } else { main.removeAttribute('srcset'); }
+          if (thumb.getAttribute('data-zoom')) main.setAttribute('data-zoom', thumb.getAttribute('data-zoom'));
+          if (thumb.getAttribute('data-width')) {
+            main.setAttribute('width', thumb.getAttribute('data-width'));
+            main.setAttribute('height', thumb.getAttribute('data-height'));
+          } else { main.removeAttribute('width'); main.removeAttribute('height'); }
+          if (!picture) return;
+          var source = picture.querySelector('source[type="image/avif"]');
+          if (avif) {
+            if (!source) { source = document.createElement('source'); source.type = 'image/avif'; picture.insertBefore(source, main); }
+            source.sizes = SIZES;
+            source.srcset = avif;
+          } else if (source) { source.removeAttribute('srcset'); }
+        }, 0);
+      });
     });
   })();
   </script>

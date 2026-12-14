@@ -20,3 +20,12 @@ location /media/ {
     add_header Cache-Control "public";
     add_header X-Content-Type-Options nosniff;          # uploads must never be guessed as HTML / JS
 }
+
+# WebP / AVIF copies made by shop/images.py. Their names never change (a replaced picture gets a new name),
+# so they can be cached for a year. Needs "image/avif avif;" in mime.types (nginx >= 1.23 has it).
+location /media/_opt/ {
+    alias /srv/babakraad/media/_opt/;
+    expires 1y;
+    add_header Cache-Control "public, immutable";
+    add_header X-Content-Type-Options nosniff;
+}

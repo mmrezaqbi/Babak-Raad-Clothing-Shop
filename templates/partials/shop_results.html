@@ -27,8 +27,8 @@
       <div class="product-card">
         <div class="product-image">
           <a href="{{ card.product.get_absolute_url }}" class="product-link" aria-label="{{ card.product.localized_name }}">
-            <img src="{% if card.image %}{{ card.image.url }}{% else %}{% static 'img/logo.webp' %}{% endif %}"{% img_srcset card.image "(min-width: 1200px) 25vw, (min-width: 768px) 33vw, 50vw" %} class="main-image img-fluid" alt="{{ card.product.localized_name }}" loading="lazy">
-            <img src="{% if item.hover %}{{ item.hover.url }}{% elif card.image %}{{ card.image.url }}{% else %}{% static 'img/logo.webp' %}{% endif %}"{% if item.hover %}{% img_srcset item.hover "(min-width: 1200px) 25vw, (min-width: 768px) 33vw, 50vw" %}{% elif card.image %}{% img_srcset card.image "(min-width: 1200px) 25vw, (min-width: 768px) 33vw, 50vw" %}{% endif %} class="hover-image img-fluid" alt="" loading="lazy">
+            <img src="{% if card.image %}{{ card.image.url }}{% else %}{% static 'img/logo.webp' %}{% endif %}"{% img_srcset card.image "(min-width: 1200px) 25vw, (min-width: 768px) 33vw, 50vw" %} class="main-image img-fluid" alt="{{ card.product.localized_name }}"{% if forloop.counter0 < 2 %} fetchpriority="high" decoding="async"{% else %} loading="lazy" decoding="async"{% endif %}>
+            <img src="{% if item.hover %}{{ item.hover.url }}{% elif card.image %}{{ card.image.url }}{% else %}{% static 'img/logo.webp' %}{% endif %}"{% if item.hover %}{% img_srcset item.hover "(min-width: 1200px) 25vw, (min-width: 768px) 33vw, 50vw" %}{% elif card.image %}{% img_srcset card.image "(min-width: 1200px) 25vw, (min-width: 768px) 33vw, 50vw" %}{% endif %} class="hover-image img-fluid" alt="" loading="lazy" decoding="async">
           </a>
           <div class="product-overlay">
             <div class="product-actions">

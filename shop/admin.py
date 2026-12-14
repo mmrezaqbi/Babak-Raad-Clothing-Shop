@@ -1,3 +1,5 @@
+import re
+
 from django import forms
 from django.contrib import admin, messages
 from django.forms.models import BaseInlineFormSet
@@ -13,8 +15,34 @@ class ProductPriceInline(admin.TabularInline):
     max_num = len(FOREIGN_CURRENCY_CHOICES)
 
 
+FILENAME_ALT = re.compile(r"^\s*(img|dsc|image|photo|screenshot|whatsapp)?[\s_\-]*\d*[\w\-. ]*\.(jpe?g|png|webp|avif|gif)\s*$|^\s*(img|dsc)[_\- ]?\d+\s*$", re.I)
+
+
+class ProductImageForm(forms.ModelForm):
+    """A picture's alt text is what Google Images and screen readers read: reject file names, warn about empty ones."""
+
+    class Meta:
+        model = ProductImage
+        fields = "__all__"
+
+    def clean(self):
+        data = super().clean()
+        for alt_field in ("alt_text", "alt_text_en", "alt_text_ar"):
+            alt = (data.get(alt_field) or "").strip()
+            if alt and FILENAME_ALT.match(alt):
+                self.add_error(alt_field, "متن جایگزین (alt) نباید نام فایل باشد؛ تصویر را در یک جمله کوتاه توصیف کنید (مثلاً «ست ورزشی زیتونی، نمای جلو»).")
+        return data
+
+    def missing_alt(self):
+        """Languages that have a picture but no alt text of their own (the product name is shown instead)."""
+        data = getattr(self, "cleaned_data", {})
+        pairs = (("image", "alt_text", "فارسی"), ("image_en", "alt_text_en", "English"), ("image_ar", "alt_text_ar", "العربية"))
+        return [label for image, alt, label in pairs if data.get(image) and not (data.get(alt) or "").strip()]
+
+
 class ProductImageInline(admin.TabularInline):
     model = ProductImage
+    form = ProductImageForm
     extra = 1
     fields = ("image", "alt_text", "order", "image_en", "alt_text_en", "image_ar", "alt_text_ar")
 
@@ -116,6 +144,12 @@ class ProductAdmin(admin.ModelAdmin):
 
     def save_related(self, request, form, formsets, change):
         super().save_related(request, form, formsets, change)
+        gallery = [f for formset in formsets if formset.model is ProductImage for f in formset.forms
+                   if f.has_changed() and not f.cleaned_data.get("DELETE")]
+        without_alt = sum(1 for f in gallery if f.missing_alt())
+        if without_alt:
+            self.message_user(request, f"{without_alt} تصویر گالری متن جایگزین (alt) ندارد؛ به‌جای آن نام محصول نمایش داده می‌شود. "
+                                       "برای سئوی تصاویر برای هر عکس یک توضیح کوتاه بنویسید.", messages.WARNING)
         r = auto_variants(form.instance, form.cleaned_data.get("sizes", []), form.cleaned_data.get("colors", []),
                           form.initial.get("sizes", []), form.initial.get("colors", []))
         if r["created"]:

@@ -20,7 +20,7 @@ from django.urls import reverse
 from django.utils import timezone, translation
 from PIL import Image
 
-from .images import derivative_name, derivatives
+from .images import avif_derivatives, derivative_name, derivatives
 from .models import Category, Color, Product, ProductPrice, ProductVariant, Size
 from .price_query import priced_products
 
@@ -124,7 +124,7 @@ class CatalogueScaleTests(TestCase):
 
 
 class ImageOptimisationTests(TestCase):
-    def test_saving_a_product_makes_small_webp_copies(self):
+    def test_saving_a_product_makes_small_webp_and_avif_copies(self):
         media = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, media, ignore_errors=True)
         buffer = BytesIO()
@@ -134,7 +134,8 @@ class ImageOptimisationTests(TestCase):
                 name="x", slug="x", sku="X", price=1,
                 featured_image=SimpleUploadedFile("photo.jpg", buffer.getvalue(), "image/jpeg"))
             file = item.featured_image
-            self.assertEqual([width for _, width in derivatives(file)], [400, 800])
+            self.assertEqual([width for _, width in derivatives(file)], [400, 800, 1200, 1600])
+            self.assertEqual([width for _, width in avif_derivatives(file)], [800, 1200, 1600])
             with file.storage.open(derivative_name(file.name, 400)) as small:
                 self.assertEqual(Image.open(small).size, (400, 500))
             self.assertContains(self.client.get(reverse("shop:list")), f"{file.url}.400.webp".replace(

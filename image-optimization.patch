@@ -1,0 +1,928 @@
+diff --git a/deploy/nginx.conf.example b/deploy/nginx.conf.example
+index c2cb891..6036f47 100644
+--- a/deploy/nginx.conf.example
++++ b/deploy/nginx.conf.example
+@@ -20,3 +20,12 @@ location /media/ {
+     add_header Cache-Control "public";
+     add_header X-Content-Type-Options nosniff;          # uploads must never be guessed as HTML / JS
+ }
++
++# WebP / AVIF copies made by shop/images.py. Their names never change (a replaced picture gets a new name),
++# so they can be cached for a year. Needs "image/avif avif;" in mime.types (nginx >= 1.23 has it).
++location /media/_opt/ {
++    alias /srv/babakraad/media/_opt/;
++    expires 1y;
++    add_header Cache-Control "public, immutable";
++    add_header X-Content-Type-Options nosniff;
++}
+diff --git a/env.example b/env.example
+index 6d73539..98454a7 100644
+--- a/env.example
++++ b/env.example
+@@ -36,3 +36,6 @@ DB_PORT=5432
+ # STATIC_MANIFEST=True                   # hashed + pre-gzipped static files (run collectstatic afterwards)
+ # STATIC_URL=https://cdn.example.com/static/
+ # MEDIA_URL=https://cdn.example.com/media/
++
++# --- Pictures ---
++# IMAGE_AVIF=False                       # skip the AVIF copies (faster saves in the panel on a weak server)
+diff --git a/shop/admin.py b/shop/admin.py
+index fee4142..2515491 100644
+--- a/shop/admin.py
++++ b/shop/admin.py
+@@ -1,3 +1,5 @@
++import re
++
+ from django import forms
+ from django.contrib import admin, messages
+ from django.forms.models import BaseInlineFormSet
+@@ -13,8 +15,34 @@ class ProductPriceInline(admin.TabularInline):
+     max_num = len(FOREIGN_CURRENCY_CHOICES)
+ 
+ 
++FILENAME_ALT = re.compile(r"^\s*(img|dsc|image|photo|screenshot|whatsapp)?[\s_\-]*\d*[\w\-. ]*\.(jpe?g|png|webp|avif|gif)\s*$|^\s*(img|dsc)[_\- ]?\d+\s*$", re.I)
++
++
++class ProductImageForm(forms.ModelForm):
++    """A picture's alt text is what Google Images and screen readers read: reject file names, warn about empty ones."""
++
++    class Meta:
++        model = ProductImage
++        fields = "__all__"
++
++    def clean(self):
++        data = super().clean()
++        for alt_field in ("alt_text", "alt_text_en", "alt_text_ar"):
++            alt = (data.get(alt_field) or "").strip()
++            if alt and FILENAME_ALT.match(alt):
++                self.add_error(alt_field, "متن جایگزین (alt) نباید نام فایل باشد؛ تصویر را در یک جمله کوتاه توصیف کنید (مثلاً «ست ورزشی زیتونی، نمای جلو»).")
++        return data
++
++    def missing_alt(self):
++        """Languages that have a picture but no alt text of their own (the product name is shown instead)."""
++        data = getattr(self, "cleaned_data", {})
++        pairs = (("image", "alt_text", "فارسی"), ("image_en", "alt_text_en", "English"), ("image_ar", "alt_text_ar", "العربية"))
++        return [label for image, alt, label in pairs if data.get(image) and not (data.get(alt) or "").strip()]
++
++
+ class ProductImageInline(admin.TabularInline):
+     model = ProductImage
++    form = ProductImageForm
+     extra = 1
+     fields = ("image", "alt_text", "order", "image_en", "alt_text_en", "image_ar", "alt_text_ar")
+ 
+@@ -116,6 +144,12 @@ class ProductAdmin(admin.ModelAdmin):
+ 
+     def save_related(self, request, form, formsets, change):
+         super().save_related(request, form, formsets, change)
++        gallery = [f for formset in formsets if formset.model is ProductImage for f in formset.forms
++                   if f.has_changed() and not f.cleaned_data.get("DELETE")]
++        without_alt = sum(1 for f in gallery if f.missing_alt())
++        if without_alt:
++            self.message_user(request, f"{without_alt} تصویر گالری متن جایگزین (alt) ندارد؛ به‌جای آن نام محصول نمایش داده می‌شود. "
++                                       "برای سئوی تصاویر برای هر عکس یک توضیح کوتاه بنویسید.", messages.WARNING)
+         r = auto_variants(form.instance, form.cleaned_data.get("sizes", []), form.cleaned_data.get("colors", []),
+                           form.initial.get("sizes", []), form.initial.get("colors", []))
+         if r["created"]:
+diff --git a/shop/apps.py b/shop/apps.py
+index 22cebaf..3236246 100644
+--- a/shop/apps.py
++++ b/shop/apps.py
+@@ -5,12 +5,15 @@ class ShopConfig(AppConfig):
+     name = 'shop'
+ 
+     def ready(self):
+-        from django.db.models.signals import post_save
++        from django.db.models.signals import post_delete, post_save, pre_save
+ 
+         from .facet_cache import connect_signals
+-        from .images import OPTIMIZED_MODELS, optimize_on_save
++        from .images import OPTIMIZED_MODELS, delete_copies_on_delete, optimize_on_save, prepare_on_save
+ 
+         connect_signals()
+ 
+         for label in OPTIMIZED_MODELS:
++            # shrink a new upload before it is stored, make the WebP / AVIF copies after, remove them with the picture
++            pre_save.connect(prepare_on_save, sender=label, dispatch_uid=f"prepare-images-{label}")
+             post_save.connect(optimize_on_save, sender=label, dispatch_uid=f"optimize-images-{label}")
++            post_delete.connect(delete_copies_on_delete, sender=label, dispatch_uid=f"delete-image-copies-{label}")
+diff --git a/shop/images.py b/shop/images.py
+index 2c8e711..420173d 100644
+--- a/shop/images.py
++++ b/shop/images.py
+@@ -1,55 +1,142 @@
+ """
+-Smaller WebP copies of uploaded pictures.
++Lighter copies of uploaded pictures, so visitors never download a 5 MB original on a phone.
+ 
+-Phones then download a 400 / 800 px file instead of the original upload. The copies live in
+-MEDIA_ROOT/_opt/ (the originals are never touched). They are made when a picture is saved in the panel,
+-and for pictures that are already there with:  python manage.py optimize_images
++Per picture, in MEDIA_ROOT/_opt/ (the stored original is only replaced by the upload step below):
++    <name>.<width>.webp    400 / 800 / 1200 / 1600 px   every browser; used in srcset of <img>
++    <name>.<width>.avif    800 / 1200 / 1600 px         about 30 % smaller again; used through <picture>
++They are made when a picture is saved in the panel, and for pictures that are already there with:
++    python manage.py optimize_images
+ Pages fall back to the original while a picture has no copy.
++
++Two more rules live here:
++  * Upload: a picture wider than MAX_ORIGINAL_SIDE px or heavier than RECOMPRESS_ABOVE bytes is re-saved
++    smaller before it is stored (EXIF rotation applied, GPS / camera data dropped, colour profile kept).
++  * Clean-up: the copies of a picture are deleted with it, or when it is replaced by another upload.
++
++AVIF can be switched off (slower saves on a weak server) with  IMAGE_AVIF=False  in .env.
+ """
+ import logging
++import os
+ from io import BytesIO
+ 
+ from django.core.files.base import ContentFile
+ from django.db.models import ImageField
+-from PIL import Image, ImageOps
++from PIL import Image, ImageOps, features
+ 
+ log = logging.getLogger(__name__)
+ 
+-WIDTHS = (400, 800)
+-QUALITY = 80
++WIDTHS = (400, 800, 1200, 1600)          # WebP ladder
++AVIF_WIDTHS = (800, 1200, 1600)          # AVIF only where its saving is worth the extra file
++WEBP_QUALITY = 80
++AVIF_QUALITY = 50
++AVIF_SPEED = 8                           # 0 = slowest / smallest, 10 = fastest: 8 keeps a save in the panel quick
++
++MAX_ORIGINAL_SIDE = 2400                 # px; enough for the 3x zoom of the product page
++RECOMPRESS_ABOVE = 1_500_000             # bytes
++JPEG_QUALITY = 85
++
++_PREVIOUS = {width: (WIDTHS[i - 1] if i else 0) for i, width in enumerate(WIDTHS)}
++
++
++def avif_enabled():
++    return os.environ.get("IMAGE_AVIF", "True").lower() in ("1", "true", "yes") and features.check("avif")
++
+ 
++def derivative_name(name, width, fmt="webp"):
++    return f"_opt/{name}.{width}.{fmt}"
+ 
+-def derivative_name(name, width):
+-    return f"_opt/{name}.{width}.webp"
++
++# ---------------------------------------------------------------------------------------------------------
++# Reading
++# ---------------------------------------------------------------------------------------------------------
++
++def _to_srgb(image):
++    """
++    Colours of the picture in sRGB, which is what browsers assume for a file without a profile. Phones shoot in
++    Display P3 and photographers in Adobe RGB: without this a dark olive turns grey. Returns RGB or RGBA.
++    """
++    has_alpha = "A" in image.getbands()
++    profile = image.info.get("icc_profile")
++    if profile and image.mode in ("RGB", "RGBA", "CMYK"):
++        try:
++            from PIL import ImageCms
++            source = ImageCms.ImageCmsProfile(BytesIO(profile))
++            if not ImageCms.getProfileDescription(source).strip().lower().startswith("srgb"):
++                alpha = image.getchannel("A") if has_alpha else None
++                base = image.convert("RGB") if image.mode == "RGBA" else image
++                converted = ImageCms.profileToProfile(base, source, ImageCms.createProfile("sRGB"), outputMode="RGB")
++                if alpha is not None:
++                    converted.putalpha(alpha)
++                return converted
++        except Exception:                      # an odd profile must not lose the picture: use it as it is
++            log.debug("Colour profile not applied", exc_info=True)
++    if image.mode in ("RGB", "RGBA"):
++        return image
++    return image.convert("RGBA" if has_alpha or "transparency" in image.info else "RGB")
++
++
++def _load(storage, name):
++    """The picture as an RGB / RGBA Image, upright; None for animations (kept as they are)."""
++    with storage.open(name, "rb") as source:
++        image = Image.open(source)
++        if getattr(image, "is_animated", False):
++            return None
++        image = ImageOps.exif_transpose(image)
++        image.load()
++    return _to_srgb(image)
++
++
++def dimensions(file):
++    """(width, height) of the stored picture, read from the file header only; None when unknown."""
++    if not file or not getattr(file, "name", ""):
++        return None
++    try:
++        with file.storage.open(file.name, "rb") as source:
++            return Image.open(source).size
++    except Exception:
++        return None
++
++
++# ---------------------------------------------------------------------------------------------------------
++# Copies
++# ---------------------------------------------------------------------------------------------------------
++
++def _encode(image, fmt, width):
++    copy = image.copy()
++    copy.thumbnail((width, width * 4), Image.Resampling.LANCZOS)      # never enlarges
++    buffer = BytesIO()
++    if fmt == "avif":
++        copy.save(buffer, "AVIF", quality=AVIF_QUALITY, speed=AVIF_SPEED)
++    else:
++        copy.save(buffer, "WEBP", quality=WEBP_QUALITY, method=4)
++    return buffer.getvalue()
++
++
++def _plan(storage, name):
++    """[(format, width)] of the copies that do not exist yet (before the picture's own width is known)."""
++    plan = [("webp", w) for w in WIDTHS]
++    if avif_enabled():
++        plan += [("avif", w) for w in AVIF_WIDTHS]
++    return [(fmt, w) for fmt, w in plan if not storage.exists(derivative_name(name, w, fmt))]
+ 
+ 
+ def make_derivatives(file):
+-    """Create the missing WebP copies of one image field file; returns how many were written."""
++    """Create the missing WebP / AVIF copies of one image field file; returns how many were written."""
+     if not file or not getattr(file, "name", ""):
+         return 0
+     storage, name = file.storage, file.name
+-    missing = [w for w in WIDTHS if not storage.exists(derivative_name(name, w))]
++    missing = _plan(storage, name)
+     if not missing or not storage.exists(name):
+         return 0
+     try:
+-        with storage.open(name, "rb") as source:
+-            image = Image.open(source)
+-            if getattr(image, "is_animated", False):       # keep animations as they are
+-                return 0
+-            image = ImageOps.exif_transpose(image)
+-            image.load()
+-        if image.mode not in ("RGB", "RGBA"):
+-            image = image.convert("RGBA" if "transparency" in image.info or "A" in image.mode else "RGB")
+-
++        image = _load(storage, name)
++        if image is None:
++            return 0
+         written = 0
+-        for width in missing:
+-            if width != WIDTHS[0] and image.width <= WIDTHS[0]:
+-                continue                                    # nothing bigger to offer
+-            copy = image.copy()
+-            copy.thumbnail((width, width * 4), Image.Resampling.LANCZOS)      # never enlarges
+-            buffer = BytesIO()
+-            copy.save(buffer, "WEBP", quality=QUALITY, method=4)
+-            storage.save(derivative_name(name, width), ContentFile(buffer.getvalue()))
++        for fmt, width in missing:
++            if image.width <= _PREVIOUS[width]:
++                continue                                    # nothing bigger than the step below to offer
++            storage.save(derivative_name(name, width, fmt), ContentFile(_encode(image, fmt, width)))
+             written += 1
+         return written
+     except Exception:        # a broken or unsupported file must never break saving a product
+@@ -57,35 +144,154 @@ def make_derivatives(file):
+         return 0
+ 
+ 
+-def derivatives(file):
+-    """[(url, width)] of the copies that exist."""
++def _existing(file, widths, fmt):
+     if not file or not getattr(file, "name", ""):
+         return []
+     found = []
+-    for width in WIDTHS:
+-        name = derivative_name(file.name, width)
++    for width in widths:
++        name = derivative_name(file.name, width, fmt)
+         if file.storage.exists(name):
+             found.append((file.storage.url(name), width))
+     return found
+ 
+ 
++def derivatives(file):
++    """[(url, width)] of the WebP copies that exist."""
++    return _existing(file, WIDTHS, "webp")
++
++
++def avif_derivatives(file):
++    """[(url, width)] of the AVIF copies that exist."""
++    return _existing(file, AVIF_WIDTHS, "avif")
++
++
+ def small_url(file):
+     """URL of the smallest copy, or of the original when there is none."""
+     copies = derivatives(file)
+     return copies[0][0] if copies else file.url
+ 
+ 
++def large_url(file):
++    """URL of the largest copy (zoom), or of the original when there is none."""
++    copies = derivatives(file)
++    return copies[-1][0] if copies else file.url
++
++
++def delete_derivatives(storage, name):
++    for fmt, widths in (("webp", WIDTHS), ("avif", AVIF_WIDTHS)):
++        for width in widths:
++            try:
++                storage.delete(derivative_name(name, width, fmt))
++            except Exception:
++                log.warning("Could not delete %s", derivative_name(name, width, fmt), exc_info=False)
++
++
++# ---------------------------------------------------------------------------------------------------------
++# Upload: store a lighter original
++# ---------------------------------------------------------------------------------------------------------
++
++def compress_upload(file):
++    """
++    A ContentFile with a lighter copy of a freshly uploaded picture, or None to store it as it is.
++    Only JPEG / PNG / WebP photos that are too wide or too heavy are touched; animations, AVIF, GIF and icons are not.
++    The new file is never bigger than the upload.
++    """
++    upload = file.file
++    try:
++        upload.seek(0)
++        size = getattr(upload, "size", None) or len(upload.read())
++        upload.seek(0)
++        image = Image.open(upload)
++        kind = image.format
++        if kind not in ("JPEG", "MPO", "PNG", "WEBP") or getattr(image, "is_animated", False):
++            return None
++        too_wide = max(image.size) > MAX_ORIGINAL_SIDE
++        if not too_wide and size <= RECOMPRESS_ABOVE:
++            return None
++
++        profile = image.info.get("icc_profile")
++        image = ImageOps.exif_transpose(image)
++        image.load()
++        if too_wide:
++            image.thumbnail((MAX_ORIGINAL_SIDE, MAX_ORIGINAL_SIDE), Image.Resampling.LANCZOS)
++
++        stem, extension = os.path.splitext(file.name)
++        buffer = BytesIO()
++        if kind in ("JPEG", "MPO") or (kind == "PNG" and "A" not in image.getbands() and "transparency" not in image.info):
++            # an opaque PNG photo is far smaller as JPEG
++            if kind == "PNG":
++                extension = ".jpg"
++            if image.mode not in ("RGB", "L"):
++                image = image.convert("RGB")
++            image.save(buffer, "JPEG", quality=JPEG_QUALITY, optimize=True, progressive=True, icc_profile=profile)
++        elif kind == "PNG":
++            image.save(buffer, "PNG", optimize=True, icc_profile=profile)
++        else:
++            image.save(buffer, "WEBP", quality=JPEG_QUALITY, method=4, icc_profile=profile)
++
++        data = buffer.getvalue()
++        if not too_wide and len(data) >= size:
++            return None                                      # no gain: keep the upload
++        return ContentFile(data, name=stem + extension)
++    except Exception:
++        log.warning("Could not compress upload %s", getattr(file, "name", ""), exc_info=False)
++        return None
++    finally:
++        try:
++            upload.seek(0)
++        except Exception:
++            pass
++
++
++# ---------------------------------------------------------------------------------------------------------
++# Signals (connected in shop/apps.py)
++# ---------------------------------------------------------------------------------------------------------
++
+ def image_fields(model):
+     return [f.name for f in model._meta.get_fields() if isinstance(f, ImageField)]
+ 
+ 
+-def optimize_on_save(sender, instance, raw=False, update_fields=None, **kwargs):
+-    """post_save receiver (connected in shop/apps.py)."""
++def prepare_on_save(sender, instance, raw=False, update_fields=None, **kwargs):
++    """pre_save: shrink new uploads and remember the pictures they replace."""
+     if raw:
+         return
++    instance._replaced_images = []
+     for field in image_fields(sender):
++        if update_fields is not None and field not in update_fields:
++            continue
++        file = getattr(instance, field)
++        if not file or getattr(file, "_committed", True):
++            continue                                         # empty, or the stored file is unchanged
++        if instance.pk:
++            old = sender._default_manager.filter(pk=instance.pk).values_list(field, flat=True).first()
++            if old:
++                instance._replaced_images.append((field, old))
++        lighter = compress_upload(file)
++        if lighter is not None:
++            setattr(instance, field, lighter)
++
++
++def optimize_on_save(sender, instance, raw=False, update_fields=None, **kwargs):
++    """post_save: make the copies, and delete the ones of a picture that was replaced."""
++    if raw:
++        return
++    fields = image_fields(sender)
++    for field in fields:
+         if update_fields is None or field in update_fields:
+             make_derivatives(getattr(instance, field))
++    current = {getattr(instance, f).name for f in fields if getattr(instance, f)}
++    for field, old in getattr(instance, "_replaced_images", ()):
++        if old not in current:
++            delete_derivatives(sender._meta.get_field(field).storage, old)
++    instance._replaced_images = []
++
++
++def delete_copies_on_delete(sender, instance, **kwargs):
++    """post_delete: the copies go with the picture's row."""
++    for field in image_fields(sender):
++        file = getattr(instance, field)
++        if file and file.name:
++            delete_derivatives(file.storage, file.name)
+ 
+ 
+ OPTIMIZED_MODELS = ("shop.Product", "shop.ProductImage", "shop.Category", "blog.Article")
+diff --git a/shop/management/commands/optimize_images.py b/shop/management/commands/optimize_images.py
+index 23674f4..44a23bf 100644
+--- a/shop/management/commands/optimize_images.py
++++ b/shop/management/commands/optimize_images.py
+@@ -1,18 +1,24 @@
+ from django.apps import apps
+ from django.core.management.base import BaseCommand
+ 
+-from shop.images import OPTIMIZED_MODELS, image_fields, make_derivatives
++from shop.images import OPTIMIZED_MODELS, avif_enabled, image_fields, make_derivatives
+ 
+ 
+ class Command(BaseCommand):
+-    help = "Create the small WebP copies of the pictures that are already uploaded (safe to run again)."
++    help = ("Create the WebP / AVIF copies (400 - 1600 px) of the pictures that are already uploaded. "
++            "Safe to run again: only missing copies are made. Run it once after an update that adds sizes or AVIF.")
+ 
+     def handle(self, *args, **options):
+-        written = 0
++        written = pictures = 0
+         for label in OPTIMIZED_MODELS:
+             model = apps.get_model(label)
+             fields = image_fields(model)
+             for instance in model.objects.all().iterator():
+                 for field in fields:
+-                    written += make_derivatives(getattr(instance, field))
+-        self.stdout.write(f"{written} WebP files written.")
++                    file = getattr(instance, field)
++                    if not file:
++                        continue
++                    pictures += 1
++                    written += make_derivatives(file)
++        self.stdout.write(f"{pictures} pictures checked, {written} copies written"
++                          f"{'' if avif_enabled() else ' (AVIF is off: IMAGE_AVIF=False or no AVIF support in Pillow)'}.")
+diff --git a/shop/templatetags/images.py b/shop/templatetags/images.py
+index cabd61b..7d7b08f 100644
+--- a/shop/templatetags/images.py
++++ b/shop/templatetags/images.py
+@@ -1,19 +1,63 @@
+ from django import template
+-from django.utils.html import format_html
++from django.utils.html import conditional_escape, format_html
++from django.utils.safestring import mark_safe
+ 
+-from shop.images import derivatives, small_url
++from shop.images import avif_derivatives, derivatives, dimensions, large_url, small_url
+ 
+ register = template.Library()
+ 
+ 
++def _srcset(copies):
++    return ", ".join(f"{url} {width}w" for url, width in copies)
++
++
+ @register.simple_tag
+ def img_srcset(file, sizes):
+     """` srcset="..." sizes="..."` for an <img>, or nothing while the picture has no smaller copies."""
+     copies = derivatives(file)
+     if not copies:
+         return ""
+-    srcset = ", ".join(f"{url} {width}w" for url, width in copies)
+-    return format_html(' srcset="{}" sizes="{}"', srcset, sizes)
++    return format_html(' srcset="{}" sizes="{}"', _srcset(copies), sizes)
++
++
++@register.simple_tag
++def avif_source(file, sizes):
++    """`<source type="image/avif" ...>` for the start of a <picture>, or nothing while there is no AVIF copy."""
++    copies = avif_derivatives(file)
++    if not copies:
++        return ""
++    return format_html('<source type="image/avif" srcset="{}" sizes="{}">', _srcset(copies), sizes)
++
++
++@register.simple_tag
++def img_size(file):
++    """` width="W" height="H"` of the real picture: the browser reserves the space before it loads (no layout shift)."""
++    size = dimensions(file)
++    return format_html(' width="{}" height="{}"', *size) if size else ""
++
++
++@register.simple_tag
++def gallery_data(file):
++    """
++    data-* attributes of a gallery thumbnail, read by static/js/main.js and the product page script when the
++    big picture is swapped: the original (zoom copy), the WebP and AVIF source sets and the picture's size.
++    """
++    parts = [format_html('data-zoom="{}"', large_url(file))]
++    webp, avif = derivatives(file), avif_derivatives(file)
++    if webp:
++        parts.append(format_html('data-srcset="{}"', _srcset(webp)))
++    if avif:
++        parts.append(format_html('data-avif="{}"', _srcset(avif)))
++    size = dimensions(file)
++    if size:
++        parts.append(format_html('data-width="{}" data-height="{}"', *size))
++    return mark_safe(" ".join(conditional_escape(p) for p in parts))
++
++
++@register.filter
++def large(file):
++    """URL of the largest copy (the zoom picture), or of the original when there is none."""
++    return large_url(file) if file else ""
+ 
+ 
+ @register.filter
+diff --git a/shop/test_images.py b/shop/test_images.py
+new file mode 100644
+index 0000000..3407adf
+--- /dev/null
++++ b/shop/test_images.py
+@@ -0,0 +1,239 @@
++"""
++Pictures: WebP / AVIF copies, lighter originals on upload, clean-up, and the markup of the product page.
++
++    python manage.py test shop.test_images
++"""
++import shutil
++import tempfile
++from decimal import Decimal
++from io import BytesIO, StringIO
++
++from django.core.files.uploadedfile import SimpleUploadedFile
++from django.test import TestCase, override_settings
++from django.urls import reverse
++from django.utils import translation
++from PIL import Image
++
++from . import images
++from .admin import FILENAME_ALT
++from .models import Product, ProductImage
++
++
++def jpeg(size=(1600, 2000), colour="olive", **options):
++    buffer = BytesIO()
++    Image.new("RGB", size, colour).save(buffer, "JPEG", **options)
++    return buffer.getvalue()
++
++
++def noisy_jpeg(size):
++    """A photo-like picture (random noise does not compress), so the file is heavy."""
++    import os
++    image = Image.frombytes("RGB", size, os.urandom(size[0] * size[1] * 3))
++    buffer = BytesIO()
++    image.save(buffer, "JPEG", quality=95)
++    return buffer.getvalue()
++
++
++class MediaCase(TestCase):
++    def setUp(self):
++        media = tempfile.mkdtemp()
++        self.addCleanup(shutil.rmtree, media, ignore_errors=True)
++        override = override_settings(MEDIA_ROOT=media)
++        override.enable()
++        self.addCleanup(override.disable)
++        self.addCleanup(translation.activate, "fa")
++
++    def product(self, data, name="photo.jpg", **extra):
++        return Product.objects.create(name="x", slug="x", sku="X", price=Decimal("1"),
++                                      featured_image=SimpleUploadedFile(name, data, "image/jpeg"), **extra)
++
++
++class CopiesTests(MediaCase):
++    def test_ladder_depends_on_the_picture_width(self):
++        small = self.product(jpeg((300, 400)), "small.jpg").featured_image
++        self.assertEqual([w for _, w in images.derivatives(small)], [400])     # 300 px: only the first step
++        mid = Product.objects.create(name="m", slug="m", sku="M", price=1,
++                                     featured_image=SimpleUploadedFile("mid.jpg", jpeg((1000, 1250)), "image/jpeg")).featured_image
++        self.assertEqual([w for _, w in images.derivatives(mid)], [400, 800, 1200])      # 1000 px: no 1600
++        self.assertEqual([w for _, w in images.avif_derivatives(mid)], [800, 1200])
++
++    def test_avif_copy_is_a_real_avif(self):
++        file = self.product(jpeg()).featured_image
++        with file.storage.open(images.derivative_name(file.name, 800, "avif")) as source:
++            image = Image.open(source)
++            self.assertEqual((image.format, image.size), ("AVIF", (800, 1000)))
++
++    def test_avif_can_be_switched_off(self):
++        with unittest_env("IMAGE_AVIF", "False"):
++            file = self.product(jpeg()).featured_image
++        self.assertEqual(images.avif_derivatives(file), [])
++        self.assertEqual(len(images.derivatives(file)), 4)
++
++    def test_plain_srgb_colours_are_kept(self):
++        data = jpeg((900, 900), (107, 142, 35))
++        file = self.product(data).featured_image
++        with file.storage.open(images.derivative_name(file.name, 400)) as source:
++            r, g, b = Image.open(source).convert("RGB").getpixel((10, 10))
++        self.assertAlmostEqual(r, 107, delta=6)
++        self.assertAlmostEqual(g, 142, delta=6)
++        self.assertAlmostEqual(b, 35, delta=8)
++
++    def test_command_creates_missing_copies_and_is_repeatable(self):
++        from django.core.management import call_command
++        file = self.product(jpeg()).featured_image
++        images.delete_derivatives(file.storage, file.name)
++        self.assertEqual(images.derivatives(file), [])
++        call_command("optimize_images", stdout=StringIO())
++        self.assertEqual(len(images.derivatives(file)), 4)
++        self.assertEqual(images.make_derivatives(file), 0)
++
++
++class UploadTests(MediaCase):
++    def test_a_huge_photo_is_stored_smaller(self):
++        data = jpeg((4000, 3000), quality=95)
++        item = self.product(data)
++        stored = item.featured_image
++        with stored.storage.open(stored.name) as source:
++            self.assertEqual(max(Image.open(source).size), images.MAX_ORIGINAL_SIDE)
++        self.assertLess(stored.size, len(data))
++
++    def test_a_normal_photo_is_stored_untouched(self):
++        data = jpeg((1600, 2000))
++        item = self.product(data)
++        with item.featured_image.storage.open(item.featured_image.name) as source:
++            self.assertEqual(source.read(), data)
++
++    def test_a_heavy_photo_within_the_size_limit_is_recompressed(self):
++        data = noisy_jpeg((1400, 1400))
++        self.assertGreater(len(data), images.RECOMPRESS_ABOVE)
++        item = self.product(data)
++        self.assertLess(item.featured_image.size, len(data))
++
++    def test_exif_rotation_is_applied_and_gps_dropped(self):
++        image = Image.new("RGB", (3000, 2000), "olive")
++        exif = Image.Exif()
++        exif[0x0112] = 6                                     # rotate 90 degrees when shown
++        exif[0x010F] = "SecretCam"
++        buffer = BytesIO()
++        image.save(buffer, "JPEG", exif=exif)
++        item = self.product(buffer.getvalue())
++        with item.featured_image.storage.open(item.featured_image.name) as source:
++            stored = Image.open(source)
++            self.assertEqual(stored.size[0] < stored.size[1], True)          # now upright
++            self.assertNotIn(0x010F, stored.getexif())
++
++    def test_opaque_png_photo_becomes_jpeg_but_transparent_png_stays_png(self):
++        buffer = BytesIO()
++        Image.new("RGB", (3000, 2000), "olive").save(buffer, "PNG")
++        opaque = Product.objects.create(name="o", slug="o", sku="O", price=1,
++                                        featured_image=SimpleUploadedFile("a.png", buffer.getvalue(), "image/png"))
++        self.assertTrue(opaque.featured_image.name.endswith(".jpg"))
++        buffer = BytesIO()
++        Image.new("RGBA", (3000, 2000), (0, 0, 0, 0)).save(buffer, "PNG")
++        clear = Product.objects.create(name="c", slug="c", sku="C", price=1,
++                                       featured_image=SimpleUploadedFile("b.png", buffer.getvalue(), "image/png"))
++        self.assertTrue(clear.featured_image.name.endswith(".png"))
++
++    def test_animated_gif_is_left_alone(self):
++        frames = [Image.new("P", (3000, 3000), i) for i in range(2)]
++        buffer = BytesIO()
++        frames[0].save(buffer, "GIF", save_all=True, append_images=frames[1:])
++        item = Product.objects.create(name="g", slug="g", sku="G", price=1,
++                                      featured_image=SimpleUploadedFile("a.gif", buffer.getvalue(), "image/gif"))
++        with item.featured_image.storage.open(item.featured_image.name) as source:
++            self.assertEqual(Image.open(source).size, (3000, 3000))
++
++
++class CleanUpTests(MediaCase):
++    def test_copies_are_deleted_with_the_product(self):
++        item = self.product(jpeg())
++        file = item.featured_image
++        self.assertTrue(file.storage.exists(images.derivative_name(file.name, 400)))
++        item.delete()
++        self.assertFalse(file.storage.exists(images.derivative_name(file.name, 400)))
++        self.assertFalse(file.storage.exists(images.derivative_name(file.name, 800, "avif")))
++
++    def test_copies_of_a_replaced_picture_are_deleted(self):
++        item = self.product(jpeg(colour="olive"), "first.jpg")
++        first = item.featured_image.name
++        storage = item.featured_image.storage
++        item.featured_image = SimpleUploadedFile("second.jpg", jpeg(colour="navy"), "image/jpeg")
++        item.save()
++        self.assertNotEqual(item.featured_image.name, first)
++        self.assertFalse(storage.exists(images.derivative_name(first, 400)))
++        self.assertTrue(storage.exists(images.derivative_name(item.featured_image.name, 400)))
++
++    def test_saving_without_a_new_picture_keeps_the_copies(self):
++        item = self.product(jpeg())
++        name = item.featured_image.name
++        item.name = "renamed"
++        item.save()
++        self.assertTrue(item.featured_image.storage.exists(images.derivative_name(name, 400)))
++
++
++class ProductPageMarkupTests(MediaCase):
++    def page(self, item):
++        with translation.override("fa"):
++            return self.client.get(item.get_absolute_url())
++
++    def test_main_picture_has_avif_webp_size_and_priority(self):
++        item = self.product(jpeg())
++        html = self.page(item).content.decode()
++        self.assertIn('<source type="image/avif"', html)
++        self.assertIn(".800.avif 800w", html)
++        self.assertIn(".1200.webp 1200w", html)
++        self.assertIn('width="1600" height="2000"', html)
++        self.assertIn('fetchpriority="high"', html)
++        self.assertIn("<picture>", html)
++
++    def test_thumbnails_use_small_copies_and_carry_swap_data(self):
++        item = self.product(jpeg())
++        ProductImage.objects.create(product=item, image=SimpleUploadedFile("g1.jpg", jpeg((1200, 1500)), "image/jpeg"),
++                                    alt_text="نمای پشت")
++        html = self.page(item).content.decode()
++        self.assertIn('class="thumbnail-wrapper thumbnail-item active"', html)
++        self.assertRegex(html, r'<img src="[^"]*_opt/products/gallery/g1[^"]*\.400\.webp" alt="نمای پشت"')
++        self.assertIn('data-srcset="', html)
++        self.assertIn('data-avif="', html)
++        self.assertIn('data-width="1200" data-height="1500"', html)
++
++    def test_page_works_for_pictures_without_copies(self):
++        item = Product.objects.create(name="n", slug="n", sku="N", price=1, featured_image="products/featured/none.jpg")
++        response = self.page(item)
++        self.assertEqual(response.status_code, 200)
++        self.assertContains(response, 'src="/media/products/featured/none.jpg"')
++        self.assertNotContains(response, '<source type="image/avif"')
++
++    def test_first_cards_of_the_shop_are_not_lazy(self):
++        for n in range(4):
++            Product.objects.create(name=f"p{n}", slug=f"p{n}", sku=f"P{n}", price=1,
++                                   featured_image=SimpleUploadedFile(f"p{n}.jpg", jpeg((900, 900)), "image/jpeg"))
++        with translation.override("fa"):
++            html = self.client.get(reverse("shop:list")).content.decode()
++        self.assertEqual(html.count('class="main-image img-fluid"'), 4)
++        self.assertEqual(html.count('fetchpriority="high" decoding="async"'), 2)
++
++
++class AltTextTests(TestCase):
++    def test_file_names_are_not_accepted_as_alt_text(self):
++        for bad in ("IMG_1234.jpg", "dsc0012.JPG", "photo 2.png", "IMG_4567", "ست ورزشی.jpg"):
++            self.assertTrue(FILENAME_ALT.match(bad), bad)
++        for good in ("ست ورزشی زیتونی، نمای جلو", "Olive tracksuit, front view", "Image of a coat"):
++            self.assertFalse(FILENAME_ALT.match(good), good)
++
++
++from contextlib import contextmanager
++
++
++@contextmanager
++def unittest_env(name, value):
++    import os
++    old = os.environ.get(name)
++    os.environ[name] = value
++    try:
++        yield
++    finally:
++        if old is None:
++            os.environ.pop(name, None)
++        else:
++            os.environ[name] = old
+diff --git a/shop/test_performance.py b/shop/test_performance.py
+index 06bfde0..150714a 100644
+--- a/shop/test_performance.py
++++ b/shop/test_performance.py
+@@ -20,7 +20,7 @@ from django.urls import reverse
+ from django.utils import timezone, translation
+ from PIL import Image
+ 
+-from .images import derivative_name, derivatives
++from .images import avif_derivatives, derivative_name, derivatives
+ from .models import Category, Color, Product, ProductPrice, ProductVariant, Size
+ from .price_query import priced_products
+ 
+@@ -124,7 +124,7 @@ class CatalogueScaleTests(TestCase):
+ 
+ 
+ class ImageOptimisationTests(TestCase):
+-    def test_saving_a_product_makes_small_webp_copies(self):
++    def test_saving_a_product_makes_small_webp_and_avif_copies(self):
+         media = tempfile.mkdtemp()
+         self.addCleanup(shutil.rmtree, media, ignore_errors=True)
+         buffer = BytesIO()
+@@ -134,7 +134,8 @@ class ImageOptimisationTests(TestCase):
+                 name="x", slug="x", sku="X", price=1,
+                 featured_image=SimpleUploadedFile("photo.jpg", buffer.getvalue(), "image/jpeg"))
+             file = item.featured_image
+-            self.assertEqual([width for _, width in derivatives(file)], [400, 800])
++            self.assertEqual([width for _, width in derivatives(file)], [400, 800, 1200, 1600])
++            self.assertEqual([width for _, width in avif_derivatives(file)], [800, 1200, 1600])
+             with file.storage.open(derivative_name(file.name, 400)) as small:
+                 self.assertEqual(Image.open(small).size, (400, 500))
+             self.assertContains(self.client.get(reverse("shop:list")), f"{file.url}.400.webp".replace(
+diff --git a/templates/partials/shop_results.html b/templates/partials/shop_results.html
+index 3e7c22c..72bea86 100644
+--- a/templates/partials/shop_results.html
++++ b/templates/partials/shop_results.html
+@@ -27,8 +27,8 @@
+       <div class="product-card">
+         <div class="product-image">
+           <a href="{{ card.product.get_absolute_url }}" class="product-link" aria-label="{{ card.product.localized_name }}">
+-            <img src="{% if card.image %}{{ card.image.url }}{% else %}{% static 'img/logo.webp' %}{% endif %}"{% img_srcset card.image "(min-width: 1200px) 25vw, (min-width: 768px) 33vw, 50vw" %} class="main-image img-fluid" alt="{{ card.product.localized_name }}" loading="lazy">
+-            <img src="{% if item.hover %}{{ item.hover.url }}{% elif card.image %}{{ card.image.url }}{% else %}{% static 'img/logo.webp' %}{% endif %}"{% if item.hover %}{% img_srcset item.hover "(min-width: 1200px) 25vw, (min-width: 768px) 33vw, 50vw" %}{% elif card.image %}{% img_srcset card.image "(min-width: 1200px) 25vw, (min-width: 768px) 33vw, 50vw" %}{% endif %} class="hover-image img-fluid" alt="" loading="lazy">
++            <img src="{% if card.image %}{{ card.image.url }}{% else %}{% static 'img/logo.webp' %}{% endif %}"{% img_srcset card.image "(min-width: 1200px) 25vw, (min-width: 768px) 33vw, 50vw" %} class="main-image img-fluid" alt="{{ card.product.localized_name }}"{% if forloop.counter0 < 2 %} fetchpriority="high" decoding="async"{% else %} loading="lazy" decoding="async"{% endif %}>
++            <img src="{% if item.hover %}{{ item.hover.url }}{% elif card.image %}{{ card.image.url }}{% else %}{% static 'img/logo.webp' %}{% endif %}"{% if item.hover %}{% img_srcset item.hover "(min-width: 1200px) 25vw, (min-width: 768px) 33vw, 50vw" %}{% elif card.image %}{% img_srcset card.image "(min-width: 1200px) 25vw, (min-width: 768px) 33vw, 50vw" %}{% endif %} class="hover-image img-fluid" alt="" loading="lazy" decoding="async">
+           </a>
+           <div class="product-overlay">
+             <div class="product-actions">
+diff --git a/templates/product-details.html b/templates/product-details.html
+index af059a0..9af940c 100644
+--- a/templates/product-details.html
++++ b/templates/product-details.html
+@@ -1,5 +1,5 @@
+ {% extends "base.html" %}
+-{% load static i18n money local_dates seo_tags %}
++{% load static i18n money local_dates seo_tags images %}
+ 
+ {% block title %}{{ product.seo_title_or_name }} - {{ site.site_name }}{% endblock %}
+ {% block meta_description %}{{ product.meta_description_or_excerpt }}{% endblock %}
+@@ -247,7 +247,13 @@
+               <div class="main-showcase">
+                 <div class="image-zoom-container">
+                   {% if gallery %}
+-                  <img src="{{ gallery.0.url }}" alt="{{ gallery.0.alt }}" class="img-fluid main-product-image drift-zoom" id="main-product-image" fetchpriority="high" decoding="async" data-zoom="{{ gallery.0.url }}">
++                  {% with first=product.gallery_images.0 %}{% with file=first.0 %}
++                  {# the picture's own AVIF / WebP copies; static/js/main.js swaps src + data-zoom, the script below swaps the sources #}
++                  <picture>
++                    {% avif_source file "(min-width: 1200px) 760px, (min-width: 992px) 58vw, 100vw" %}
++                    <img src="{{ file.url }}"{% img_srcset file "(min-width: 1200px) 760px, (min-width: 992px) 58vw, 100vw" %}{% img_size file %} alt="{{ first.1 }}" class="img-fluid main-product-image drift-zoom" id="main-product-image" fetchpriority="high" decoding="async" data-zoom="{{ file|large }}">
++                  </picture>
++                  {% endwith %}{% endwith %}
+                   {% else %}
+                   <img src="{% static 'img/logo.webp' %}" alt="{{ product.localized_name }}" class="img-fluid main-product-image" id="main-product-image">
+                   {% endif %}
+@@ -263,9 +269,9 @@
+ 
+               {% if gallery|length > 1 %}
+               <div class="thumbnail-grid">
+-                {% for img in gallery %}
+-                <div class="thumbnail-wrapper thumbnail-item{% if forloop.first %} active{% endif %}" data-image="{{ img.url }}">
+-                  <img src="{{ img.url }}" alt="{{ img.alt }}" class="img-fluid" loading="lazy">
++                {% for file, alt in product.gallery_images %}
++                <div class="thumbnail-wrapper thumbnail-item{% if forloop.first %} active{% endif %}" data-image="{{ file.url }}" {% gallery_data file %}>
++                  <img src="{{ file|thumb }}" alt="{{ alt }}" class="img-fluid" loading="lazy" decoding="async">
+                 </div>
+                 {% endfor %}
+               </div>
+@@ -586,7 +592,7 @@
+       <div class="bk-sheet__drag">
+         <span class="bk-sheet__handle" aria-hidden="true"></span>
+         <div class="bk-sheet__head">
+-          {% if gallery %}<img src="{{ gallery.0.url }}" alt="">{% endif %}
++          {% if gallery %}{% with first=product.gallery_images.0 %}<img src="{{ first.0|thumb }}" alt="" width="72" height="72" loading="lazy" decoding="async">{% endwith %}{% endif %}
+           <div class="bk-sheet__info">
+             <h2 id="bk-sheet-title">{{ product.localized_name }}</h2>
+             {% if has_price %}<div class="bk-sheet__price">{{ final|money:currency }}{% if on_sale %}<del>{{ regular|money:currency }}</del>{% endif %}</div>{% endif %}
+@@ -634,6 +640,37 @@
+     });
+   })();
+   </script>
++  <script>
++  // main.js changes src / data-zoom when a thumbnail is clicked; the picture's WebP + AVIF source sets (and size)
++  // must follow, otherwise the browser keeps using the srcset of the first picture.
++  (function () {
++    var main = document.getElementById('main-product-image');
++    var thumbs = [].slice.call(document.querySelectorAll('.thumbnail-item'));
++    if (!main || !thumbs.length) return;
++    var SIZES = '(min-width: 1200px) 760px, (min-width: 992px) 58vw, 100vw';
++    var picture = main.parentNode && main.parentNode.tagName === 'PICTURE' ? main.parentNode : null;
++    thumbs.forEach(function (thumb) {
++      thumb.addEventListener('click', function () {
++        setTimeout(function () {                                   // after main.js has set src and data-zoom
++          var webp = thumb.getAttribute('data-srcset'), avif = thumb.getAttribute('data-avif');
++          if (webp) { main.srcset = webp; main.sizes = SIZES; } else { main.removeAttribute('srcset'); }
++          if (thumb.getAttribute('data-zoom')) main.setAttribute('data-zoom', thumb.getAttribute('data-zoom'));
++          if (thumb.getAttribute('data-width')) {
++            main.setAttribute('width', thumb.getAttribute('data-width'));
++            main.setAttribute('height', thumb.getAttribute('data-height'));
++          } else { main.removeAttribute('width'); main.removeAttribute('height'); }
++          if (!picture) return;
++          var source = picture.querySelector('source[type="image/avif"]');
++          if (avif) {
++            if (!source) { source = document.createElement('source'); source.type = 'image/avif'; picture.insertBefore(source, main); }
++            source.sizes = SIZES;
++            source.srcset = avif;
++          } else if (source) { source.removeAttribute('srcset'); }
++        }, 0);
++      });
++    });
++  })();
++  </script>
+   {{ stock_data|json_script:"stock-data" }}
+   <script>
+   (function () {
