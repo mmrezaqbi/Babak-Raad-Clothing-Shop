@@ -177,6 +177,31 @@ python manage.py runserver
 | `SECURE_HSTS_SECONDS` | HSTS duration | `31536000` (`0` in debug) |
 | `SECURE_HSTS_INCLUDE_SUBDOMAINS`, `SECURE_HSTS_PRELOAD` | Extra HSTS options | `False` |
 
+## 📊 SEO report (Google Search Console)
+
+The panel's **گزارش سئو** page shows clicks, impressions, CTR, average position, ranking drops, sitemap pages
+without impressions, index problems and the state of the sitemaps.
+
+1. In [Google Cloud Console](https://console.cloud.google.com/) make a project, enable **Google Search Console API**,
+   create a **service account** and download a JSON key.
+2. In Search Console → Settings → Users and permissions, add the service account's e-mail address (Full).
+3. Copy the key to the server, outside the project folder, readable only by the site's user (`chmod 600`), and set
+   `GSC_SITE_URL` and `GSC_CREDENTIALS_FILE` in `.env` (see `env.example`).
+4. Test, then download:
+
+   ```bash
+   python manage.py migrate
+   python manage.py sync_search_console --check
+   python manage.py sync_search_console
+   ```
+
+5. Run it every day with cron, for example:
+   `15 6 * * * cd /path/to/project && venv/bin/python manage.py sync_search_console`
+
+Each run checks up to 200 sitemap addresses in URL Inspection (`--inspect N` changes it; Google allows 2000 a day).
+If the server cannot reach Google directly, the command honours the `HTTPS_PROXY` environment variable.
+Staff who are not superusers need the permission *view daily total* of the `searchconsole` app.
+
 ## 💳 Payments
 
 <div align="center">

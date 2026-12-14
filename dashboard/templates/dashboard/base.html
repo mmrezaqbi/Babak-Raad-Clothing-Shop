@@ -24,6 +24,7 @@
     <nav>
       <a class="nav-i {% if request.resolver_match.url_name == 'home' %}on{% endif %}" href="{% url 'dashboard:home' %}"><i class="bi bi-grid-1x2"></i>{{ "نمای کلی"|pt }}</a>
       {% if can_stats %}<a class="nav-i {% if request.resolver_match.url_name == 'stats' %}on{% endif %}" href="{% url 'dashboard:stats' %}"><i class="bi bi-graph-up-arrow"></i>{{ "آمار بازدید"|pt }}</a>{% endif %}
+      {% if can_seo_report %}<a class="nav-i {% if request.resolver_match.url_name == 'seo_report' %}on{% endif %}" href="{% url 'dashboard:seo_report' %}"><i class="bi bi-google"></i>{{ "گزارش سئو"|pt }}</a>{% endif %}
       {% if can_single_sizes %}<a class="nav-i {% if request.resolver_match.url_name == 'single_sizes' %}on{% endif %}" href="{% url 'dashboard:single_sizes' %}"><i class="bi bi-tags"></i>{{ "تک‌سایزها"|pt }}</a>{% endif %}
       {% for g in nav %}
       <div class="grp"><i class="bi {{ g.icon }}"></i>{{ g.title|pt }}</div>

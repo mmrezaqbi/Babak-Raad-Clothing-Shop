@@ -342,3 +342,8 @@ REGISTRY.update({r.key: r for r in RESOURCES})
 GROUPS.insert(len(GROUPS) - 1, ("سئو", "bi-graph-up", ("redirects", "not-found")))
 for _key, _value in _redirect_panel.TEXTS.items():
     _panel_i18n.TEXTS.setdefault(_key, _value)
+
+# ---- SEO report (searchconsole/): only its texts, the screen has its own view ---------------------------------
+from searchconsole.panel import TEXTS as _SEARCH_CONSOLE_TEXTS    # noqa: E402
+for _key, _value in _SEARCH_CONSOLE_TEXTS.items():
+    _panel_i18n.TEXTS.setdefault(_key, _value)

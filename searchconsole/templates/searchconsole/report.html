@@ -1,0 +1,147 @@
+{% extends "dashboard/base.html" %}
+{% load panel_i18n %}
+{% block title %}{{ "گزارش سئو"|pt }}{% endblock %}
+{% block heading %}<i class="bi bi-google"></i> {{ "گزارش سئو"|pt }}{% endblock %}
+{% block content %}
+{% if not configured %}
+<div class="toast warning" role="alert">{{ "اتصال به Search Console هنوز تنظیم نشده است."|pt }} {{ "مقدارهای GSC_SITE_URL و GSC_CREDENTIALS_FILE را در فایل .env سرور قرار دهید (راهنما در README)."|pt }}</div>
+{% endif %}
+{% if last_sync and not last_sync.ok %}
+<div class="toast error" role="alert">{{ "آخرین دریافت کامل انجام نشد:"|pt }} <span dir="ltr" style="white-space:pre-line;display:block">{{ last_sync.message }}</span></div>
+{% endif %}
+
+<div class="range-bar">
+  <div class="chips">
+    {% for k, label in tabs %}<a class="chip{% if k == tab %} on{% endif %}" href="?tab={{ k }}&days={{ days }}">{{ label }}</a>{% endfor %}
+  </div>
+  {% if tab != "index" and tab != "sitemaps" %}
+  <div class="chips">
+    {% for d in periods %}<a class="chip{% if d == days %} on{% endif %}" href="?tab={{ tab }}&days={{ d }}">{% ptf "{n} روز" n=d %}</a>{% endfor %}
+  </div>
+  {% endif %}
+</div>
+<p class="muted">
+  {% if has_data and tab != "index" and tab != "sitemaps" %}{% ptf "{start} تا {end}" start=start_text end=end_text %} · {% endif %}
+  {% if last_sync %}{{ "آخرین دریافت از گوگل"|pt }}: <span dir="ltr">{{ last_sync.finished_at|date:"Y-m-d H:i" }} UTC</span>{% endif %}
+</p>
+
+{% if tab == "index" %}
+<section class="panel">
+  <p class="muted">{% ptf "بررسی‌شده: {checked} · ایندکس‌شده: {indexed}" checked=checked indexed=indexed %}</p>
+  <div class="tbl-wrap"><table class="tbl cardify">
+    <thead><tr><th>{{ "آدرس"|pt }}</th><th>{{ "وضعیت"|pt }}</th><th>{{ "توضیح گوگل"|pt }}</th><th>{{ "آخرین خزش"|pt }}</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+    <tr><td data-label="{{ 'آدرس'|pt }}" class="c-title"><a href="{{ r.url }}" target="_blank" rel="noopener" dir="ltr">{{ r.text }}</a></td>
+      <td data-label="{{ 'وضعیت'|pt }}">{% if r.verdict == "FAIL" %}<span class="badge" data-v="failed">{{ "خطا"|pt }}</span>{% elif r.verdict == "NEUTRAL" %}<span class="badge" data-v="pending">{{ "ایندکس نشده"|pt }}</span>{% else %}<span class="badge" data-v="pending">{{ "نیازمند بررسی"|pt }}</span>{% endif %}</td>
+      <td data-label="{{ 'توضیح گوگل'|pt }}" dir="auto">{{ r.coverage|default:"—" }}</td>
+      <td data-label="{{ 'آخرین خزش'|pt }}" dir="ltr">{{ r.last_crawl|date:"Y-m-d"|default:"—" }}</td></tr>
+    {% empty %}<tr><td colspan="4" class="empty">{% if checked %}{{ "مشکلی در آدرس‌های بررسی‌شده پیدا نشد."|pt }}{% else %}{{ "هنوز هیچ آدرسی بررسی نشده است."|pt }}{% endif %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% include "searchconsole/_pager.html" %}
+</section>
+{% if mismatches %}
+<section class="panel">
+  <h2>{{ "canonical انتخابی گوگل متفاوت است"|pt }}</h2>
+  {% for r in mismatches %}
+  <div class="kv"><span>{{ "canonical سایت"|pt }}</span><b dir="ltr">{{ r.user_canonical }}</b></div>
+  <div class="kv"><span>{{ "canonical گوگل"|pt }}</span><b dir="ltr">{{ r.google_canonical }}</b></div>
+  {% endfor %}
+</section>
+{% endif %}
+
+{% elif tab == "sitemaps" %}
+<section class="panel">
+  {% if rows %}
+  <div class="tbl-wrap"><table class="tbl cardify">
+    <thead><tr><th>{{ "آدرس"|pt }}</th><th>{{ "وضعیت"|pt }}</th><th>{{ "تعداد آدرس"|pt }}</th><th>{{ "خطاها"|pt }}</th><th>{{ "هشدارها"|pt }}</th><th>{{ "آخرین ارسال"|pt }}</th><th>{{ "آخرین دانلود گوگل"|pt }}</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+    <tr><td data-label="{{ 'آدرس'|pt }}" class="c-title" dir="ltr">{{ r.path }}</td>
+      <td data-label="{{ 'وضعیت'|pt }}">{% if r.errors %}<span class="badge" data-v="failed">{{ "دارای خطا"|pt }}</span>{% elif r.is_pending %}<span class="badge" data-v="pending">{{ "در انتظار پردازش"|pt }}</span>{% elif r.warnings %}<span class="badge" data-v="pending">{{ "دارای هشدار"|pt }}</span>{% else %}<span class="badge" data-v="approved">{{ "سالم"|pt }}</span>{% endif %}</td>
+      <td data-label="{{ 'تعداد آدرس'|pt }}">{{ r.urls }}</td><td data-label="{{ 'خطاها'|pt }}">{{ r.errors }}</td><td data-label="{{ 'هشدارها'|pt }}">{{ r.warnings }}</td>
+      <td data-label="{{ 'آخرین ارسال'|pt }}" dir="ltr">{{ r.last_submitted|date:"Y-m-d"|default:"—" }}</td>
+      <td data-label="{{ 'آخرین دانلود گوگل'|pt }}" dir="ltr">{{ r.last_downloaded|date:"Y-m-d"|default:"—" }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}
+  <p>{{ "هیچ نقشهٔ سایتی در Search Console ثبت نشده است. این آدرس را ثبت کنید:"|pt }} <code dir="ltr">{{ own_sitemap }}</code></p>
+  {% endif %}
+</section>
+
+{% elif not has_data %}
+<section class="panel"><p>{{ "هنوز داده‌ای دریافت نشده است. این فرمان را روی سرور اجرا کنید:"|pt }} <code dir="ltr">python manage.py sync_search_console</code></p></section>
+
+{% elif tab == "overview" %}
+<div class="tiles">
+  <div class="tile"><span class="cube"><i class="bi bi-cursor"></i></span><b>{{ totals.clicks }}</b><small>{{ "کلیک"|pt }} · {% if clicks_change is None %}{{ "دورهٔ قبل داده‌ای ندارد"|pt }}{% else %}{% ptf "{n}٪ نسبت به دورهٔ قبل" n=clicks_change %}{% endif %}</small></div>
+  <div class="tile"><span class="cube"><i class="bi bi-eye"></i></span><b>{{ totals.impressions }}</b><small>{{ "نمایش"|pt }} · {% if impressions_change is None %}{{ "دورهٔ قبل داده‌ای ندارد"|pt }}{% else %}{% ptf "{n}٪ نسبت به دورهٔ قبل" n=impressions_change %}{% endif %}</small></div>
+  <div class="tile"><span class="cube"><i class="bi bi-percent"></i></span><b>{{ totals.ctr }}{{ "٪"|pt }}</b><small>{{ "نرخ کلیک"|pt }} · {% ptf "دورهٔ قبل: {n}" n=previous.ctr %}</small></div>
+  <div class="tile"><span class="cube"><i class="bi bi-trophy"></i></span><b>{{ totals.position }}</b><small>{{ "میانگین رتبه"|pt }} · {% ptf "دورهٔ قبل: {n}" n=previous.position %}</small></div>
+</div>
+<section class="panel">
+  <h2>{{ "روند روزانه"|pt }}</h2>
+  <div class="legend"><span><i class="dot v"></i>{{ "نمایش"|pt }}</span><span><i class="dot u"></i>{{ "کلیک"|pt }}</span></div>
+  <div class="bars{% if series|length > 31 %} dense{% endif %}">
+    {% for s in series %}
+    <div class="bar" title="{% ptf "{label}: {clicks} کلیک، {impressions} نمایش" label=s.label clicks=s.clicks impressions=s.impressions %}">
+      <div class="pair"><i class="v" style="height:{{ s.h }}%"></i><i class="u" style="height:{{ s.hc }}%"></i></div>
+      <span>{% if forloop.counter0|divisibleby:label_every %}{{ s.short }}{% endif %}</span>
+    </div>
+    {% endfor %}
+  </div>
+  <p class="muted">{{ "تاریخ‌ها به وقت گوگل (اقیانوس آرام) است و داده‌های چند روز آخر معمولاً دیرتر می‌رسد."|pt }}</p>
+</section>
+
+{% elif tab == "pages" or tab == "queries" %}
+<section class="panel">
+  <p class="muted" style="margin:0 0 8px">{{ "مرتب‌سازی:"|pt }}</p>
+  <div class="chips" style="margin-bottom:14px">
+    {% for k, label in sorts %}<a class="chip{% if k == sort %} on{% endif %}" href="?tab={{ tab }}&days={{ days }}&sort={{ k }}">{{ label }}</a>{% endfor %}
+  </div>
+  <div class="tbl-wrap"><table class="tbl cardify">
+    <thead><tr><th>{% if tab == "pages" %}{{ "آدرس"|pt }}{% else %}{{ "عبارت"|pt }}{% endif %}</th><th>{{ "کلیک"|pt }}</th><th>{{ "نمایش"|pt }}</th><th>{{ "نرخ کلیک"|pt }}</th><th>{{ "میانگین رتبه"|pt }}</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+    <tr><td class="c-title">{% if tab == "pages" %}<a href="{{ r.name }}" target="_blank" rel="noopener" dir="ltr">{{ r.text }}</a>{% else %}<span dir="auto">{{ r.name }}</span>{% endif %}</td>
+      <td data-label="{{ 'کلیک'|pt }}">{{ r.clicks }}</td><td data-label="{{ 'نمایش'|pt }}">{{ r.impressions }}</td>
+      <td data-label="{{ 'نرخ کلیک'|pt }}">{{ r.ctr }}{{ "٪"|pt }}</td><td data-label="{{ 'میانگین رتبه'|pt }}">{{ r.position }}</td></tr>
+    {% empty %}<tr><td colspan="5" class="empty">{{ "موردی پیدا نشد."|pt }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% include "searchconsole/_pager.html" %}
+</section>
+
+{% elif tab == "drops" %}
+<section class="panel">
+  <p class="muted">{% ptf "صفحه‌هایی که میانگین رتبه‌شان دست‌کم {n} پله بدتر شده و در هر دو دوره حداقل {m} بار دیده شده‌اند." n=positions m=min_impressions %}</p>
+  <div class="tbl-wrap"><table class="tbl cardify">
+    <thead><tr><th>{{ "آدرس"|pt }}</th><th>{{ "رتبهٔ قبل"|pt }}</th><th>{{ "رتبهٔ فعلی"|pt }}</th><th>{{ "تغییر"|pt }}</th><th>{{ "کلیک قبل"|pt }}</th><th>{{ "کلیک"|pt }}</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+    <tr><td class="c-title"><a href="{{ r.name }}" target="_blank" rel="noopener" dir="ltr">{{ r.text }}</a></td>
+      <td data-label="{{ 'رتبهٔ قبل'|pt }}">{{ r.old }}</td><td data-label="{{ 'رتبهٔ فعلی'|pt }}">{{ r.new }}</td>
+      <td data-label="{{ 'تغییر'|pt }}"><span class="badge" data-v="failed" dir="ltr">+{{ r.change }}</span></td>
+      <td data-label="{{ 'کلیک قبل'|pt }}">{{ r.old_clicks }}</td><td data-label="{{ 'کلیک'|pt }}">{{ r.clicks }}</td></tr>
+    {% empty %}<tr><td colspan="6" class="empty">{{ "موردی پیدا نشد."|pt }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% include "searchconsole/_pager.html" %}
+</section>
+
+{% elif tab == "unseen" %}
+<section class="panel">
+  {% if mismatch %}<div class="toast warning">{{ "هیچ آدرسی با داده‌های گوگل تطبیق ندارد. مطمئن شوید SITE_URL با دامنهٔ ثبت‌شده در Search Console یکی است (https و www)."|pt }}</div>{% endif %}
+  <p class="muted">{% ptf "{n} آدرس از {total} آدرسِ نقشهٔ سایت در این بازه هیچ نمایشی نداشته‌اند." n=pg.paginator.count total=sitemap_size %}</p>
+  {% for r in rows %}
+  <div class="stat-row"><a class="path" dir="ltr" href="{{ r.url }}" target="_blank" rel="noopener">{{ r.text }}</a></div>
+  {% empty %}<p class="muted">{{ "موردی پیدا نشد."|pt }}</p>{% endfor %}
+  {% include "searchconsole/_pager.html" %}
+</section>
+{% endif %}
+{% endblock %}

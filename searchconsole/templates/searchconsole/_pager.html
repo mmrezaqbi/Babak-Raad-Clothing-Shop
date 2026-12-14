@@ -1,0 +1,7 @@
+{% load panel_i18n %}{% if pg.paginator.num_pages > 1 %}
+<div class="pager">
+  {% if pg.has_previous %}<a class="btn ghost sm" href="?tab={{ tab }}&days={{ days }}{% if sort %}&sort={{ sort }}{% endif %}&page={{ pg.previous_page_number }}">{{ "قبلی"|pt }}</a>{% endif %}
+  <span>{% ptf "صفحهٔ {n} از {total}" n=pg.number total=pg.paginator.num_pages %}</span>
+  {% if pg.has_next %}<a class="btn ghost sm" href="?tab={{ tab }}&days={{ days }}{% if sort %}&sort={{ sort }}{% endif %}&page={{ pg.next_page_number }}">{{ "بعدی"|pt }}</a>{% endif %}
+</div>
+{% endif %}

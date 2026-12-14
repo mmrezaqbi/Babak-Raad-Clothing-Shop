@@ -16,6 +16,10 @@ from deals.sitemaps import DealsSitemap
 from .sitemaps import ArticleSitemap, CategorySitemap, ProductSitemap, SitePageSitemap, StaticViewSitemap
 
 
+SITEMAPS = {'static': StaticViewSitemap, 'pages': SitePageSitemap, 'categories': CategorySitemap,
+            'products': ProductSitemap, 'articles': ArticleSitemap, 'deals': DealsSitemap}
+
+
 def robots_txt(request):
     """
     Private areas stay out of search results; every public page, image and static file stays open.
@@ -59,7 +63,7 @@ urlpatterns = [
     path('currency/', set_currency, name='set_currency'),
     path('robots.txt', robots_txt),
     path('sitemap.xml', sitemap,
-         {'sitemaps': {'static': StaticViewSitemap, 'pages': SitePageSitemap, 'categories': CategorySitemap, 'products': ProductSitemap, 'articles': ArticleSitemap, 'deals': DealsSitemap}},
+         {'sitemaps': SITEMAPS},
          name='django.contrib.sitemaps.views.sitemap'),
     path('panel/', include('dashboard.urls')),
     # warehouse API: outside i18n_patterns, authenticated by an HMAC signature

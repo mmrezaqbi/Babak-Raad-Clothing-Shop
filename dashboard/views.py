@@ -75,6 +75,7 @@ def page(request, template, **extra):
     sandbox = PaymentGateway.objects.filter(is_active=True, sandbox=True).exists()
     return render(request, template, {"nav": nav, "sandbox_active": sandbox,
                                        "sandbox_allowed": settings.PAYMENT_SANDBOX_ALLOWED, "can_stats": request.user.has_perm("analytics.view_pageview"),
+                                       "can_seo_report": request.user.has_perm("searchconsole.view_dailytotal"),
                                        "can_single_sizes": request.user.has_perm("shop.view_product") or request.user.has_perm("shop.change_product"),
                                        "panel_languages": [(c, TAB_LABELS[c]) for c in PANEL_LANGUAGES],
                                        **extra})

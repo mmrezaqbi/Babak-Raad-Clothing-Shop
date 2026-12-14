@@ -39,6 +39,13 @@ ALLOWED_HOSTS = [h.strip() for h in os.environ.get('ALLOWED_HOSTS', '').split(',
 SITE_URL = os.environ.get('SITE_URL', 'http://127.0.0.1:8000').rstrip('/')
 
 
+# --- Google Search Console (SEO report of the panel). Empty = not connected. --------------------------------
+# The property as Search Console shows it: "sc-domain:example.com" or "https://example.com/"
+GSC_SITE_URL = os.environ.get('GSC_SITE_URL', '').strip()
+# Path of the service account's JSON key. Keep the file outside the project folder and never commit it.
+GSC_CREDENTIALS_FILE = os.environ.get('GSC_CREDENTIALS_FILE', '').strip()
+
+
 # --- اتصال انبار Fibonacci -------------------------------------------------------------------------------
 # کلید مشترک (حداقل ۳۲ نویسه). خالی = API خاموش. فقط در .env نگه دارید.
 FIBONACCI_API_SECRET = os.environ.get('FIBONACCI_API_SECRET', '').strip()
@@ -68,6 +75,7 @@ INSTALLED_APPS = [
     'analytics.apps.AnalyticsConfig',     # site visit statistics
     'deals.apps.DealsConfig',             # deals page + single-size special prices
     'redirects.apps.RedirectsConfig',     # 301/302 rules and the 404 report
+    'searchconsole.apps.SearchConsoleConfig',   # Google Search Console report of the panel
     'fibonacci_api.apps.FibonacciApiConfig',  # signed stock API for the Fibonacci warehouse app
 ]
 
