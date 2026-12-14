@@ -1,0 +1,14 @@
+{% load panel_i18n %}
+{% for r in report %}
+<details class="seo-lang"{% if forloop.first %} open{% endif %}>
+  <summary><b lang="{{ r.code }}">{{ r.label }}</b> <span class="muted">{{ r.counts.bad }} {{ "مشکل"|pt }} · {{ r.counts.warn }} {{ "هشدار"|pt }}</span></summary>
+  <ul class="seo-list">
+    {% for c in r.checks %}
+    <li class="seo-{{ c.level }}">
+      <span class="seo-tag">{% if c.level == "good" %}{{ "خوب"|pt }}{% elif c.level == "warn" %}{{ "توجه"|pt }}{% elif c.level == "bad" %}{{ "ایراد"|pt }}{% else %}{{ "نکته"|pt }}{% endif %}</span>
+      <span><b>{{ c.label }}:</b> <bdi>{{ c.text }}</bdi></span>
+    </li>
+    {% endfor %}
+  </ul>
+</details>
+{% endfor %}

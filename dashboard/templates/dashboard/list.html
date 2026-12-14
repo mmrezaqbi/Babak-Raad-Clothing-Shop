@@ -51,6 +51,7 @@
         {% else %}{{ text }}{% endif %}</td>
       {% endfor %}
       <td class="act">
+        {% if res.key == "not-found" %}<a class="btn ghost sm" href="{% url 'dashboard:new' 'redirects' %}?old={{ row.obj.path|urlencode:'' }}"><i class="bi bi-signpost-2"></i>{{ "ساخت ریدایرکت"|pt }}</a>{% endif %}
         {% for field, value, label, icon in row.quick %}
         <form method="post" action="{% url 'dashboard:quick' res.key row.obj.pk field value %}" style="display:inline">{% csrf_token %}
           <input type="hidden" name="next" value="{{ request.get_full_path }}">

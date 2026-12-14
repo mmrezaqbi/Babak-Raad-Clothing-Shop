@@ -57,6 +57,8 @@
   </section>
   {% endwith %}{% endfor %}
 
+  {% if res.key == "products" or res.key == "categories" or res.key == "articles" or res.key == "article-categories" %}{% include "dashboard/_seo_box.html" %}{% endif %}
+
   <div class="actions">
     <button class="btn primary" type="submit" title="{{ 'ذخیره (Ctrl+S)'|pt }}"><i class="bi bi-check2"></i><span>{{ "ذخیره"|pt }}</span></button>
     {% if not res.singleton %}<a class="btn ghost" href="{% url 'dashboard:list' res.key %}"><i class="bi bi-arrow-return-left"></i><span>{{ "بازگشت"|pt }}</span></a>{% endif %}

@@ -1,0 +1,11 @@
+.seo-result{margin-top:14px}
+.seo-lang{border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin-bottom:10px}
+.seo-lang summary{cursor:pointer}
+.seo-list{list-style:none;margin:10px 0 0;padding:0}
+.seo-list li{display:flex;gap:10px;align-items:baseline;padding:7px 0;border-bottom:1px dashed var(--line)}
+.seo-list li:last-child{border:0}
+.seo-tag{flex:0 0 58px;text-align:center;font-size:11px;border-radius:99px;border:1px solid currentColor;padding:1px 0}
+.seo-good .seo-tag{color:#5fd59a}
+.seo-warn .seo-tag{color:#f2c14e}
+.seo-bad .seo-tag{color:#ff7b7b}
+.seo-info .seo-tag{color:#7fc4ff}

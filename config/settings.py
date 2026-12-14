@@ -67,6 +67,7 @@ INSTALLED_APPS = [
     'localdates.apps.LocalDatesConfig',   # Jalali / Gregorian / Hijri dates by language
     'analytics.apps.AnalyticsConfig',     # site visit statistics
     'deals.apps.DealsConfig',             # deals page + single-size special prices
+    'redirects.apps.RedirectsConfig',     # 301/302 rules and the 404 report
     'fibonacci_api.apps.FibonacciApiConfig',  # signed stock API for the Fibonacci warehouse app
 ]
 
@@ -81,6 +82,7 @@ MIDDLEWARE = [
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'dashboard.middleware.MaintenanceMiddleware',
+    'redirects.middleware.RedirectMiddleware',        # old addresses (301/302) and the 404 report
     'orders.middleware.AttributionMiddleware',
     'analytics.middleware.PageViewMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',

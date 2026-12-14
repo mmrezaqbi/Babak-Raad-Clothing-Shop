@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views
+from . import seo_views, views
 
 app_name = "dashboard"
 
@@ -14,6 +14,8 @@ urlpatterns = [
     path("language/", views.set_panel_language, name="language"),
     path("r/<slug:key>/", views.resource_list, name="list"),
     path("r/<slug:key>/new/", views.resource_edit, name="new"),
+    path("r/<slug:key>/new/seo/", seo_views.seo_analysis, name="seo_new"),
+    path("r/<slug:key>/<int:pk>/seo/", seo_views.seo_analysis, name="seo"),
     path("r/<slug:key>/<int:pk>/", views.resource_edit, name="edit"),
     path("r/<slug:key>/<int:pk>/delete/", views.resource_delete, name="delete"),
     path("r/<slug:key>/<int:pk>/set/<slug:field>/<slug:value>/", views.resource_quick, name="quick"),

@@ -1,0 +1,9 @@
+{% load panel_i18n static %}
+<section class="panel seo-box" data-url="{% if creating %}{% url 'dashboard:seo_new' res.key %}{% else %}{% url 'dashboard:seo' res.key obj.pk %}{% endif %}" data-error="{{ 'تحلیل انجام نشد؛ دوباره تلاش کنید.'|pt }}">
+  <h2><i class="bi bi-graph-up"></i> {{ "تحلیل سئو"|pt }}</h2>
+  <p class="muted">{{ "این‌ها پیشنهاد هستند، نه امتیاز؛ ذخیره‌کردن را متوقف نمی‌کنند و چیزی را تغییر نمی‌دهند."|pt }}</p>
+  <button type="button" class="btn ghost sm seo-run"><i class="bi bi-search"></i><span>{{ "تحلیل محتوای فعلی فرم"|pt }}</span></button>
+  <div class="seo-result" aria-live="polite"></div>
+</section>
+<link href="{% static 'dashboard/css/seo.css' %}" rel="stylesheet">
+<script src="{% static 'dashboard/js/seo.js' %}" defer></script>

@@ -333,3 +333,12 @@ RESOURCES.extend(_hero_panel.resources(Resource, T3, _link_picker))
 REGISTRY.update({r.key: r for r in RESOURCES})
 for _key, _value in _hero_panel.TEXTS.items():
     _panel_i18n.TEXTS.setdefault(_key, _value)
+
+# ---- redirects and the 404 report (redirects/panel.py) ----------------------------------------------------------
+from redirects import panel as _redirect_panel            # noqa: E402
+
+RESOURCES.extend(_redirect_panel.resources(Resource))
+REGISTRY.update({r.key: r for r in RESOURCES})
+GROUPS.insert(len(GROUPS) - 1, ("سئو", "bi-graph-up", ("redirects", "not-found")))
+for _key, _value in _redirect_panel.TEXTS.items():
+    _panel_i18n.TEXTS.setdefault(_key, _value)
