@@ -69,7 +69,10 @@ class Cart(models.Model):
         if other.pk == self.pk:
             return
         for line in other.items.all():
-            self.add(line.product, line.size, line.color, line.quantity, clamp=True)
+            try:
+                self.add(line.product, line.size, line.color, line.quantity, clamp=True)
+            except ValidationError:
+                continue        # no longer sold in this size / colour: drop it rather than break the login
         other.delete()
 
     @transaction.atomic

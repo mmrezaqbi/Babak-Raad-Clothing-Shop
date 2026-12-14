@@ -47,6 +47,7 @@
     </header>
     <main class="content">
       {% if messages %}<div class="toasts">{% for m in messages %}<div class="toast {{ m.tags }}">{{ m }}</div>{% endfor %}</div>{% endif %}
+      {% if sandbox_active %}<div class="toast error" role="alert">{% if sandbox_allowed %}{{ "هشدار: یک درگاه فعال در حالت آزمایشی است؛ سفارش‌ها بدون دریافت پول «پرداخت شده» می‌شوند."|pt }}{% else %}{{ "یک درگاه فعال در حالت آزمایشی است و به مشتری نمایش داده نمی‌شود؛ حالت آزمایشی را خاموش کنید."|pt }}{% endif %}</div>{% endif %}
       {% block content %}{% endblock %}
     </main>
   </div>

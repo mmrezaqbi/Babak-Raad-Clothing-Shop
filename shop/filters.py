@@ -54,7 +54,7 @@ def _number(value):
         number = Decimal(str(value).strip())
     except Exception:
         return None
-    return number if number.is_finite() and number >= 0 else None
+    return number if number.is_finite() and 0 <= number <= 10 ** 12 else None   # bigger ones crash formatting
 
 
 def _fabric_key(text):

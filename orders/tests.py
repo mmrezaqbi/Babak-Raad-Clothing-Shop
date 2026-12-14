@@ -323,19 +323,19 @@ class CurrencyOrderTests(TestCase):
     def test_english_order_is_in_dollars(self):
         self.price("USD", "20.00")
         self.assertEqual(Decimal(self.add("en").json()["total"]), Decimal("36"))
-        self.assertContains(self.client.get("/en/cart/"), "36.00 USD")
+        self.assertContains(self.client.get("/en/cart/"), "36.00\u00a0USD")
         self.assertContains(self.client.get("/en/orders/checkout/"), 'name="currency" value="USD"')
         r = self.client.post("/en/orders/checkout/", {**CUSTOMER, "currency": "USD"})
         order = Order.objects.get()
         self.assertEqual((order.currency, order.total), ("USD", Decimal("36")))
-        self.assertContains(self.client.get(r.url), "36.00 USD")
+        self.assertContains(self.client.get(r.url), "36.00\u00a0USD")
 
     def test_arabic_visitor_picks_a_currency(self):
         self.price("OMR", "5.000")
         self.price("KWD", "4.000")
         self.assertEqual(self.add("ar").json()["currency"], "OMR")
         self.client.post("/currency/", {"currency": "KWD", "next": "/ar/cart/"})
-        self.assertContains(self.client.get("/ar/cart/"), "7.200")
+        self.assertContains(self.client.get("/ar/cart/"), "٧٫٢٠٠")
         self.client.post("/ar/orders/checkout/", {**CUSTOMER, "currency": "KWD"})
         self.assertEqual(Order.objects.get().currency, "KWD")
 

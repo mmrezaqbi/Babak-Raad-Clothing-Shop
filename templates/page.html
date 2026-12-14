@@ -36,7 +36,7 @@
               <img src="{{ page.hero_image.url }}" alt="{{ page.title }}" class="img-fluid rounded mb-4">
             {% endif %}
             <div class="page-content">
-              {% if page.content_is_html %}{{ page.content|safe }}{% else %}{{ page.content|linebreaks }}{% endif %}
+              {% if page.content_is_html %}{{ page.content_html }}{% else %}{{ page.content|linebreaks }}{% endif %}
             </div>
           </div>
         </div>

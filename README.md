@@ -191,8 +191,32 @@ python manage.py runserver
 - Every payment is verified server-to-server.
 - Sandbox mode is available for Zarinpal, Zibal and Aqaye Pardakht.
 
-> [!WARNING]
-> Gateway credentials are stored **unencrypted** in the database. Protect the database and its backups.
+Gateway credentials are **encrypted at rest** (Fernet). Put a dedicated key in `PAYMENT_ENCRYPTION_KEYS`
+(environment or secret manager, never the database or git) and keep a copy of it outside the server:
+
+```bash
+python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+```
+
+**Key rotation** (once a year, and after any suspected leak or staff change): put the new key *first*
+(`PAYMENT_ENCRYPTION_KEYS=new,old`), restart, run `python manage.py rotate_payment_keys`, then remove the old key
+and restart again. Database encryption does not undo an old leak, so after a leak also issue new credentials at the
+gateway.
+
+Sandbox gateways are refused unless `PAYMENT_SANDBOX_ALLOWED=True` (default: the value of `DEBUG`).
+
+## 🔒 Security
+
+- **Login limits** (site, `/panel/`, `/admin/`): after 5 wrong passwords the account + address pair waits 1 minute,
+  doubling up to 1 hour; an address is capped at 50 failures per 15 minutes and an account at 50 per hour. Attempts
+  are listed in `/admin/` (superusers), kept about 90 days. To unlock someone, delete their rows from
+  `accounts_loginevent`.
+- **Rich text** (articles, product descriptions, HTML pages) is sanitized when displayed: scripts, event handlers
+  and unknown embeds are removed. YouTube, Vimeo, Aparat and Google Maps iframes are allowed.
+- **Custom code** (`head_code`, `body_end_code`) can only be changed by superusers; panel changes are logged in
+  `/admin/` under *Log entries*.
+- **Uploads**: content, size (images 10 MB, videos 100 MB) and dimensions are checked.
+- **Not covered yet:** two-factor authentication and new-device e-mails (the latter needs a real e-mail backend).
 
 ## 🧪 Testing
 
@@ -211,9 +235,21 @@ python manage.py test
 - [ ] Enable HTTPS (`BEHIND_PROXY=True` behind Nginx)
 - [ ] Run `collectstatic` and `compilemessages`
 - [ ] Install and use a WSGI server such as Gunicorn
-- [ ] Serve `/static/` and `/media/` from the web server
+- [ ] Serve `/static/` and `/media/` from the web server, and never execute anything under `/media/`:
+  ```nginx
+  location /media/ {
+      alias /path/to/project/media/;          # plain files only: no proxy_pass / fastcgi_pass here
+      add_header X-Content-Type-Options nosniff always;
+      add_header Content-Security-Policy "default-src 'none'; sandbox" always;
+  }
+  ```
+- [ ] Behind Nginx send `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;` (login limits need the
+  visitor's address; with a CDN in front, configure Nginx's `real_ip` module too)
+- [ ] Add `limit_req` on the login URLs in Nginx as a second layer
+- [ ] Set `PAYMENT_ENCRYPTION_KEYS`, back up the database, then `migrate`
+- [ ] Run `python manage.py check --deploy` and fix any `payments.*` message
 - [ ] Configure a real email backend (emails currently print to the console)
-- [ ] Turn off sandbox mode and register your domain with the gateway
+- [ ] Turn off sandbox mode, leave `PAYMENT_SANDBOX_ALLOWED` unset and register your domain with the gateway
 
 ## 📄 License
 

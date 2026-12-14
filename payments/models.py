@@ -1,6 +1,7 @@
 import secrets
 import time
 
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import Q
@@ -9,6 +10,7 @@ from django.utils.translation import get_language
 from orders.models import Order
 from shop.currency import BASE_CURRENCY
 
+from .fields import EncryptedCharField
 from .providers import CREDENTIAL_FIELDS, PROVIDER_CHOICES, PROVIDERS
 
 
@@ -81,11 +83,11 @@ class PaymentGateway(models.Model):
         help_text="فقط زرین‌پال، زیبال و آقای پرداخت. پول واقعی جابه‌جا نمی‌شود ولی سفارش «پرداخت شده» ثبت می‌شود؛ "
                   "روی سایت واقعی خاموش باشد.")
     order = models.PositiveSmallIntegerField("ترتیب", default=0, help_text="اولین درگاه فعال پیش‌فرض است.")
-    merchant_id = models.CharField("مرچنت کد / کد پذیرنده / پین", max_length=200, blank=True)
-    api_key = models.CharField("کلید API / توکن", max_length=1000, blank=True)
-    terminal_id = models.CharField("شماره ترمینال", max_length=50, blank=True)
-    username = models.CharField("نام کاربری", max_length=100, blank=True)
-    password = models.CharField("رمز عبور", max_length=200, blank=True)
+    merchant_id = EncryptedCharField("مرچنت کد / کد پذیرنده / پین", max_length=200, blank=True)
+    api_key = EncryptedCharField("کلید API / توکن", max_length=1000, blank=True)
+    terminal_id = EncryptedCharField("شماره ترمینال", max_length=50, blank=True)
+    username = EncryptedCharField("نام کاربری", max_length=100, blank=True)
+    password = EncryptedCharField("رمز عبور", max_length=200, blank=True)
 
     class Meta:
         ordering = ["order", "id"]
@@ -120,8 +122,13 @@ class PaymentGateway(models.Model):
         return [name for name in cls.required if not getattr(self, name).strip()]
 
     @property
+    def sandbox_blocked(self):
+        """Sandbox "payments" move no money, so they are refused unless the server explicitly allows them."""
+        return self.sandbox and not settings.PAYMENT_SANDBOX_ALLOWED
+
+    @property
     def is_configured(self):
-        return self.provider in PROVIDERS and not self.missing_fields()
+        return self.provider in PROVIDERS and not self.sandbox_blocked and not self.missing_fields()
 
     def build(self, sandbox=None, provider=None):
         cls = PROVIDERS[provider or self.provider]
@@ -134,6 +141,9 @@ class PaymentGateway(models.Model):
         errors = {}
         if self.sandbox and not cls.supports_sandbox:
             errors["sandbox"] = "این درگاه حالت آزمایشی ندارد."
+        elif self.is_active and self.sandbox_blocked:
+            errors["sandbox"] = ("حالت آزمایشی روی سایت واقعی مجاز نیست؛ آن را خاموش کنید "
+                                 "(روی سرور تست: PAYMENT_SANDBOX_ALLOWED=True).")
         if self.is_active:
             for name in self.missing_fields():
                 errors[name] = "برای فعال‌کردن این درگاه، این فیلد لازم است."

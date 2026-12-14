@@ -64,6 +64,23 @@
     {% if can_delete %}<a class="btn danger push" href="{% url 'dashboard:delete' res.key obj.pk %}"><i class="bi bi-trash"></i><span>{{ "حذف"|pt }}</span></a>{% endif %}
   </div>
 </form>
+{% if res.key == "payment-gateways" %}
+<script>
+/* switching a gateway on/off or in/out of sandbox moves real money: ask first */
+document.addEventListener("DOMContentLoaded", function () {
+  var f = document.querySelector("form.editform");
+  if (!f) return;
+  f.addEventListener("submit", function (e) {
+    var changed = Array.prototype.some.call(f.querySelectorAll('[name="is_active"],[name="sandbox"]'),
+      function (box) { return box.checked !== box.defaultChecked; });
+    if (changed && !window.confirm("{{ 'وضعیت درگاه پرداخت تغییر می‌کند. مطمئن هستید؟'|pt|escapejs }}")) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    }
+  }, true);
+});
+</script>
+{% endif %}
 <script>
 /* safety net: if an old cached panel.js is served, the section tabs still switch */
 document.addEventListener("DOMContentLoaded", function () {

@@ -97,4 +97,5 @@ class OrderAdmin(admin.ModelAdmin):
 
     @admin.action(description="علامت‌گذاری به‌عنوان ارسال‌شده")
     def mark_shipped(self, request, queryset):
-        queryset.update(status=Order.Status.SHIPPED)
+        # A cancelled / returned order has already given its stock back and must not come back to life here.
+        queryset.exclude(status__in=Order.EXCLUDED_FROM_REVENUE).update(status=Order.Status.SHIPPED)

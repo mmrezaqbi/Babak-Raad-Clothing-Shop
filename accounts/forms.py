@@ -2,6 +2,8 @@ from django import forms
 from django.contrib.auth import authenticate, get_user_model, password_validation
 from django.utils.translation import gettext_lazy as _
 
+from .throttle import seconds_locked, wait_message_minutes
+
 User = get_user_model()
 
 
@@ -14,6 +16,7 @@ class LoginForm(forms.Form):
     error_messages = {
         "invalid_login": _("Incorrect email or password."),
         "inactive": _("This account is inactive."),
+        "locked": _("Too many failed attempts. Please try again in %(minutes)s minutes."),
     }
 
     def __init__(self, request=None, *args, **kwargs):
@@ -25,6 +28,11 @@ class LoginForm(forms.Form):
         cleaned = super().clean()
         email, password = cleaned.get("email"), cleaned.get("password")
         if email and password:
+            # Checked first: while locked, nothing may reveal whether the password was right.
+            wait = seconds_locked(self.request, email) if self.request is not None else 0
+            if wait:
+                raise forms.ValidationError(self.error_messages["locked"], code="locked",
+                                            params={"minutes": wait_message_minutes(wait)})
             self.user_cache = authenticate(self.request, email=email, password=password)
             if self.user_cache is None:
                 inactive = User._default_manager.filter(email__iexact=email.strip(), is_active=False).first()

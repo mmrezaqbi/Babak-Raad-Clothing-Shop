@@ -15,6 +15,8 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.html import strip_tags
 from django.utils.safestring import mark_safe
+
+from config.sanitizer import sanitize_html
 from django.utils.text import slugify
 from django.utils.translation import get_language
 
@@ -608,8 +610,8 @@ class Product(models.Model):
     # --- Description rendering -------------------------------------------
     @property
     def description_html(self):
-        """Description (in the active language) as trusted HTML: {{ product.description_html }}"""
-        return mark_safe(self.localized_description or "")
+        """Description (in the active language) as sanitized HTML: {{ product.description_html }}"""
+        return mark_safe(sanitize_html(self.localized_description))
 
     # --- Text in the active language (see `localized`) ---------------------
     @property

@@ -87,3 +87,23 @@ class Address(models.Model):
     def street(self):
         """Street line with the unit appended: '12 Main St, Unit 4'."""
         return f"{self.address}, {self.address_line2}" if self.address_line2 else self.address
+
+class LoginEvent(models.Model):
+    """One login attempt on any login form (see accounts/throttle.py)."""
+    identifier = models.CharField("نام کاربری / ایمیل", max_length=254)
+    ip = models.GenericIPAddressField("IP", null=True, blank=True)
+    success = models.BooleanField("موفق", default=False)
+    path = models.CharField("صفحهٔ ورود", max_length=200, blank=True)
+    created_at = models.DateTimeField("زمان", auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+        verbose_name = "رویداد ورود"
+        verbose_name_plural = "رویدادهای ورود"
+        indexes = [
+            models.Index(fields=["identifier", "created_at"], name="login_identifier_idx"),
+            models.Index(fields=["ip", "created_at"], name="login_ip_idx"),
+        ]
+
+    def __str__(self):
+        return f"{self.identifier} - {self.ip}"

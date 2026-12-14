@@ -26,14 +26,17 @@ from django.utils.translation import get_language
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
+from accounts.throttle import seconds_locked
 from orders.models import Channel, Order
 from orders.reports import sales_by_channel
+from payments.models import PaymentGateway
 from shop.currency import format_money
 from shop.models import Product, ProductVariant, Review, auto_variants
 from blog.models import Article
 from analytics.reports import RANGES, build_report
 from localdates.calendars import format_date
 
+from . import audit
 from .langtabs import TAB_LABELS, TAB_LANGS, arrange_sections, split, strip_language_note
 from .panel_i18n import LANGUAGE_COOKIE, PANEL_LANGUAGES, t
 from .registry import GROUPS, LABELS, REGISTRY, Resource
@@ -69,7 +72,9 @@ def page(request, template, **extra):
         items = [REGISTRY[k] for k in keys if can(request.user, REGISTRY[k], "view") or can(request.user, REGISTRY[k], "change")]
         if items:
             nav.append({"title": title, "icon": icon, "items": items})
-    return render(request, template, {"nav": nav, "can_stats": request.user.has_perm("analytics.view_pageview"),
+    sandbox = PaymentGateway.objects.filter(is_active=True, sandbox=True).exists()
+    return render(request, template, {"nav": nav, "sandbox_active": sandbox,
+                                       "sandbox_allowed": settings.PAYMENT_SANDBOX_ALLOWED, "can_stats": request.user.has_perm("analytics.view_pageview"),
                                        "can_single_sizes": request.user.has_perm("shop.view_product") or request.user.has_perm("shop.change_product"),
                                        "panel_languages": [(c, TAB_LABELS[c]) for c in PANEL_LANGUAGES],
                                        **extra})
@@ -94,6 +99,12 @@ def set_panel_language(request):
 
 
 class StaffAuthForm(AuthenticationForm):
+    def clean(self):
+        username = self.cleaned_data.get("username")
+        if username and self.request is not None and seconds_locked(self.request, username):
+            raise ValidationError("تلاش‌های ناموفق زیاد بود؛ چند دقیقه بعد دوباره امتحان کنید.", code="locked")
+        return super().clean()
+
     def confirm_login_allowed(self, user):
         super().confirm_login_allowed(user)
         if not user.is_staff:
@@ -103,8 +114,12 @@ class StaffAuthForm(AuthenticationForm):
 class PanelLogin(auth_views.LoginView):
     template_name = "dashboard/login.html"
     authentication_form = StaffAuthForm
-    redirect_authenticated_user = True
     extra_context = {"panel_languages": [(c, TAB_LABELS[c]) for c in PANEL_LANGUAGES]}
+
+    @property
+    def redirect_authenticated_user(self):
+        # Only staff may be sent on: a signed-in customer would bounce between here and the panel forever.
+        return self.request.user.is_staff
 
     def get_success_url(self):
         return self.get_redirect_url() or reverse("dashboard:home")
@@ -231,10 +246,12 @@ def localize_fields(form):
             field.choices = [(value, t(label)) for value, label in field.choices]
 
 
-def build_form(res, obj):
+def build_form(res, obj, user):
     fields = [f for _, fs in res.fieldsets for f in fs]
     base = modelform_factory(res.model, form=PanelForm, fields=fields)
-    locked = res.locked(obj) if res.locked else ()
+    locked = tuple(res.locked(obj)) if res.locked else ()
+    if not user.is_superuser:
+        locked += tuple(res.superuser_fields)       # disabled: posted values are ignored
 
     class Form(base):
         def __init__(self, *a, **kw):
@@ -282,6 +299,8 @@ def _parent(inl):
 # ---------------------------------------------------------------- views
 @panel_required
 def home(request):
+    orders_res = REGISTRY["orders"]
+    can_orders = can(request.user, orders_res, "view") or can(request.user, orders_res, "change")
     now = timezone.now()
     since = now - timedelta(days=30)
     live = Order.objects.exclude(status__in=Order.EXCLUDED_FROM_REVENUE)
@@ -305,9 +324,13 @@ def home(request):
         ("bi-exclamation-triangle", t("ترکیب کم‌موجودی"), ProductVariant.objects.filter(is_active=True, stock__lte=3).count(), "products"),
         ("bi-chat-square-heart", t("نظر در انتظار تایید"), Review.objects.filter(status=Review.Status.PENDING).count(), "reviews"),
     ]
-    return page(request, "dashboard/home.html", tiles=tiles, revenue=revenue, chart=chart, channels=channels,
+    recent = Order.objects.select_related("source")[:8]
+    if not can_orders:      # revenue and customer names are not for every staff member
+        tiles = [tile for tile in tiles if tile[3] != "orders"]
+        revenue, chart, channels, recent = [], [], [], []
+    return page(request, "dashboard/home.html", can_orders=can_orders, tiles=tiles, revenue=revenue, chart=chart, channels=channels,
                 low=ProductVariant.objects.filter(is_active=True, stock__lte=3).select_related("product", "size", "color")[:8],
-                recent=Order.objects.select_related("source")[:8])
+                recent=recent)
 
 
 @panel_required
@@ -433,7 +456,10 @@ def resource_list(request, key):
         else:
             opts = [(str(o.pk), str(o)) for o in f.related_model.objects.all()[:200]]
         if val:
-            qs = qs.filter(**{name: (val == "1") if f.get_internal_type() == "BooleanField" else val})
+            try:
+                qs = qs.filter(**{name: (val == "1") if f.get_internal_type() == "BooleanField" else val})
+            except (ValueError, ValidationError):
+                val = ""        # a hand-edited address
         filters.append({"name": f"f_{name}", "label": t(f.verbose_name), "val": val, "opts": opts})
     qs = qs.distinct()
     pg = Paginator(qs, 25).get_page(request.GET.get("page"))
@@ -458,7 +484,7 @@ def resource_edit(request, key, pk=None):
         obj = res.model(**(res.fixed or {}))
     else:
         obj = get_object_or_404(res.queryset(), pk=pk)
-    Form = build_form(res, obj)
+    Form = build_form(res, obj, request.user)
     posting = request.method == "POST"
     initial = res.initial(request) if (creating and res.initial) else None
     form = Form(request.POST if posting else None, request.FILES if posting else None, instance=obj, initial=initial)
@@ -470,6 +496,10 @@ def resource_edit(request, key, pk=None):
         ok_sets = all([s["fs"].is_valid() for s in sets])
         if ok and ok_sets:
             combos = None
+            changed = list(form.changed_data) + [
+                str(s["title"]) for s in sets if s["fs"].has_changed()]
+            previous = {name: form.initial.get(name) or "" for name in form.changed_data
+                        if name in res.superuser_fields}
             try:
                 with transaction.atomic():
                     saved = form.save()
@@ -483,6 +513,9 @@ def resource_edit(request, key, pk=None):
             except ValidationError as exc:
                 form.add_error(None, exc)
             else:
+                if creating or changed:
+                    audit.record(request.user, saved, audit.ADDITION if creating else audit.CHANGE,
+                                 () if creating else changed, previous)
                 messages.success(request, t("ذخیره شد."))
                 if combos and combos["kept"]:
                     messages.warning(request, t("{n} ترکیب از سایز/رنگ حذف‌شده هنوز موجودی دارد و نگه داشته شد؛ موجودی‌شان را صفر کنید تا حذف شوند.").format(n=combos["kept"]))
@@ -548,7 +581,9 @@ def resource_delete(request, key, pk):
     obj = get_object_or_404(res.queryset(), pk=pk)
     if request.method == "POST":
         try:
-            obj.delete()
+            with transaction.atomic():
+                audit.record(request.user, obj, audit.DELETION)    # before delete() clears the pk
+                obj.delete()
         except (ProtectedError, RestrictedError):
             messages.error(request, t("این مورد جای دیگری استفاده شده و حذف نمی‌شود."))
             return redirect("dashboard:edit", key=key, pk=pk)
@@ -568,6 +603,7 @@ def resource_quick(request, key, pk, field, value):
     obj = get_object_or_404(res.queryset(), pk=pk)
     setattr(obj, field, value)
     obj.save()
+    audit.record(request.user, obj, audit.CHANGE, [field])
     messages.success(request, t("وضعیت تغییر کرد."))
     target = request.POST.get("next", "")
     if not url_has_allowed_host_and_scheme(target, allowed_hosts={request.get_host()}, require_https=request.is_secure()):

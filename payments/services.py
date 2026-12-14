@@ -2,6 +2,7 @@
 import logging
 from datetime import timedelta
 
+from django.conf import settings
 from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.shortcuts import render
@@ -119,6 +120,8 @@ def process_callback(tx, params=None):
         tx.save(update_fields=["callback_data", "updated_at"])
     if not tx.authority:
         return _fail(tx, Status.FAILED, "این تراکنش به درگاه ارسال نشده بود.")
+    if tx.sandbox and not settings.PAYMENT_SANDBOX_ALLOWED:
+        return _fail(tx, Status.FAILED, "تراکنش آزمایشی روی سایت واقعی پذیرفته نمی‌شود.")
 
     try:
         provider = tx.gateway.build(sandbox=tx.sandbox, provider=tx.provider)

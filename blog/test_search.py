@@ -87,7 +87,7 @@ class ResultsPageTests(SearchBase):
         self.assertEqual(r.status_code, 200)
         self.assertContains(r, p.get_absolute_url())
         self.assertContains(r, reverse("article_detail", kwargs={"slug": a.slug}))
-        self.assertContains(r, "1,000,000")
+        self.assertContains(r, "۱٬۰۰۰٬۰۰۰")        # Persian digits on /fa/
         self.assertContains(r, '<meta name="robots" content="noindex, follow">', html=True)
         self.assertContains(r, reverse("article_detail", kwargs={"slug": a.slug}))
         self.assertNotContains(r, "Lorem ipsum")

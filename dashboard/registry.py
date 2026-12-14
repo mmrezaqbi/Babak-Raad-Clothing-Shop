@@ -50,6 +50,7 @@ class Resource:
     hook: Optional[Callable] = None   # form -> None
     initial: Optional[Callable] = None  # request -> dict
     quick: tuple = ()           # one-click row buttons: ((field, value, label, icon), ...)
+    superuser_fields: tuple = ()  # read-only for everyone but superusers
 
     def queryset(self):
         qs = self.model.objects.all()
@@ -203,7 +204,7 @@ RESOURCES = [
              )),
 
     Resource("settings", SiteSettings, "تنظیمات کلی سایت", "bi-sliders2", columns=(), singleton=True,
-             can_add=False, can_delete=False,
+             can_add=False, can_delete=False, superuser_fields=("head_code", "body_end_code"),
              fieldsets=(
                  ("نام و لوگو", T3("site_name") + T3("tagline") + ("logo", "show_logo_text", "logo_height", "favicon", "accent_color")),
                  ("هدر", ("topbar_enabled",) + T3("topbar_help_text") + ("show_search", "show_currency_switcher", "show_language_switcher")),

@@ -83,6 +83,7 @@ MIDDLEWARE = [
     'analytics.middleware.PageViewMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'django.middleware.csp.ContentSecurityPolicyMiddleware',
 ]
 
 ROOT_URLCONF = 'config.urls'
@@ -176,9 +177,17 @@ def _env_bool(name, default=False):
 
 # Behind nginx / a CDN that terminates TLS: tell Django the request was https (needed for request.scheme, the
 # sitemap and secure cookies). nginx must send:  proxy_set_header X-Forwarded-Proto $scheme;
-if _env_bool('BEHIND_PROXY'):
+# and, for the login limits to see the visitor's address:  proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+BEHIND_PROXY = _env_bool('BEHIND_PROXY')
+if BEHIND_PROXY:
     SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
     USE_X_FORWARDED_HOST = True
+
+# --- Payments ------------------------------------------------------------------------------------------------
+# Keys that encrypt the gateway credentials in the database (comma separated; the first one encrypts).
+PAYMENT_ENCRYPTION_KEYS = [k.strip() for k in os.environ.get('PAYMENT_ENCRYPTION_KEYS', '').split(',') if k.strip()]
+# Sandbox gateways mark orders paid without money: only on development / test servers.
+PAYMENT_SANDBOX_ALLOWED = _env_bool('PAYMENT_SANDBOX_ALLOWED', DEBUG)
 
 CSRF_TRUSTED_ORIGINS = [o.strip() for o in os.environ.get('CSRF_TRUSTED_ORIGINS', '').split(',') if o.strip()]
 
@@ -189,9 +198,17 @@ SECURE_HSTS_SECONDS = int(os.environ.get('SECURE_HSTS_SECONDS', '0' if DEBUG els
 SECURE_HSTS_INCLUDE_SUBDOMAINS = _env_bool('SECURE_HSTS_INCLUDE_SUBDOMAINS', False)
 SECURE_HSTS_PRELOAD = _env_bool('SECURE_HSTS_PRELOAD', False)
 SECURE_REFERRER_POLICY = 'strict-origin-when-cross-origin'
+# A deliberately narrow Content-Security-Policy that cannot break inline scripts or the custom code in the site
+# settings. A script-src policy would need nonces on every inline script first.
+SECURE_CSP = {
+    'object-src': ["'none'"],
+    'base-uri': ["'self'"],
+    'frame-ancestors': ["'none'"],      # same as X-Frame-Options: DENY
+}
 
 # Authentication
 AUTHENTICATION_BACKENDS = [
+    'accounts.throttle.ThrottleBackend',           # brute force protection: must stay first
     'accounts.backends.EmailBackend',              # site login form: email only
     'django.contrib.auth.backends.ModelBackend',   # admin panel: username
 ]

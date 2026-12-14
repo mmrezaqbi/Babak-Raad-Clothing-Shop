@@ -47,11 +47,17 @@ def cart_detail(request):
     return render(request, "cart.html", {"cart": cart, "cart_lines": cart.lines() if cart else []})
 
 
+def _posted_id(request, name):
+    """A primary key from the form, or None (anything else would crash the query)."""
+    value = request.POST.get(name, "")
+    return value if value.isdecimal() and len(value) < 19 else None
+
+
 @require_POST
 def cart_add(request, product_id):
     product = get_object_or_404(Product, pk=product_id, is_active=True)
-    size = Size.objects.filter(pk=request.POST.get("size") or None).first()
-    color = Color.objects.filter(pk=request.POST.get("color") or None).first()
+    size = Size.objects.filter(pk=_posted_id(request, "size")).first()
+    color = Color.objects.filter(pk=_posted_id(request, "color")).first()
     try:
         quantity = int(request.POST.get("quantity", 1))
     except ValueError:

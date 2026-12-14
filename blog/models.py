@@ -7,6 +7,8 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.html import escape, strip_tags
 from django.utils.safestring import mark_safe
+
+from config.sanitizer import sanitize_html
 from django.utils.text import slugify
 
 from shop.models import localized, localized_file
@@ -236,7 +238,8 @@ class Article(models.Model):
         """
         Article HTML, ready to render *as HTML* in templates:  {{ article.content_html }}
         [[image:ID]] placeholders are replaced with <figure> blocks built from the
-        article's uploaded images. Content is trusted (admin-authored), so it is not escaped.
+        article's uploaded images. The result is sanitized (config/sanitizer.py): a staff account must not be able to
+        plant scripts in an article.
         """
         images = {img.pk: img for img in self.images.all()} if self.pk else {}
 
@@ -244,7 +247,7 @@ class Article(models.Model):
             img = images.get(int(match.group(1)))
             return img.as_html() if img else ""
 
-        return mark_safe(IMAGE_PLACEHOLDER.sub(repl, self.localized_content or ""))
+        return mark_safe(sanitize_html(IMAGE_PLACEHOLDER.sub(repl, self.localized_content or "")))
 
     @property
     def plain_text(self):

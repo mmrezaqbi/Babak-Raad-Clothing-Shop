@@ -20,7 +20,7 @@ class BabakAdminSite(admin.AdminSite):
     index_title = _("Dashboard")
     index_template = "admin/bk_dashboard.html"
 
-    def _dashboard(self):
+    def _dashboard(self, can_orders):
         from orders.models import Order
         from shop.models import Product
 
@@ -49,7 +49,8 @@ class BabakAdminSite(admin.AdminSite):
         for s in series:
             s["pct"] = round(s["n"] * 100 / peak)
 
-        return {
+        data = {
+            "can_orders": can_orders,
             "stats": {
                 "orders": Order.objects.count(),
                 "pending": Order.objects.filter(status=Order.Status.PENDING).count(),
@@ -61,8 +62,13 @@ class BabakAdminSite(admin.AdminSite):
             "series_total": sum(s["n"] for s in series),
             "latest_orders": Order.objects.select_related("user").order_by("-created_at")[:6],
         }
+        if not can_orders:      # revenue and customer names are not for every staff member
+            data.update(revenue=[], series=[], series_total=0, latest_orders=[])
+            data["stats"].update(orders=None, pending=None, customers=None)
+        return data
 
     def index(self, request, extra_context=None):
         context = dict(extra_context or {})
-        context.update(self._dashboard())
+        can_orders = request.user.has_perm("orders.view_order") or request.user.has_perm("orders.change_order")
+        context.update(self._dashboard(can_orders))
         return super().index(request, context)

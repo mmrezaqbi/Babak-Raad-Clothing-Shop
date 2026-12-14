@@ -205,12 +205,15 @@ class Order(models.Model):
             self.first_channel = self.first_source.channel
         if self.payment_status == self.PaymentStatus.PAID and not self.paid_at:
             self.paid_at = timezone.now()
-        restock_now = bool(self.pk and self.status in self.EXCLUDED_FROM_REVENUE and not self.stock_restored)
-        if restock_now:
+        restock_due = bool(self.pk and self.status in self.EXCLUDED_FROM_REVENUE and not self.stock_restored)
+        if restock_due:
             self.stock_restored = True
             if kwargs.get("update_fields") is not None:
                 kwargs["update_fields"] = {*kwargs["update_fields"], "stock_restored"}
         with transaction.atomic():
+            # Claimed in the database: two stale copies of the order must not both give the stock back.
+            restock_now = restock_due and bool(
+                type(self).objects.filter(pk=self.pk, stock_restored=False).update(stock_restored=True))
             super().save(*args, **kwargs)
             if restock_now:
                 self.restock()

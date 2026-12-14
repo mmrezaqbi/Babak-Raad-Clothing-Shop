@@ -8,7 +8,10 @@ from django.db import models
 from django.db.models.signals import post_delete, post_save
 from django.dispatch import receiver
 from django.urls import NoReverseMatch, reverse
+from django.utils.safestring import mark_safe
 from django.utils.translation import get_language, override
+
+from config.sanitizer import sanitize_html
 
 LANGS = ("fa", "en", "ar")
 LANG_LABELS = {"fa": "فارسی", "en": "English", "ar": "العربية"}
@@ -436,10 +439,16 @@ ICON_VALIDATOR = RegexValidator(r"^bi-[a-z0-9-]+$", "آیکون باید با bi
 LINK_TOKENS = {"page": "site_page", "product": "shop:product"}
 
 
+def safe_url_scheme_blocked(value):
+    """True for schemes that run code when clicked (browsers ignore whitespace inside the scheme)."""
+    compact = "".join(c for c in value if c > " ").lower()
+    return compact.startswith(("javascript:", "data:", "vbscript:"))
+
+
 def resolve_link(value):
     """A link typed or picked in the panel: full URL, path, #anchor, URL-pattern name, or a page:/product: token."""
     value = (value or "").strip()
-    if not value:
+    if not value or safe_url_scheme_blocked(value):
         return ""
     if value.startswith(("http://", "https://", "/", "#", "tel:", "mailto:")):
         return value
@@ -627,6 +636,12 @@ class SitePage(models.Model):
 
     title = i18n("title")
     content = i18n("content")
+
+    @property
+    def content_html(self):
+        """The HTML version of the content, sanitized (only used when content_is_html is on)."""
+        return mark_safe(sanitize_html(self.content))
+
     seo_title = i18n("seo_title")
     meta_description = i18n("meta_description")
 

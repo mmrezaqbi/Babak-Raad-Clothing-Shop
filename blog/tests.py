@@ -69,7 +69,7 @@ class HomePageDataTests(TestCase):
         r = self.home()
         self.assertContains(r, "مانتو کتان")
         self.assertContains(r, "مانتوی تابستانه")
-        self.assertContains(r, "1,000,000")
+        self.assertContains(r, "۱٬۰۰۰٬۰۰۰")
         self.assertNotContains(r, "Premium Wireless Headphones")
         self.assertNotContains(r, "Lorem ipsum")
 
@@ -114,7 +114,7 @@ class HomePageDataTests(TestCase):
             name="کیف", price=Decimal("1000000"), discount_percent=25,
             sale_ends_at=timezone.now() + timedelta(days=3))
         r = self.home()
-        self.assertContains(r, "750,000")
+        self.assertContains(r, "۷۵۰٬۰۰۰")
         self.assertContains(r, 'id="call-to-action"')
         self.assertContains(r, 'data-count="')
         self.assertEqual(r.context["flash_sale"]["max_percent"], 25)
@@ -131,7 +131,7 @@ class HomePageDataTests(TestCase):
         usd = Product.objects.create(name="شال", price=Decimal("1000"))
         ProductPrice.objects.create(product=usd, currency="USD", price=Decimal("12.99"))
         r = self.home("en")
-        self.assertContains(r, "12.99 USD")
+        self.assertContains(r, "12.99\u00a0USD")      # the money filter never wraps a price
         self.assertNotContains(r, "مانتو کتان")          # has no USD price, so it is not offered
 
     def test_product_and_category_names_are_shown_in_the_page_language(self):

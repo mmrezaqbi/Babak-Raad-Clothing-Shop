@@ -584,6 +584,46 @@ TEXTS.update({
 })
 
 
+TEXTS.update({
+    "هشدار: یک درگاه فعال در حالت آزمایشی است؛ سفارش‌ها بدون دریافت پول «پرداخت شده» می‌شوند.": (
+        "Warning: an active gateway is in sandbox mode; orders are marked paid without any money.",
+        "تحذير: توجد بوابة فعّالة في الوضع التجريبي؛ تُسجَّل الطلبات مدفوعة دون استلام أي مبلغ."),
+    "یک درگاه فعال در حالت آزمایشی است و به مشتری نمایش داده نمی‌شود؛ حالت آزمایشی را خاموش کنید.": (
+        "An active gateway is in sandbox mode and is hidden from customers; turn sandbox off.",
+        "توجد بوابة فعّالة في الوضع التجريبي وهي مخفية عن العملاء؛ أوقف الوضع التجريبي."),
+    "وضعیت درگاه پرداخت تغییر می‌کند. مطمئن هستید؟": (
+        "This changes the payment gateway's status. Are you sure?", "سيتغيّر وضع بوابة الدفع. هل أنت متأكد؟"),
+    "حالت آزمایشی روی سایت واقعی مجاز نیست؛ آن را خاموش کنید (روی سرور تست: PAYMENT_SANDBOX_ALLOWED=True).": (
+        "Sandbox mode is not allowed on the live site; turn it off (test servers: PAYMENT_SANDBOX_ALLOWED=True).",
+        "الوضع التجريبي غير مسموح في الموقع الفعلي؛ أوقفه (لخوادم الاختبار: PAYMENT_SANDBOX_ALLOWED=True)."),
+    "مقدار ذخیره‌شده با کلید فعلی سرور خوانده نمی‌شود؛ دوباره وارد کنید یا کلید قبلی را برگردانید.": (
+        "The stored value cannot be read with the server's current key; enter it again or restore the old key.",
+        "تعذّرت قراءة القيمة المحفوظة بمفتاح الخادم الحالي؛ أدخلها من جديد أو أعد المفتاح السابق."),
+})
+
+
+TEXTS.update({
+    "تلاش‌های ناموفق زیاد بود؛ چند دقیقه بعد دوباره امتحان کنید.": (
+        "Too many failed attempts; try again in a few minutes.", "محاولات فاشلة كثيرة؛ أعد المحاولة بعد بضع دقائق."),
+})
+
+
+TEXTS.update({
+    "این فایل یک تصویر سالم نیست.": ("This file is not a valid image.", "هذا الملف ليس صورة سليمة."),
+    "این نوع فایل مجاز نیست.": ("This file type is not allowed.", "نوع الملف هذا غير مسموح."),
+    "ابعاد تصویر بیش از حد بزرگ است (حداکثر ۱۰٬۰۰۰ پیکسل در هر ضلع و ۴۰ مگاپیکسل).": (
+        "The image is too large (at most 10,000 pixels per side and 40 megapixels).",
+        "أبعاد الصورة كبيرة جدًا (10000 بكسل كحد أقصى لكل ضلع و40 ميغابكسل)."),
+    "نوع واقعی تصویر مجاز نیست یا با پسوند فایل نمی‌خواند (JPG، PNG، WEBP، GIF، AVIF یا ICO).": (
+        "The real image type is not allowed or does not match the extension (JPG, PNG, WEBP, GIF, AVIF or ICO).",
+        "نوع الصورة الفعلي غير مسموح أو لا يطابق الامتداد (JPG أو PNG أو WEBP أو GIF أو AVIF أو ICO)."),
+    "محتوای فایل با یک ویدیوی MP4 / MOV / WEBM نمی‌خواند.": (
+        "The content is not an MP4 / MOV / WEBM video.", "المحتوى ليس فيديو MP4 / MOV / WEBM."),
+    "حجم فایل بیش از حد مجاز است (تصویر ۱۰ مگابایت، ویدیو ۱۰۰ مگابایت).": (
+        "The file is too big (images 10 MB, videos 100 MB).", "حجم الملف أكبر من المسموح (الصور 10 ميغابايت والفيديو 100)."),
+})
+
+
 def t(text, lang=None):
     """`text` (Persian) in the panel's language; unknown texts are returned unchanged."""
     text = str(text)

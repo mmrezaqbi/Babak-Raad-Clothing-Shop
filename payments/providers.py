@@ -437,4 +437,4 @@ PROVIDERS = {p.key: p for p in (Zarinpal, Zibal, Saman, Mellat, Vandar, PayPing,
 PROVIDER_CHOICES = [(key, cls.name) for key, cls in PROVIDERS.items()]
 
 CREDENTIAL_FIELDS = ("merchant_id", "api_key", "terminal_id", "username", "password")
-SECRET_FIELDS = ("api_key", "password")
+SECRET_FIELDS = ("merchant_id", "api_key", "password")
