@@ -77,11 +77,15 @@ class SeoTagTests(TestCase):
         Article.objects.create(title="مقالهٔ کنونیکال", slug="moved", status=Article.Status.PUBLISHED,
                                published_at=now, canonical_url="https://other.example/x/")
         SitePage.objects.create(slug="moved-page", title_fa="برگه", canonical_url="https://other.example/p/")
+        about = AboutPage.load()
+        about.noindex = True
+        about.save()
         xml = self.client.get("/sitemap.xml").content.decode()
         self.assertIn("/fa/article/normal/", xml)
         self.assertNotIn("/article/hidden/", xml)
         self.assertNotIn("/article/moved/", xml)
         self.assertNotIn("/p/moved-page/", xml)
+        self.assertNotIn("/about/", xml)
 
     def test_article_page_has_article_structured_data_and_og(self):
         Article.objects.create(title="راهنمای خرید", slug="guide", status=Article.Status.PUBLISHED,

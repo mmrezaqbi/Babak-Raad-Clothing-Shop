@@ -5,7 +5,7 @@ from django.contrib.sitemaps import Sitemap
 from django.urls import reverse
 
 from blog.models import Article
-from dashboard.models import SitePage
+from dashboard.models import AboutPage, SitePage
 from shop.currency import LANGUAGE_CURRENCIES
 from shop.models import Product
 
@@ -29,7 +29,10 @@ class StaticViewSitemap(SiteSitemap):
     priority = 0.8
 
     def items(self):
-        return ['home', 'shop:list', 'article_list', 'about']
+        items = ['home', 'shop:list', 'article_list']
+        if not AboutPage.load().noindex:
+            items.append('about')
+        return items
 
     def location(self, item):
         return reverse(item)
