@@ -5,6 +5,8 @@
 {% block meta_description %}{{ product.meta_description_or_excerpt }}{% endblock %}
 {% block meta_keywords %}{{ product.meta_keywords }}{% endblock %}
 {% block body_class %}product-details-page{% endblock %}
+{% block robots %}{% if indexable_product %}{{ block.super }}{% else %}noindex, follow{% endif %}{% endblock %}
+{% block seo_links %}{% if indexable_product %}{{ block.super }}{% endif %}{% endblock %}
 
 {% block og_type %}product{% endblock %}
 {% block og_title %}{{ product.seo_title_or_name }}{% endblock %}
@@ -238,11 +240,11 @@
 
     <!-- Product Details Section -->
     <section id="product-details" class="product-details section">
-      <div class="container" data-aos="fade-up" data-aos-delay="100">
+      <div class="container">
 
         <div class="row g-4">
           <!-- Product Gallery -->
-          <div class="col-lg-7" data-aos="zoom-in" data-aos-delay="150">
+          <div class="col-lg-7">
             <div class="product-gallery">
               <div class="main-showcase">
                 <div class="image-zoom-container">
@@ -280,7 +282,7 @@
           </div>
 
           <!-- Product Details -->
-          <div class="col-lg-5" data-aos="fade-left" data-aos-delay="200">
+          <div class="col-lg-5">
             <div class="product-details">
               {% if category %}
               <div class="product-badge-container"><span class="badge-category">{{ category.localized_name }}</span></div>

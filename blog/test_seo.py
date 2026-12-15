@@ -8,7 +8,7 @@ from django.utils import timezone, translation
 
 from blog.models import Article
 from dashboard.models import AboutPage, SitePage, SiteSettings
-from shop.models import Product
+from shop.models import Product, ProductPrice
 
 
 @override_settings(SITE_URL="https://example.com")
@@ -77,11 +77,15 @@ class SeoTagTests(TestCase):
         Article.objects.create(title="مقالهٔ کنونیکال", slug="moved", status=Article.Status.PUBLISHED,
                                published_at=now, canonical_url="https://other.example/x/")
         SitePage.objects.create(slug="moved-page", title_fa="برگه", canonical_url="https://other.example/p/")
+        about = AboutPage.load()
+        about.noindex = True
+        about.save()
         xml = self.client.get("/sitemap.xml").content.decode()
         self.assertIn("/fa/article/normal/", xml)
         self.assertNotIn("/article/hidden/", xml)
         self.assertNotIn("/article/moved/", xml)
         self.assertNotIn("/p/moved-page/", xml)
+        self.assertNotIn("/about/", xml)
 
     def test_article_page_has_article_structured_data_and_og(self):
         Article.objects.create(title="راهنمای خرید", slug="guide", status=Article.Status.PUBLISHED,
@@ -108,6 +112,36 @@ class SeoTagTests(TestCase):
         r = self.client.get("/fa/product/coat/")
         self.assertContains(r, '<meta property="og:type" content="product">', html=True)
         self.assertEqual([d.get("@type") for d in self.jsonld(r)], ["Product", "BreadcrumbList"])
+
+    def test_product_without_current_currency_price_is_noindex_without_canonical(self):
+        Product.objects.create(name="Coat", name_en="Coat", description_en="A warm coat.",
+                               slug="coat-no-usd", price=Decimal("1000"), is_active=True)
+        r = self.client.get("/en/product/coat-no-usd/")
+        self.assertContains(r, '<meta name="robots" content="noindex, follow">', html=True)
+        self.assertNotContains(r, 'rel="canonical"')
+        self.assertNotContains(r, 'hreflang=')
+
+    def test_product_without_translation_is_noindex_even_when_priced(self):
+        product = Product.objects.create(name="کت", slug="coat-fa-only", price=Decimal("1000"), is_active=True)
+        ProductPrice.objects.create(product=product, currency="USD", price=Decimal("25.00"))
+        r = self.client.get("/en/product/coat-fa-only/")
+        self.assertContains(r, '<meta name="robots" content="noindex, follow">', html=True)
+        self.assertNotContains(r, 'rel="canonical"')
+        xml = self.client.get("/sitemap.xml").content.decode()
+        self.assertNotIn("/en/product/coat-fa-only/", xml)
+
+    def test_product_sitemap_requires_translation_and_default_currency_price(self):
+        missing_price = Product.objects.create(
+            name="Coat", name_en="Coat", description_en="A warm coat.", slug="coat-unpriced",
+            price=Decimal("1000"), is_active=True)
+        priced = Product.objects.create(
+            name="Jacket", name_en="Jacket", description_en="A light jacket.", slug="jacket-priced",
+            price=Decimal("2000"), is_active=True)
+        ProductPrice.objects.create(product=priced, currency="USD", price=Decimal("25.00"))
+        xml = self.client.get("/sitemap.xml").content.decode().replace("&amp;", "&")
+        self.assertIn("/fa/product/coat-unpriced/", xml)
+        self.assertNotIn("/en/product/coat-unpriced/", xml)
+        self.assertIn("/en/product/jacket-priced/", xml)
 
     def test_robots_txt_lists_every_private_area_and_the_sitemap(self):
         body = self.client.get("/robots.txt").content.decode()
@@ -143,4 +177,3 @@ class SeoTagTests(TestCase):
         data = self.jsonld(self.client.get("/fa/product/coat2/"))[0]
         self.assertEqual(data["brand"]["@type"], "Brand")
         self.assertEqual(data["offers"]["itemCondition"], "https://schema.org/NewCondition")
-

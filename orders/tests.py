@@ -273,6 +273,27 @@ class StockOrderTests(TestCase):
         self.assertEqual(self.stock(self.v_s), 5)
         self.assertTrue(order.stock_restored)
 
+    def test_cancelling_paid_order_does_not_restore_stock_before_refund(self):
+        from shop.models import ProductVariant
+        ProductVariant.objects.filter(pk=self.v_s.pk).update(stock=2)
+        order = Order.objects.create(
+            first_name="a", last_name="b", phone="09120000000",
+            province="p", city="c", address="x",
+        )
+        order.items.create(variant=self.v_s, quantity=3, product_name=self.p.name)
+        order.payment_status = Order.PaymentStatus.PAID
+        order.save(update_fields=["payment_status"])
+        order.status = Order.Status.CANCELLED
+        order.save(update_fields=["status"])
+
+        self.assertEqual(self.stock(self.v_s), 2)
+        order.refresh_from_db()
+        self.assertFalse(order.stock_restored)
+
+        order.payment_status = Order.PaymentStatus.REFUNDED
+        order.save(update_fields=["payment_status"])
+        self.assertEqual(self.stock(self.v_s), 5)
+
     def test_returned_order_and_admin_cancel_action(self):
         self.add(self.s, 2); self.checkout()
         get_user_model().objects.create_superuser("admin", "a@a.com", "pw")

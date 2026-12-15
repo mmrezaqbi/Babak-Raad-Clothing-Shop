@@ -47,7 +47,7 @@ class LoginForm(forms.Form):
 
 class RegisterForm(forms.Form):
     full_name = forms.CharField(label=_("Full Name"), max_length=150)
-    email = forms.EmailField(label=_("Email"), max_length=254)
+    email = forms.EmailField(label=_("Email"), max_length=150)
     password = forms.CharField(label=_("Password"), strip=False, widget=forms.PasswordInput)
     confirm_password = forms.CharField(label=_("Confirm Password"), strip=False, widget=forms.PasswordInput)
     terms = forms.BooleanField(

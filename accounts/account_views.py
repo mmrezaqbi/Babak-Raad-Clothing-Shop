@@ -203,6 +203,7 @@ def account_page(request):
 
 @login_required
 @require_POST
+@sensitive_post_parameters("current_password")
 def profile_update(request):
     form = ProfileForm(request.user, request.POST)
     if form.is_valid():

@@ -89,7 +89,8 @@ class AccountPageTests(AccountBase):
 class ProfileSettingsTests(AccountBase):
     def test_update_profile_saves_name_email_phone(self):
         r = self.client.post(reverse("accounts:profile_update"), {
-            "first_name": "Sarah", "last_name": "A", "email": "New@Example.com", "phone": "+98 912 000 0000"})
+            "first_name": "Sarah", "last_name": "A", "email": "New@Example.com",
+            "phone": "+98 912 000 0000", "current_password": STRONG})
         self.assertRedirects(r, f"{self.url}?tab=settings", fetch_redirect_response=False)
         self.user.refresh_from_db()
         self.assertEqual((self.user.first_name, self.user.email, self.user.username),
@@ -98,14 +99,34 @@ class ProfileSettingsTests(AccountBase):
 
     def test_email_must_be_unique(self):
         r = self.client.post(reverse("accounts:profile_update"), {
-            "first_name": "Sara", "email": "bob@example.com", "phone": ""})
+            "first_name": "Sara", "email": "bob@example.com", "phone": "", "current_password": STRONG})
         self.assertEqual(r.status_code, 200)
         self.assertTrue(r.context["profile_form"].errors["email"])
+
+    def test_email_change_requires_the_current_password(self):
+        url = reverse("accounts:profile_update")
+        for password in ("", "wrong-password"):
+            response = self.client.post(url, {
+                "first_name": "Sara", "email": "new@example.com", "phone": "", "current_password": password,
+            })
+            self.assertEqual(response.status_code, 200)
+            self.assertIn("current_password", response.context["profile_form"].errors)
+            self.user.refresh_from_db()
+            self.assertEqual(self.user.email, "sara@example.com")
+
+    def test_email_over_username_limit_is_rejected_by_registration_form(self):
+        from accounts.forms import RegisterForm
+        data = {
+            "full_name": "A Person", "email": "a" * 142 + "@example.com",
+            "password": STRONG, "confirm_password": STRONG, "terms": "on",
+        }
+        self.assertFalse(RegisterForm(data).is_valid())
 
     def test_staff_keep_their_username(self):
         admin = User.objects.create_user("boss", "boss@example.com", STRONG, is_staff=True)
         self.client.force_login(admin)
-        self.client.post(reverse("accounts:profile_update"), {"first_name": "B", "email": "b2@example.com"})
+        self.client.post(reverse("accounts:profile_update"), {
+            "first_name": "B", "email": "b2@example.com", "current_password": STRONG})
         admin.refresh_from_db()
         self.assertEqual((admin.username, admin.email), ("boss", "b2@example.com"))
 

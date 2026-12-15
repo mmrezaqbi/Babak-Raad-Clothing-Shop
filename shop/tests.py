@@ -669,7 +669,7 @@ class ShopPageTests(TestCase):
             response = self.client.get(reverse("shop:list"))
         self.assertContains(response, "<html")
         self.assertContains(response, 'id="shop-results"')
-        self.assertContains(response, "shop.js")
+        self.assertRegex(response.content.decode(), r"js/shop(\.[0-9a-f]+)?\.js")      # hashed under STATIC_MANIFEST
 
     def test_paging(self):
         for i in range(15):

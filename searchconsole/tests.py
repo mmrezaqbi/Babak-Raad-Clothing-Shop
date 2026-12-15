@@ -1,6 +1,7 @@
 import base64
 import io
 import json
+import os
 import tempfile
 from datetime import date, timedelta
 from decimal import Decimal
@@ -65,12 +66,12 @@ def row(keys, clicks, impressions, position):
 
 class Base(TestCase):
     def setUp(self):
-        key_file = tempfile.NamedTemporaryFile("w", suffix=".json")
-        self.addCleanup(key_file.close)
-        json.dump({"client_email": "bot@x.iam.gserviceaccount.com", "private_key": KEY.private_bytes(
-            serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
-            serialization.NoEncryption()).decode()}, key_file)
-        key_file.flush()
+        # The file is closed before anything reopens it: Windows refuses to open a file twice.
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as key_file:
+            json.dump({"client_email": "bot@x.iam.gserviceaccount.com", "private_key": KEY.private_bytes(
+                serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
+                serialization.NoEncryption()).decode()}, key_file)
+        self.addCleanup(os.unlink, key_file.name)
         self.key_path = key_file.name
         override = override_settings(SITE_URL=SITE, GSC_SITE_URL="sc-domain:example.com",
                                      GSC_CREDENTIALS_FILE=key_file.name)

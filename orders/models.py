@@ -218,7 +218,15 @@ class Order(models.Model):
             self.first_channel = self.first_source.channel
         if self.payment_status == self.PaymentStatus.PAID and not self.paid_at:
             self.paid_at = timezone.now()
-        restock_due = bool(self.pk and self.status in self.EXCLUDED_FROM_REVENUE and not self.stock_restored)
+        # A status change is not proof of a refund. Keep paid stock reserved until the
+        # payment workflow marks it refunded; otherwise a cancelled paid order can be
+        # sold twice while the customer still holds the original goods.
+        restock_due = bool(
+            self.pk
+            and self.status in self.EXCLUDED_FROM_REVENUE
+            and self.payment_status != self.PaymentStatus.PAID
+            and not self.stock_restored
+        )
         if restock_due:
             self.stock_restored = True
             if kwargs.get("update_fields") is not None:

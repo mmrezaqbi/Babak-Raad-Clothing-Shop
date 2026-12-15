@@ -50,8 +50,12 @@ class ProfileForm(forms.Form):
 
     first_name = forms.CharField(label=_("First name"), max_length=150)
     last_name = forms.CharField(label=_("Last name"), max_length=150, required=False)
-    email = forms.EmailField(label=_("Email"), max_length=254)
+    email = forms.EmailField(label=_("Email"), max_length=150)
     phone = forms.CharField(label=_("Phone number"), max_length=20, required=False)
+    current_password = forms.CharField(
+        label=_("Current Password"), required=False, strip=False,
+        widget=forms.PasswordInput(render_value=False),
+    )
 
     def __init__(self, user, *args, **kwargs):
         self.user = user
@@ -73,6 +77,15 @@ class ProfileForm(forms.Form):
         if taken.exists():
             raise forms.ValidationError(_("This email address is already used by another account."))
         return email
+
+    def clean(self):
+        cleaned = super().clean()
+        email = cleaned.get("email")
+        if email and email.casefold() != (self.user.email or "").casefold():
+            password = cleaned.get("current_password")
+            if not password or not self.user.check_password(password):
+                self.add_error("current_password", _("Enter your current password to change your email."))
+        return cleaned
 
     def save(self):
         user = self.user

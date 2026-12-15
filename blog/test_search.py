@@ -123,7 +123,8 @@ class HeaderAndArticlePageTests(SearchBase):
             r = self.client.get(f"/{lang}/")
             self.assertContains(r, "data-search-form", count=2)       # desktop + mobile
             self.assertContains(r, 'action="/%s/search/"' % lang, count=2)
-            self.assertContains(r, "js/search.js")
+            # with STATIC_MANIFEST the file name carries a content hash: search.<hash>.js
+            self.assertRegex(r.content.decode(), r"js/search(\.[0-9a-f]+)?\.js")
 
     def test_article_page_shows_published_article_only(self):
         a = self.article(title="راهنمای سایز", content="<p>متن مقاله</p>")
