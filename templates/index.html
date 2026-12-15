@@ -18,19 +18,19 @@
 
       <div class="hero-container">
         <div class="hero-content">
-          <div class="content-wrapper" data-aos="fade-up" data-aos-delay="100">
+          <div class="content-wrapper">
             {% trans 'Discover Amazing Products' as default_title %}
             <h1 class="hero-title">{{ hero.title|default:default_title }}</h1>
             {% trans 'Explore our curated collection of premium items designed to enhance your lifestyle. From fashion to tech, find everything you need with exclusive deals and fast shipping.' as default_description %}
             <p class="hero-description">{{ hero.description|default:default_description }}</p>
-            <div class="hero-actions" data-aos="fade-up" data-aos-delay="200">
+            <div class="hero-actions">
               {% trans 'Shop Now' as default_primary %}{% trans 'Browse Categories' as default_secondary %}
               <a href="{{ hero.primary_link }}" class="btn-primary">{{ hero.primary_text|default:default_primary }}</a>
               <a href="{{ hero.secondary_link }}" class="btn-secondary">{{ hero.secondary_text|default:default_secondary }}</a>
             </div>
             {% if hero.show_features %}
             {% trans 'Free Shipping' as default_feature1 %}{% trans 'Quality Guarantee' as default_feature2 %}{% trans '24/7 Support' as default_feature3 %}
-            <div class="features-list" data-aos="fade-up" data-aos-delay="300">
+            <div class="features-list">
               <div class="feature-item">
                 <i class="bi {{ hero.feature1_icon }}"></i>
                 <span>{{ hero.feature1_text|default:default_feature1 }}</span>
@@ -50,9 +50,9 @@
 
         <div class="hero-visuals">
           {% if hero_featured %}
-          <div class="product-showcase" data-aos="fade-left" data-aos-delay="200">
+          <div class="product-showcase">
             <div class="product-card featured">
-              <a href="{{ hero_featured.product.get_absolute_url }}"><img src="{% if hero_featured.image %}{{ hero_featured.image.url }}{% else %}{% static 'img/logo.webp' %}{% endif %}"{% img_srcset hero_featured.image "(min-width: 992px) 33vw, 100vw" %} alt="{{ hero_featured.product.localized_name }}" class="img-fluid"></a>
+              <a href="{{ hero_featured.product.get_absolute_url }}"><img src="{% if hero_featured.image %}{{ hero_featured.image.url }}{% else %}{% static 'img/logo.webp' %}{% endif %}"{% img_srcset hero_featured.image "(min-width: 992px) 33vw, 100vw" %}{% img_size hero_featured.image %} alt="{{ hero_featured.product.localized_name }}" class="img-fluid" fetchpriority="high" decoding="async"></a>
               {% if hero_featured.ranked %}<div class="product-badge">{% trans 'Best Seller' %}</div>{% endif %}
               <div class="product-info">
                 <h4><a href="{{ hero_featured.product.get_absolute_url }}">{{ hero_featured.product.localized_name }}</a></h4>
@@ -66,7 +66,7 @@
             {% if hero_minis %}
             <div class="product-grid">
               {% for card in hero_minis %}
-              <div class="product-mini" data-aos="zoom-in" data-aos-delay="{{ forloop.counter|add:3 }}00">
+              <div class="product-mini">
                 <a href="{{ card.product.get_absolute_url }}" aria-label="{{ card.product.localized_name }}"><img src="{% if card.image %}{{ card.image.url }}{% else %}{% static 'img/logo.webp' %}{% endif %}"{% img_srcset card.image "(min-width: 992px) 33vw, 100vw" %} alt="{{ card.product.localized_name }}" class="img-fluid"></a>
                 <span class="mini-price">{{ card.final|money:currency }}</span>
               </div>
@@ -78,14 +78,14 @@
 
           {% if hero.show_floating_icons %}
           <div class="floating-elements">
-            <div class="floating-icon cart" data-aos="fade-up" data-aos-delay="600">
+            <div class="floating-icon cart">
               <i class="bi bi-cart3"></i>
               {% if cart_count %}<span class="notification-dot">{{ cart_count }}</span>{% endif %}
             </div>
-            <div class="floating-icon wishlist" data-aos="fade-up" data-aos-delay="700">
+            <div class="floating-icon wishlist">
               <i class="bi bi-heart"></i>
             </div>
-            <div class="floating-icon search" data-aos="fade-up" data-aos-delay="800">
+            <div class="floating-icon search">
               <i class="bi bi-search"></i>
             </div>
           </div>
@@ -94,6 +94,10 @@
       </div>
 
     </section><!-- /Hero Section -->
+    {% endif %}
+
+    {% if not hero.is_enabled %}
+    <h1 class="visually-hidden">{{ site.home_seo_title|default:site.site_name|default:"Babak Raad" }}</h1>
     {% endif %}
 
     {% if featured_category %}

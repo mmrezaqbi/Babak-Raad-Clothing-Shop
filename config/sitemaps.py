@@ -6,6 +6,7 @@ from django.urls import reverse
 
 from blog.models import Article
 from dashboard.models import SitePage
+from shop.currency import LANGUAGE_CURRENCIES
 from shop.models import Product
 
 
@@ -58,7 +59,22 @@ class ProductSitemap(SiteSitemap):
     priority = 0.9
 
     def items(self):
-        return Product.objects.filter(is_active=True).order_by('pk')
+        return Product.objects.filter(is_active=True).prefetch_related('currency_prices').order_by('pk')
+
+    def get_languages_for_item(self, item):
+        """Only advertise language URLs with real copy and a price in that language's default currency."""
+        languages = []
+        for language, currencies in LANGUAGE_CURRENCIES.items():
+            if language == 'fa':
+                has_translation = True
+            else:
+                has_translation = bool(
+                    getattr(item, f'name_{language}', '').strip()
+                    and getattr(item, f'description_{language}', '').strip()
+                )
+            if has_translation and currencies and item.price_in(currencies[0]) is not None:
+                languages.append(language)
+        return languages
 
     def lastmod(self, obj):
         return obj.updated_at

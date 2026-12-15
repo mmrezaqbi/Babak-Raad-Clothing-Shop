@@ -272,7 +272,13 @@ def product_detail(request, slug):
     if isinstance(review_form, HttpResponseRedirect):
         return review_form
     currency = get_currency(request)
+    language = (get_language() or "fa").split("-")[0]
     prices = product.price_in(currency)          # (regular, to pay) or None: no price in this currency
+    has_translation = language == "fa" or bool(
+        getattr(product, f"name_{language}", "").strip()
+        and getattr(product, f"description_{language}", "").strip()
+    )
+    indexable_product = prices is not None and has_translation
     regular = final = saving = None
     percent = 0
     if prices:
@@ -300,6 +306,7 @@ def product_detail(request, slug):
         "regular": regular, "final": final, "saving": saving, "percent": percent,
         "on_sale": prices is not None and saving > 0,
         "has_price": prices is not None,
+        "indexable_product": indexable_product,
         "in_stock": in_stock,
         "sizes": sizes,
         "colors": [(c, c.hex_code) for c in colors],
