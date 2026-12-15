@@ -1,0 +1,270 @@
+/* RTL overrides for NiceShop (loaded by base.html only when the page language is RTL).
+   main.css uses physical properties (left/right/margin-left), so they are mirrored here. */
+
+/* ---- Fonts (Persian / Arabic) ---- */
+:root {
+  --default-font: "Vazirmatn", "Roboto", sans-serif;
+  --heading-font: "Vazirmatn", "Roboto", sans-serif;
+  --nav-font: "Vazirmatn", "Roboto", sans-serif;
+}
+html[dir="rtl"] body,
+html[dir="rtl"] h1, html[dir="rtl"] h2, html[dir="rtl"] h3,
+html[dir="rtl"] h4, html[dir="rtl"] h5, html[dir="rtl"] h6,
+html[dir="rtl"] .navmenu a, html[dir="rtl"] .btn {
+  font-family: var(--default-font);
+}
+
+/* ---- Home: promo / category cards ----
+   The image is absolutely positioned at right:0 while the text starts on the right in RTL,
+   so they overlapped. Move the image to the left side. */
+[dir="rtl"] .promo-cards .category-featured .category-image,
+[dir="rtl"] .promo-cards .category-card .category-image {
+  right: auto;
+  left: 0;
+}
+
+/* Arrow icons: spacing on the other side, pointing left, nudging left on hover */
+[dir="rtl"] .promo-cards .category-featured .category-content .btn-shop i,
+[dir="rtl"] .promo-cards .category-card .category-content .card-link i {
+  margin-left: 0;
+  margin-right: 8px;
+  transform: scaleX(-1);
+}
+[dir="rtl"] .promo-cards .category-featured:hover .btn-shop i,
+[dir="rtl"] .promo-cards .category-card:hover .card-link i {
+  transform: scaleX(-1) translateX(5px);
+}
+
+/* Latin-only letter-spacing breaks Arabic/Persian letter joining */
+[dir="rtl"] .promo-cards .category-featured .category-content .category-tag {
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* ---- Product image zoom (Drift) ----
+   Drift places the enlarged image with `transform: translate(x, y)` and expects its left edge to start at the
+   left edge of the pane. An absolutely positioned <img> without `left` starts at the RIGHT edge in an RTL page,
+   so the zoom showed the wrong (mirrored) part of the picture. Anchor it to the top-left corner explicitly. */
+.drift-zoom-pane {
+  direction: ltr;
+}
+.drift-zoom-pane img {
+  left: 0;
+  right: auto;
+  top: 0;
+}
+
+/* ---- Account page sidebar (profile menu) ----
+   main.css gives the icons `margin-right: 12px`, which in RTL (Persian / Arabic) puts the gap on the wrong
+   side so the icon touches the text. Mirror it (and the count badge's auto margin). */
+[dir="rtl"] .account .profile-menu .menu-nav .nav-link i,
+[dir="rtl"] .account .profile-menu .menu-footer a i {
+  margin-right: 0;
+  margin-left: 12px;
+}
+[dir="rtl"] .account .profile-menu .menu-nav .nav-link .badge {
+  margin-left: 0;
+  margin-right: auto;
+}
+
+
+/* ---- Footer (Persian / Arabic) ----
+   main.css positions the footer details with physical left/right values, so in RTL the heading underline sat
+   on the wrong edge, the link arrows overlapped the text and the contact icons touched their text. */
+
+/* heading accent line: start from the right edge */
+[dir="rtl"] .footer .footer-main .footer-widget h4:after {
+  left: auto;
+  right: 0;
+}
+
+/* link list: arrow on the right, pointing left, text pushed away from it */
+[dir="rtl"] .footer .footer-main .footer-links li {
+  padding-left: 0;
+  padding-right: 18px;
+}
+[dir="rtl"] .footer .footer-main .footer-links li:before {
+  content: "←";
+  left: auto;
+  right: 0;
+}
+
+/* contact rows and app buttons: icon gap on the correct side */
+[dir="rtl"] .footer .footer-main .footer-contact .contact-item i,
+[dir="rtl"] .footer .footer-main .app-buttons .app-btn i {
+  margin-right: 0;
+  margin-left: 12px;
+}
+[dir="rtl"] .footer .footer-main .footer-contact .contact-item span {
+  text-align: start;
+}
+
+/* logo: image and site name side by side with a gap (no stray inline whitespace) */
+.footer .footer-main .footer-widget .logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Persian letters must not be letter-spaced or they break apart */
+[dir="rtl"] .footer .footer-main .footer-widget .logo span {
+  letter-spacing: 0;
+}
+
+/* mobile: everything is centred, so the underline must be centred from the right edge too */
+@media (max-width: 767.98px) {
+  [dir="rtl"] .footer .footer-main .footer-widget h4:after {
+    left: auto;
+    right: 50%;
+    transform: translateX(50%);
+  }
+  [dir="rtl"] .footer .footer-main .footer-links li {
+    padding-right: 0;
+  }
+  .footer .footer-main .footer-widget .logo {
+    justify-content: center;
+  }
+}
+
+/* =====================================================================
+   RTL FIXES (Persian / Arabic) — header icons, prices, digits
+   Append this block to the END of static/css/rtl.css
+   ===================================================================== */
+
+/* ---- 1) Header: icons stuck to the text ----
+   main.css uses margin-left / padding-left / left for the nav chevrons, the logo and the dropdowns.
+   In RTL the chevron sits on the LEFT of the text, so `margin-left` pushed it away from the edge instead of
+   separating it from the text. Mirror every physical value. */
+[dir="rtl"] .navmenu a i,
+[dir="rtl"] .navmenu a:focus i {
+  margin-left: 0;
+  margin-right: 6px;
+}
+[dir="rtl"] .navmenu a { gap: 6px; }                 /* safety net: works even if an icon has other margins */
+[dir="rtl"] .navmenu li:first-child a { padding-left: 15px; padding-right: 0; }
+[dir="rtl"] .header .main-header .logo img { margin-right: 0; margin-left: 8px; }
+
+@media (min-width: 1200px) {
+  [dir="rtl"] .navmenu .dropdown ul { left: auto; right: 14px; }
+  [dir="rtl"] .navmenu .dropdown .dropdown ul { left: auto; right: -90%; }
+  [dir="rtl"] .navmenu .dropdown .dropdown:hover > ul { left: auto; right: -100%; }
+}
+@media (max-width: 1199px) {
+  [dir="rtl"] .mobile-nav-toggle { margin-right: 0; margin-left: 10px; }
+  [dir="rtl"] .mobile-nav-active .mobile-nav-toggle { right: auto; left: 15px; margin-left: 0; }
+}
+
+/* header action icons (search / language / account / compare / wishlist / cart) */
+[dir="rtl"] .header .main-header .header-actions .header-action-btn .badge { right: auto; left: -5px; }
+[dir="rtl"] .header .main-header .header-actions { gap: 14px; }
+@media (max-width: 991.98px) {
+  [dir="rtl"] .header .main-header .header-actions { gap: 8px; }
+}
+
+/* top bar (phone / date / language) and dropdown items: the gap between icon and text on the correct side */
+[dir="rtl"] .header .top-bar .top-bar-item > i,
+[dir="rtl"] .header .top-bar .top-bar-item .dropdown-toggle > i {
+  margin-left: 8px;
+  margin-right: 0;
+}
+[dir="rtl"] .header .top-bar .dropdown-menu .dropdown-item,
+[dir="rtl"] .header .main-header .account-dropdown .dropdown-menu .dropdown-body .dropdown-item { gap: 10px; }
+[dir="rtl"] .header .top-bar .dropdown-menu .dropdown-item > i,
+[dir="rtl"] .header .main-header .account-dropdown .dropdown-menu .dropdown-body .dropdown-item > i {
+  margin-left: 0;
+  margin-right: 0;                                   /* the spacing now comes from `gap` */
+}
+[dir="rtl"] .header .top-bar .top-bar-item { letter-spacing: 0; }
+
+/* megamenu product cards: old price margin on the right side */
+[dir="rtl"] .navmenu .products-megamenu-1 .megamenu-content .product-grid .product-card .product-info .price .original-price {
+  margin-right: 0;
+  margin-left: 5px;
+}
+
+/* ---- 2) Prices: smaller Persian/Arabic font + never break "number + currency" over two lines ----
+   Vazirmatn digits are wider than Roboto's, so the same font-size looks bigger and long prices
+   ("۱٬۲۵۰٬۰۰۰ تومان") wrapped. The money filter now uses non-breaking spaces; these rules shrink the type. */
+[dir="rtl"] {
+  --price-main: .95rem;      /* current price */
+  --price-old:  .78rem;      /* struck-through price */
+}
+[dir="rtl"] .product-price,
+[dir="rtl"] .product-price .current-price,
+[dir="rtl"] .product-price .old-price,
+[dir="rtl"] .product-price .original-price,
+[dir="rtl"] .price-tag .current-price,
+[dir="rtl"] .price-tag .original-price,
+[dir="rtl"] .price-section .sale-price,
+[dir="rtl"] .price-section .original-price,
+[dir="rtl"] .price-display .sale-price,
+[dir="rtl"] .price-display .regular-price,
+[dir="rtl"] .product-info .price,
+[dir="rtl"] .wishlist-card .price .current,
+[dir="rtl"] .wishlist-card .price .original {
+  white-space: nowrap;
+  letter-spacing: 0;
+}
+
+/* home: "best sellers" */
+[dir="rtl"] .best-sellers .product-price { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; row-gap: 2px; }
+[dir="rtl"] .best-sellers .product-price .old-price { margin-right: 0; font-size: var(--price-old); }
+[dir="rtl"] .best-sellers .product-price .current-price,
+[dir="rtl"] .best-sellers .product-price:not(:has(.old-price)) { font-size: var(--price-main); }
+
+/* shop / search / category lists */
+[dir="rtl"] .category-product-list .product-price,
+[dir="rtl"] .search-product-list .product-price { flex-wrap: wrap; column-gap: .5rem; row-gap: 0; font-size: var(--price-main); }
+[dir="rtl"] .category-product-list .product-price .original-price,
+[dir="rtl"] .search-product-list .product-price .original-price { font-size: var(--price-old); }
+
+/* cards on other pages (cards section, deals, order confirmation, wishlist, cart) */
+[dir="rtl"] .cards .product-card .product-price { flex-wrap: wrap; }
+[dir="rtl"] .cards .product-card .product-price .current-price { font-size: var(--price-main); }
+[dir="rtl"] .cards .product-card .product-price .old-price { font-size: var(--price-old); }
+[dir="rtl"] .cart .cart-items .cart-item .price-tag .current-price { font-size: var(--price-main); }
+[dir="rtl"] .cart .cart-items .cart-item .price-tag .original-price { font-size: var(--price-old); margin-left: 0; margin-right: .5rem; }
+[dir="rtl"] .account .wishlist-grid .wishlist-card .wishlist-content .product-meta .price { flex-wrap: wrap; }
+[dir="rtl"] .account .wishlist-grid .wishlist-card .wishlist-content .product-meta .price .current { font-size: 1rem; }
+[dir="rtl"] .account .wishlist-grid .wishlist-card .wishlist-content .product-meta .price .original { font-size: .8rem; }
+
+/* product page */
+[dir="rtl"] .product-details .product-details .pricing-section .price-display { flex-wrap: wrap; column-gap: .75rem; }
+[dir="rtl"] .product-details .product-details .pricing-section .price-display .sale-price { font-size: 1.6rem; }
+[dir="rtl"] .product-details .product-details .pricing-section .price-display .regular-price { font-size: 1.05rem; }
+
+/* megamenu */
+[dir="rtl"] .navmenu .products-megamenu-1 .megamenu-content .product-grid .product-card .product-info .price { font-size: 13px; }
+
+/* phones: shop.css sets 14px / 12px, Vazirmatn needs a little less */
+@media (max-width: 767.98px) {
+  [dir="rtl"] .shop-page .category-product-list .product-price { font-size: 13px; }
+  [dir="rtl"] .shop-page .category-product-list .product-price .original-price { font-size: 11px; }
+  [dir="rtl"] .best-sellers .product-price .current-price,
+  [dir="rtl"] .best-sellers .product-price:not(:has(.old-price)) { font-size: .88rem; }
+  [dir="rtl"] .best-sellers .product-price .old-price { font-size: .72rem; }
+}
+@media (max-width: 380px) {
+  [dir="rtl"] .shop-page .category-product-list .product-price { font-size: 12px; }
+  [dir="rtl"] .best-sellers .product-price .current-price,
+  [dir="rtl"] .best-sellers .product-price:not(:has(.old-price)) { font-size: .82rem; }
+}
+
+/* ---- 3) Persian / Arabic digits use the Persian / Arabic font everywhere ----
+   (the digits themselves are converted by static/js/rtl-digits.js and the `money` filter;
+   this makes sure form controls and numeric widgets use the same font) */
+[dir="rtl"] input,
+[dir="rtl"] select,
+[dir="rtl"] textarea,
+[dir="rtl"] button,
+[dir="rtl"] .badge,
+[dir="rtl"] .count,
+[dir="rtl"] .shop-price-summary,
+[dir="rtl"] .swiper-pagination-bullet,
+[dir="rtl"] .today-date,
+[dir="rtl"] .product-badge {
+  font-family: var(--default-font);
+  font-feature-settings: "ss01" 0;
+}
+[dir="rtl"] .badge,
+[dir="rtl"] .count { font-variant-numeric: normal; }

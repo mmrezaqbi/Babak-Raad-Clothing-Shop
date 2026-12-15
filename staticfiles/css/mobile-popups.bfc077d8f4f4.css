@@ -1,0 +1,139 @@
+/* Mobile popups (below 992px): modals and header dropdowns are centred in the free area ABOVE the sticky bottom bar.
+   Load AFTER mobile-footer.css (it defines --bk-bar-h) and after bootstrap / main.css.
+   Logical properties only, so it behaves the same in fa / ar (RTL) and en (LTR). */
+
+.bk-popup-backdrop { display: none; }
+
+@media (max-width: 991.98px) {
+  :root {
+    --bk-pop-gap: 14px;
+    /* space taken by the sticky bar (+ iPhone home indicator); the raised shop button adds a few px on top */
+    --bk-pop-bottom: calc(var(--bk-bar-h, 64px) + env(safe-area-inset-bottom, 0px));
+  }
+  /* the bar slides away while the on-screen keyboard is up (mobile-footer.js), so use the whole screen then */
+  body.bk-kb-open { --bk-pop-bottom: 0px; }
+
+  /* ---------- 1) Bootstrap modals (language popup, checkout modals, ...) ----------
+     The .modal layer stops where the bar starts, so "centred" means centred in the visible area.
+     The dim backdrop still covers the whole screen, bar included. */
+  .modal {
+    height: auto;
+    bottom: var(--bk-pop-bottom);
+    padding: 0 !important;
+  }
+  .modal-dialog {
+    --bs-modal-margin: var(--bk-pop-gap);
+    max-width: min(var(--bs-modal-width, 500px), calc(100vw - 2 * var(--bk-pop-gap)));
+    margin: var(--bk-pop-gap) auto;
+  }
+  .modal-dialog-centered { min-height: calc(100% - 2 * var(--bk-pop-gap)); }
+  .modal-dialog-scrollable { height: calc(100% - 2 * var(--bk-pop-gap)); }
+  .modal-content { width: 100%; border-radius: 18px; overflow: hidden; }
+
+  /* language popup: theme colours instead of Bootstrap's default blue */
+  #langModal .modal-content { padding: 1.5rem !important; }
+  #langModal .btn-outline-primary {
+    --bs-btn-color: var(--accent-color);
+    --bs-btn-border-color: var(--accent-color);
+    --bs-btn-hover-bg: var(--accent-color);
+    --bs-btn-hover-border-color: var(--accent-color);
+    --bs-btn-hover-color: var(--contrast-color);
+    --bs-btn-active-bg: var(--accent-color);
+    --bs-btn-active-border-color: var(--accent-color);
+    --bs-btn-active-color: var(--contrast-color);
+    padding-block: 12px;
+    border-radius: 12px;
+  }
+
+  /* ---------- 2) Header dropdowns (language menu...) ----------
+     Bootstrap/Popper pins them to the button with inline styles, which pushes them off-screen in RTL / on narrow phones.
+     On mobile they become a centred card instead (!important beats Popper's inline style). */
+  .header .dropdown-menu.show {
+    position: fixed !important;
+    inset: auto !important;
+    left: 50% !important;
+    top: calc((100vh - var(--bk-pop-bottom)) / 2) !important;
+    top: calc((100dvh - var(--bk-pop-bottom)) / 2) !important;
+    transform: translate(-50%, -50%) !important;
+    margin: 0 !important;
+    width: min(300px, calc(100vw - 2 * var(--bk-pop-gap)));
+    max-height: calc(100vh - var(--bk-pop-bottom) - 2 * var(--bk-pop-gap));
+    max-height: calc(100dvh - var(--bk-pop-bottom) - 2 * var(--bk-pop-gap));
+    overflow-y: auto;
+    padding: 8px;
+    border-radius: 16px;
+    z-index: 1045;
+    box-shadow: 0 18px 50px rgba(0, 0, 0, .3);
+    animation: bk-pop-in .18s ease;
+  }
+  .header .mobile-language .dropdown-menu .dropdown-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 13px 16px;
+    border-radius: 10px;
+    font-size: 15px;
+  }
+  .header .mobile-language .dropdown-menu .dropdown-item i { color: var(--accent-color); }
+
+  /* dim layer under an open header popup (created by mobile-popups.js); the header is lifted above it */
+  .bk-popup-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 1030;
+    background: rgba(0, 0, 0, .5);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity .25s ease, visibility 0s linear .25s;
+  }
+  .bk-popup-open .bk-popup-backdrop { opacity: 1; visibility: visible; transition: opacity .25s ease; }
+  .bk-popup-open .header { z-index: 1040; }
+
+  /* ---------- 3) Live-search suggestions: never run under the bar ---------- */
+  .search-suggest {
+    max-height: min(70vh, calc(100vh - var(--bk-pop-bottom) - 170px));
+    max-height: min(70vh, calc(100dvh - var(--bk-pop-bottom) - 170px));
+  }
+
+  /* ---------- 4) Shop filters: a centred popup instead of a side drawer ----------
+     Same open/close logic as before (shop.js toggles html.shop-drawer-open, the dim .shop-overlay and the close / apply
+     buttons are untouched). The ids in the selectors beat shop.css, which loads later, and its RTL rule. */
+  html.shop-js .shop-sidebar#shop-sidebar {
+    inset: auto;
+    left: 50%;
+    top: calc((100vh - var(--bk-pop-bottom)) / 2);
+    top: calc((100dvh - var(--bk-pop-bottom)) / 2);
+    width: min(430px, calc(100vw - 2 * var(--bk-pop-gap)));
+    max-width: none;
+    height: auto;
+    z-index: 1060;
+    transform: translate(-50%, -47%) scale(.96);
+    opacity: 0;
+    visibility: hidden;
+    transition: transform .3s ease, opacity .25s ease, visibility 0s linear .3s;
+  }
+  html.shop-js.shop-drawer-open .shop-sidebar#shop-sidebar {
+    transform: translate(-50%, -50%);
+    opacity: 1;
+    visibility: visible;
+    transition: transform .3s ease, opacity .25s ease;
+  }
+  html.shop-js .shop-sidebar#shop-sidebar .shop-filters {
+    height: auto;
+    max-height: calc(100vh - var(--bk-pop-bottom) - 2 * var(--bk-pop-gap));
+    max-height: calc(100dvh - var(--bk-pop-bottom) - 2 * var(--bk-pop-gap));
+    border-radius: 18px;
+    box-shadow: 0 18px 50px rgba(0, 0, 0, .3);
+  }
+  html.shop-js .shop-sidebar#shop-sidebar .shop-filters-scroll { flex: 1 1 auto; min-height: 0; }
+  html.shop-js .shop-sidebar#shop-sidebar .shop-filters-head,
+  html.shop-js .shop-sidebar#shop-sidebar .shop-filters-foot { flex: none; }
+}
+
+@keyframes bk-pop-in { from { opacity: 0; } to { opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .header .dropdown-menu.show { animation: none; }
+  .bk-popup-backdrop { transition: none; }
+}

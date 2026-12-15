@@ -53,7 +53,10 @@
               {% endfor %}
               <hr>
               <div class="d-flex justify-content-between"><span>{% trans 'Discount' %}</span><span>{{ order.discount_total|money:order.currency }}</span></div>
+              {% if order.shipping_method_name %}<div class="d-flex justify-content-between"><span>{% trans 'Shipping method' %}</span><span>{{ order.shipping_method_name }}</span></div>{% endif %}
+              {% if order.shipping_delivery_time %}<div class="d-flex justify-content-between"><span>{% trans 'Estimated delivery' %}</span><span>{{ order.shipping_delivery_time }}</span></div>{% endif %}
               <div class="d-flex justify-content-between"><span>{% trans 'Shipping' %}</span><span>{{ order.shipping_cost|money:order.currency }}</span></div>
+              {% if order.tracking_number %}<div class="d-flex justify-content-between"><span>{% trans 'Tracking number' %}</span><span dir="ltr">{% if order.tracking_url %}<a href="{{ order.tracking_url }}" target="_blank" rel="noopener noreferrer">{{ order.tracking_number }}</a>{% else %}{{ order.tracking_number }}{% endif %}</span></div>{% endif %}
               <div class="d-flex justify-content-between fw-bold"><span>{% trans 'Total' %}</span><span>{{ order.total|money:order.currency }}</span></div>
             </div>
             <div class="text-center mt-4">

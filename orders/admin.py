@@ -1,11 +1,25 @@
 from django.contrib import admin
 
-from .models import Order, OrderItem, SourceRule, TrafficSource
+from .models import Order, OrderItem, ShippingMethod, ShippingRate, SourceRule, TrafficSource
 
 
 class SourceRuleInline(admin.TabularInline):
     model = SourceRule
     extra = 1
+
+
+class ShippingRateInline(admin.TabularInline):
+    model = ShippingRate
+    extra = 1
+
+
+@admin.register(ShippingMethod)
+class ShippingMethodAdmin(admin.ModelAdmin):
+    list_display = ("name", "countries", "is_active", "order")
+    list_filter = ("is_active",)
+    search_fields = ("name", "name_en", "name_ar", "countries")
+    list_editable = ("is_active", "order")
+    inlines = (ShippingRateInline,)
 
 
 @admin.register(TrafficSource)
@@ -53,7 +67,7 @@ class OrderAdmin(admin.ModelAdmin):
     actions = ["mark_paid", "mark_shipped", "cancel_orders"]
     fieldsets = (
         ("سفارش", {"fields": ("number", "created_via", "user", "status", "payment_status", "payment_method", "paid_at")}),
-        ("مشتری و ارسال", {"fields": ("first_name", "last_name", "phone", "email", "country", "province", "city", "address", "address_line2", "postal_code", "note")}),
+        ("مشتری و ارسال", {"fields": ("first_name", "last_name", "phone", "email", "country", "province", "city", "address", "address_line2", "postal_code", "note", "shipping_method", "shipping_method_name", "shipping_delivery_time", "tracking_number", "tracking_url", "shipped_at")}),
         ("مبالغ", {"fields": ("currency", "subtotal", "discount_total", "shipping_cost", "total")}),
         ("منبع ورود (آخرین تماس)", {"fields": ("source",) + ATTRIBUTION_FIELDS[:10]}),
         ("منبع ورود (اولین تماس)", {"fields": ATTRIBUTION_FIELDS[10:]}),
@@ -66,7 +80,8 @@ class OrderAdmin(admin.ModelAdmin):
         if obj is None:  # manual order: admin may set the source by hand
             return always + ["created_via", "subtotal", "discount_total", "total"]
         if obj.created_via == Order.CreatedVia.WEBSITE:
-            return always + ["created_via", "currency", "source", "subtotal", "discount_total", "total", *ATTRIBUTION_FIELDS]
+            return always + ["created_via", "currency", "source", "subtotal", "discount_total", "shipping_cost", "total",
+                             "shipping_method", "shipping_method_name", "shipping_delivery_time", *ATTRIBUTION_FIELDS]
         # the currency is fixed once the order exists: its line prices are in it
         return always + ["created_via", "currency", "subtotal", "discount_total", "total"]
 
@@ -98,4 +113,6 @@ class OrderAdmin(admin.ModelAdmin):
     @admin.action(description="علامت‌گذاری به‌عنوان ارسال‌شده")
     def mark_shipped(self, request, queryset):
         # A cancelled / returned order has already given its stock back and must not come back to life here.
-        queryset.exclude(status__in=Order.EXCLUDED_FROM_REVENUE).update(status=Order.Status.SHIPPED)
+        for order in queryset.exclude(status__in=Order.EXCLUDED_FROM_REVENUE):
+            order.status = Order.Status.SHIPPED
+            order.save()

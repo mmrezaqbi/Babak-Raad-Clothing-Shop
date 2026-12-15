@@ -74,6 +74,21 @@ msgstr "وضعیت"
 msgid "Payment method"
 msgstr "روش پرداخت"
 
+msgid "Shipping method"
+msgstr "روش ارسال"
+
+msgid "Estimated delivery"
+msgstr "زمان تقریبی تحویل"
+
+msgid "No shipping methods are available for this language and currency."
+msgstr "در حال حاضر روش ارسالی برای این زبان و ارز در دسترس نیست."
+
+msgid "This shipping method is not available for the selected destination."
+msgstr "این روش ارسال برای مقصد انتخاب‌شده در دسترس نیست."
+
+msgid "No shipping method is available for this currency and language."
+msgstr "برای این ارز و زبان، روش ارسالی در دسترس نیست."
+
 msgid "Shipping"
 msgstr "هزینهٔ ارسال"
 

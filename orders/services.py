@@ -8,7 +8,7 @@ from django.utils.translation import gettext as _
 from shop.models import ProductVariant
 
 from .attribution import attribution_for_order
-from .models import Order, OrderItem
+from .models import Order, OrderItem, ShippingMethod
 
 
 class OrderError(Exception):
@@ -41,6 +41,19 @@ def create_order(cart, data, request=None):
     lines = [line for line in all_lines if line.is_available]
     if not lines:
         raise EmptyCartError(_("Your cart is empty or its products are no longer available."))
+    merchandise_paid = sum((line.line_total for line in lines), Decimal("0"))
+    shipping_method = data.get("shipping_method")
+    language = (getattr(request, "LANGUAGE_CODE", None) or "fa").split("-")[0]
+    country = (data.get("country") or "").strip().upper()
+    if shipping_method is None:
+        shipping_method = next((method for method in ShippingMethod.objects.prefetch_related("rates")
+                                if method.eligible(language, cart.currency, country)), None)
+    if shipping_method is None or not shipping_method.eligible(language, cart.currency, country):
+        raise OrderError(_("The selected shipping method is no longer available for this destination."))
+    data["shipping_method"] = shipping_method
+    shipping_cost = shipping_method.quote(cart.currency, merchandise_paid)
+    if shipping_cost is None:
+        raise OrderError(_("The selected shipping method has no price in this currency."))
     for line in lines:
         try:
             line.full_clean()  # size/colour/quantity/stock must still be valid
@@ -59,7 +72,10 @@ def create_order(cart, data, request=None):
                 "name": line.product.name, "variant": f"{variant.size or ''} {variant.color or ''}",
             })
 
-    order = Order(**data, created_via=Order.CreatedVia.WEBSITE, currency=cart.currency)
+    order = Order(**data, created_via=Order.CreatedVia.WEBSITE, currency=cart.currency,
+                  shipping_cost=shipping_cost,
+                  shipping_method_name=shipping_method.translated("name", language),
+                  shipping_delivery_time=shipping_method.translated("delivery_time", language))
     if request is not None:
         if request.user.is_authenticated:
             order.user = request.user

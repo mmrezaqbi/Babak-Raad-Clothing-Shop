@@ -69,6 +69,7 @@ def format_money(amount, currency, language):
 
 def quantize(amount, currency):
     """Round an amount to the currency's decimal places."""
+    amount = amount if isinstance(amount, Decimal) else Decimal(str(amount))
     step = Decimal(1).scaleb(-CURRENCIES[currency][1])
     return amount.quantize(step, rounding=ROUND_HALF_UP)
 

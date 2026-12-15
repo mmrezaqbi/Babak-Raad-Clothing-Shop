@@ -156,6 +156,15 @@ class Order(models.Model):
     discount_total = models.DecimalField("مجموع تخفیف", max_digits=17, decimal_places=3, default=0)
     shipping_cost = models.DecimalField("هزینه ارسال", max_digits=15, decimal_places=3, default=0,
                                         validators=[MinValueValidator(Decimal("0"))])
+    shipping_method = models.ForeignKey(
+        "orders.ShippingMethod", verbose_name="روش ارسال", null=True, blank=True,
+        on_delete=models.SET_NULL, related_name="orders",
+    )
+    shipping_method_name = models.CharField("نام روش ارسال (ثبت زمان سفارش)", max_length=100, blank=True)
+    shipping_delivery_time = models.CharField("زمان تقریبی تحویل (ثبت زمان سفارش)", max_length=100, blank=True)
+    tracking_number = models.CharField("کد رهگیری مرسوله", max_length=100, blank=True)
+    tracking_url = models.URLField("لینک رهگیری مرسوله", max_length=500, blank=True)
+    shipped_at = models.DateTimeField("زمان تحویل به شرکت حمل", null=True, blank=True)
     total = models.DecimalField("مبلغ نهایی", max_digits=17, decimal_places=3, default=0)
 
     # --- Attribution: LAST touch (the visit that led to the order) --------
@@ -197,6 +206,10 @@ class Order(models.Model):
         return self.number
 
     def save(self, *args, **kwargs):
+        if self.pk and self.status == self.Status.SHIPPED and not self.shipped_at:
+            self.shipped_at = timezone.now()
+            if kwargs.get("update_fields") is not None:
+                kwargs["update_fields"] = {*kwargs["update_fields"], "shipped_at"}
         if not self.number:
             self.number = generate_order_number()
         if self.source_id and not self.channel:
@@ -236,6 +249,10 @@ class Order(models.Model):
         self.total = paid + self.shipping_cost
         if save:
             self.save(update_fields=["subtotal", "discount_total", "total", "updated_at"])
+
+
+# Keep shipping configuration in its focused module while exposing it through orders.models.
+from .models_shipping import ShippingMethod, ShippingRate  # noqa: E402,F401
 
 
 class OrderItem(models.Model):

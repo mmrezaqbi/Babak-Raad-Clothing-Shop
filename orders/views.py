@@ -10,6 +10,8 @@ from payments.services import PaymentError, payable_gateways, start_payment
 from .forms import PAYMENT_METHOD_LABELS, PAYMENT_STATUS_LABELS, STATUS_LABELS, CheckoutForm
 from .models import Order
 from .services import OrderError, create_order
+from shop.currency import format_money
+from shop.templatetags.money import localize_digits
 
 
 def checkout(request):
@@ -27,7 +29,9 @@ def checkout(request):
         return redirect("cart:detail")
 
     if request.method == "POST":
-        form = CheckoutForm(request.POST, methods=methods, gateways=gateways)
+        form = CheckoutForm(request.POST, methods=methods, gateways=gateways,
+                            shipping_language=request.LANGUAGE_CODE, shipping_currency=cart.currency,
+                            merchandise_total=cart.total)
         if request.POST.get("currency", cart.currency) != cart.currency:
             messages.error(request, _("The order currency has changed. Please review the new amount and submit again."))
         elif form.is_valid():
@@ -45,8 +49,17 @@ def checkout(request):
                     messages.error(request, str(exc))
             return redirect("orders:confirmation", token=order.token)
     else:
-        form = CheckoutForm(methods=methods, gateways=gateways)
-    return render(request, "checkout.html", {"form": form, "cart": cart, "cart_lines": cart.lines()})
+        form = CheckoutForm(methods=methods, gateways=gateways,
+                            shipping_language=request.LANGUAGE_CODE, shipping_currency=cart.currency,
+                            merchandise_total=cart.total)
+    shipping_options = form.shipping_options
+    for option in shipping_options:
+        option["fee_display"] = localize_digits(format_money(option["fee"], cart.currency, request.LANGUAGE_CODE), request.LANGUAGE_CODE)
+        option["total_display"] = localize_digits(format_money(cart.total + option["fee"], cart.currency, request.LANGUAGE_CODE), request.LANGUAGE_CODE)
+    return render(request, "checkout.html", {
+        "form": form, "cart": cart, "cart_lines": cart.lines(), "shipping_options": shipping_options,
+        "checkout_total": cart.total + (shipping_options[0]["fee"] if shipping_options else 0),
+    })
 
 
 def confirmation(request, token):

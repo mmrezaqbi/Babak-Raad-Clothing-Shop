@@ -74,6 +74,21 @@ msgstr "الحالة"
 msgid "Payment method"
 msgstr "طريقة الدفع"
 
+msgid "Shipping method"
+msgstr "طريقة الشحن"
+
+msgid "Estimated delivery"
+msgstr "موعد التسليم المتوقع"
+
+msgid "No shipping methods are available for this language and currency."
+msgstr "لا تتوفر طرق شحن لهذه اللغة والعملة حاليًا."
+
+msgid "This shipping method is not available for the selected destination."
+msgstr "طريقة الشحن هذه غير متاحة للوجهة المحددة."
+
+msgid "No shipping method is available for this currency and language."
+msgstr "لا تتوفر طريقة شحن لهذه العملة واللغة."
+
 msgid "Shipping"
 msgstr "الشحن"
 

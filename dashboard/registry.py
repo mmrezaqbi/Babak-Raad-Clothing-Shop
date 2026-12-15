@@ -5,7 +5,7 @@ from typing import Callable, Optional
 from django.contrib.auth import get_user_model
 
 from blog.models import Article, ArticleCategory, ArticleImage
-from orders.models import Order, SourceRule, TrafficSource
+from orders.models import Order, ShippingMethod, ShippingRate, SourceRule, TrafficSource
 from payments.forms import protect_secrets
 from payments.models import PaymentGateway, PaymentSettings, PaymentTransaction
 from shop.admin import VariantInlineFormSet
@@ -90,6 +90,17 @@ def _header_form(form):
     _link_picker(form)
 
 
+def _shipping_method_form(form):
+    field = form.fields.get("enabled_languages")
+    if field:
+        from django import forms
+        from orders.models_shipping import LANGUAGE_CHOICES
+        form.fields["enabled_languages"] = forms.MultipleChoiceField(
+            label=field.label, choices=LANGUAGE_CHOICES, required=True, help_text=field.help_text,
+            initial=form.initial.get("enabled_languages", []), widget=forms.SelectMultiple,
+        )
+
+
 RESOURCES = [
     Resource("products", Product, "محصولات", "bi-bag-heart",
              columns=("featured_image", "name", "sku", "price", "discount_percent", ("total_stock", "موجودی"), "is_active"),
@@ -145,11 +156,13 @@ RESOURCES = [
              search=("number", "first_name", "last_name", "phone", "email"),
              filters=("status", "payment_status", "payment_method", "currency", "channel"),
              select=("source",), can_add=False, can_delete=False,
-             fieldsets=(("وضعیت", ("status", "payment_status", "payment_method")),),
+             fieldsets=(("وضعیت", ("status", "payment_status", "payment_method")),
+                        ("ارسال و رهگیری", ("tracking_number", "tracking_url", "shipped_at"))),
              locked=lambda o: ("status",) if o.status in Order.EXCLUDED_FROM_REVENUE else (),
              info=(
                  ("مشتری و ارسال", ("full_name", "phone", "email", "country", "province", "city", "address",
-                                    "address_line2", "postal_code", "note")),
+                                    "address_line2", "postal_code", "note", "shipping_method_name",
+                                    "shipping_delivery_time", "tracking_number", "tracking_url", "shipped_at")),
                  ("مبالغ", ("currency", "subtotal", "discount_total", "shipping_cost", "total", "created_at", "paid_at")),
                  ("منبع ورود", ("source", "channel", "campaign", "referrer_host", "landing_page", "first_source", "first_channel")),
              ),
@@ -171,6 +184,17 @@ RESOURCES = [
              fieldsets=(("یادداشت", ("admin_note",)),),
              info=(("تراکنش", ("order", "gateway", "provider", "amount", "status", "sandbox", "ref_id", "card_pan",
                                 "authority", "message", "created_at", "updated_at")),)),
+
+    Resource("shipping-methods", ShippingMethod, "روش‌های ارسال", "bi-truck",
+             columns=("name", "countries", "is_active", "order"),
+             search=("name", "name_en", "name_ar", "countries"), filters=("is_active",), hook=_shipping_method_form,
+             fieldsets=(
+                 ("اطلاعات و ترجمه روش ارسال", ("name", "name_en", "name_ar", "description", "description_en", "description_ar",
+                                                "delivery_time", "delivery_time_en", "delivery_time_ar")),
+                 ("محدوده و نمایش", ("enabled_languages", "countries", "order", "is_active")),
+             ),
+             inlines=(Inline(ShippingRate, ("currency", "price", "free_shipping_over", "is_active"),
+                             "قیمت و آستانهٔ ارسال رایگان به تفکیک ارز", 1),)),
 
     Resource("sources", TrafficSource, "منابع ورود", "bi-signpost-split",
              columns=("name", "key", "channel", "is_active", "order"), search=("name", "key"), filters=("channel", "is_active"),
@@ -263,7 +287,7 @@ REGISTRY = {r.key: r for r in RESOURCES}
 
 GROUPS = [
     ("فروشگاه", "bi-shop", ("products", "reviews", "categories", "sizes", "garments", "colors")),
-    ("سفارش‌ها", "bi-box-seam", ("orders", "sources")),
+    ("سفارش‌ها", "bi-box-seam", ("orders", "shipping-methods", "sources")),
     ("پرداخت", "bi-wallet2", ("payment-settings", "payment-gateways", "payment-transactions")),
     ("محتوا", "bi-pen", ("articles", "article-categories", "pages", "about")),
     ("ظاهر سایت", "bi-stars", ("settings", "home-hero", "header-menu", "megamenus", "megamenu-tabs", "megamenu-links", "footer-columns", "footer-links", "legal-links", "social", "announcements")),
@@ -347,3 +371,21 @@ for _key, _value in _redirect_panel.TEXTS.items():
 from searchconsole.panel import TEXTS as _SEARCH_CONSOLE_TEXTS    # noqa: E402
 for _key, _value in _SEARCH_CONSOLE_TEXTS.items():
     _panel_i18n.TEXTS.setdefault(_key, _value)
+
+_panel_i18n.TEXTS.update({
+    "روش‌های ارسال": ("Shipping methods", "طرق الشحن"),
+    "اطلاعات و ترجمه روش ارسال": ("Shipping method & translations", "طريقة الشحن والترجمات"),
+    "محدوده و نمایش": ("Availability & display", "الإتاحة والعرض"),
+    "قیمت و آستانهٔ ارسال رایگان به تفکیک ارز": ("Rates and free-shipping thresholds by currency", "الأسعار وحد الشحن المجاني حسب العملة"),
+    "زبان‌های فعال": ("Available languages", "اللغات المتاحة"),
+    "کشورهای مجاز": ("Allowed countries", "البلدان المسموح بها"),
+    "زمان تقریبی تحویل": ("Estimated delivery", "موعد التسليم المتوقع"),
+    "زمان تحویل (انگلیسی)": ("Estimated delivery (English)", "موعد التسليم (الإنجليزية)"),
+    "زمان تحویل (عربی)": ("Estimated delivery (Arabic)", "موعد التسليم (العربية)"),
+    "ارسال و رهگیری": ("Shipping & tracking", "الشحن والتتبع"),
+    "نام روش ارسال (ثبت زمان سفارش)": ("Shipping method at order time", "طريقة الشحن وقت الطلب"),
+    "زمان تقریبی تحویل (ثبت زمان سفارش)": ("Estimated delivery at order time", "موعد التسليم وقت الطلب"),
+    "کد رهگیری مرسوله": ("Tracking number", "رقم التتبع"),
+    "لینک رهگیری مرسوله": ("Tracking URL", "رابط التتبع"),
+    "زمان تحویل به شرکت حمل": ("Handed to carrier at", "وقت التسليم لشركة الشحن"),
+})

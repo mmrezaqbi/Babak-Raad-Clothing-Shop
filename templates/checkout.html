@@ -48,6 +48,16 @@
     .bk-pay input:checked + label .bk-check { opacity: 1; }
     .bk-pay input:focus-visible + label { outline: 2px solid var(--accent-color); outline-offset: 2px; }
 
+    .bk-shipping { display: grid; gap: .7rem; }
+    .bk-shipping input { position: absolute; opacity: 0; pointer-events: none; }
+    .bk-shipping label { display: flex; align-items: center; gap: .85rem; padding: .9rem 1rem; border: 1.5px solid var(--line); border-radius: 15px; cursor: pointer; color: var(--heading-color); }
+    .bk-shipping label > i:first-child { color: var(--accent-color); font-size: 1.35rem; }
+    .bk-shipping label span { flex: 1; }
+    .bk-shipping label small { display: block; color: var(--muted); font-weight: 400; }
+    .bk-shipping label b { white-space: nowrap; }
+    .bk-shipping input:checked + label { border-color: var(--accent-color); background: var(--soft); box-shadow: 0 0 0 1px var(--accent-color); }
+    .bk-shipping input:focus-visible + label { outline: 2px solid var(--accent-color); outline-offset: 2px; }
+
     .bk-summary { position: sticky; top: 130px; overflow: hidden; }
     .bk-summary-head { display: flex; justify-content: space-between; align-items: center; gap: .75rem; padding: .9rem 1.15rem; color: var(--contrast-color);
       background: linear-gradient(135deg, var(--accent-color), color-mix(in srgb, var(--accent-color), #000 20%)); }
@@ -150,7 +160,8 @@
               <div class="bk-totals">
                 <div class="bk-row"><span>{% trans 'Subtotal' %}</span><b>{{ cart.subtotal|money:cart.currency }}</b></div>
                 {% if cart.discount_total %}<div class="bk-row is-discount"><span>{% trans 'Discount' %}</span><b>{{ cart.discount_total|money:cart.currency }}</b></div>{% endif %}
-                <div class="bk-total"><span>{% trans 'Total' %}</span><b>{{ cart.total|money:cart.currency }}</b></div>
+                <div class="bk-row"><span>{% trans 'Shipping' %}</span><b id="bk-shipping-fee" data-default="{{ shipping_options.0.fee|default:0 }}">{{ shipping_options.0.fee|default:0|money:cart.currency }}</b></div>
+                <div class="bk-total"><span>{% trans 'Total' %}</span><b id="bk-grand-total" data-subtotal="{{ cart.total }}">{{ checkout_total|money:cart.currency }}</b></div>
                 <button type="submit" form="bk-checkout-form" class="bk-primary w-100 mt-3 js-place"><i class="bi bi-shield-lock"></i>{% trans 'Place order' %}</button>
               </div>
             </aside>
@@ -179,7 +190,7 @@
               <div class="bk-card bk-section">
                 <div class="bk-section-head"><i class="bi bi-geo-alt" aria-hidden="true"></i><h2>{% trans 'Shipping Address' %}</h2></div>
                 <div class="row g-3">
-                  {% for field in form %}{% if field.name not in 'first_name last_name phone email' and field.name != 'payment_method' and field.name != 'gateway' %}
+                  {% for field in form %}{% if field.name not in 'first_name last_name phone email' and field.name != 'payment_method' and field.name != 'shipping_method' and field.name != 'gateway' %}
                   <div class="{% if field.name == 'address' or field.name == 'note' %}col-12{% elif field.name in 'country province city' %}col-sm-4{% else %}col-sm-6{% endif %} bk-field{% if field.errors %} has-error{% endif %}">
                     <label for="{{ field.id_for_label }}">{{ field.label }}</label>
                     {{ field }}
@@ -187,6 +198,26 @@
                   </div>
                   {% endif %}{% endfor %}
                 </div>
+              </div>
+
+              <div class="bk-card bk-section">
+                <div class="bk-section-head"><i class="bi bi-truck" aria-hidden="true"></i><h2>{% trans 'Shipping method' %}</h2></div>
+                {% if shipping_options %}
+                <div class="bk-shipping" role="radiogroup" aria-label="{{ form.shipping_method.label }}">
+                  {% for option in shipping_options %}
+                  <div>
+                    <input type="radio" name="shipping_method" id="ship-{{ option.method.pk }}" value="{{ option.method.pk }}"
+                           data-fee="{{ option.fee }}" data-fee-display="{{ option.fee_display }}" data-total-display="{{ option.total_display }}"{% if form.shipping_method.value|stringformat:'s' == option.method.pk|stringformat:'s' %} checked{% elif not form.shipping_method.value and forloop.first %} checked{% endif %}>
+                    <label for="ship-{{ option.method.pk }}">
+                      <i class="bi bi-box-seam" aria-hidden="true"></i>
+                      <span>{{ option.name }}{% if option.description %}<small>{{ option.description }}</small>{% endif %}{% if option.delivery_time %}<small>{{ option.delivery_time }}</small>{% endif %}</span>
+                      <b>{{ option.fee|money:cart.currency }}</b>
+                    </label>
+                  </div>
+                  {% endfor %}
+                </div>
+                {% else %}<div class="alert alert-warning">{% trans 'No shipping methods are available for this language and currency.' %}</div>{% endif %}
+                {% for error in form.shipping_method.errors %}<div class="bk-error"><i class="bi bi-exclamation-circle"></i>{{ error }}</div>{% endfor %}
               </div>
 
               <div class="bk-card bk-section">
@@ -217,7 +248,7 @@
         </div>
 
         <div class="bk-paybar">
-          <div><small>{% trans 'Total' %}</small><b>{{ cart.total|money:cart.currency }}</b></div>
+          <div><small>{% trans 'Total' %}</small><b id="bk-mobile-total">{{ checkout_total|money:cart.currency }}</b></div>
           <button type="submit" form="bk-checkout-form" class="bk-primary js-place"><i class="bi bi-shield-lock"></i>{% trans 'Place order' %}</button>
         </div>
       </div>
@@ -247,12 +278,24 @@
 
     // the gateway list only matters for online payment
     var gateway = document.getElementById('bk-gateway');
+    var shippingFee = document.getElementById('bk-shipping-fee');
+    var grandTotal = document.getElementById('bk-grand-total');
+    var mobileTotal = document.getElementById('bk-mobile-total');
+    function syncShipping() {
+      var picked = form.querySelector('input[name="shipping_method"]:checked');
+      if (!picked) return;
+      if (shippingFee) shippingFee.textContent = picked.dataset.feeDisplay;
+      if (grandTotal) grandTotal.textContent = picked.dataset.totalDisplay;
+      if (mobileTotal) mobileTotal.textContent = picked.dataset.totalDisplay;
+    }
     function sync() {
       var picked = form.querySelector('input[name="payment_method"]:checked');
       if (gateway) gateway.hidden = !!picked && picked.value !== 'online';
     }
     form.addEventListener('change', sync);
+    form.addEventListener('change', syncShipping);
     sync();
+    syncShipping();
 
     // phones: the item list starts closed so the form is near the top
     var items = document.querySelector('.bk-items');
