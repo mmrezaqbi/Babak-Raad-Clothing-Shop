@@ -615,7 +615,9 @@ class Product(models.Model):
     @property
     def description_html(self):
         """Description (in the active language) as sanitized HTML: {{ product.description_html }}"""
-        return mark_safe(sanitize_html(self.localized_description))
+        # The long scope also lets the description's own CSS win over the theme's rules in main.css.
+        scope = ".product-details .info-tabs-container .overview-content .content-section .description-html"
+        return mark_safe(sanitize_html(self.localized_description, css_scope=scope))
 
     # --- Text in the active language (see `localized`) ---------------------
     @property
@@ -758,7 +760,8 @@ class Product(models.Model):
         description = localized(self, "meta_description")
         if description:
             return description
-        return strip_tags(self.localized_description or "")[:160]
+        text = re.sub(r"(?is)<style\b.*?(</style\s*>|$)", "", self.localized_description or "")
+        return strip_tags(text).strip()[:160]
 
     @property
     def focus_keyword_synonyms_list(self):

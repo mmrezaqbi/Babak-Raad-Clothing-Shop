@@ -14,8 +14,14 @@ IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605
 
 
 class TrackingTests(TestCase):
-    def get(self, url, ua=CHROME_PC, **extra):
-        return self.client.get(url, HTTP_USER_AGENT=ua, HTTP_ACCEPT="text/html", **extra)
+    def get(self, url, ua=CHROME_PC):
+        """What a browser does: load the page, then visit.js reports it."""
+        self.client.get(url, HTTP_USER_AGENT=ua, HTTP_ACCEPT="text/html")
+        return self.hit(url, ua)
+
+    def hit(self, path, ua=CHROME_PC, referrer="", **extra):
+        return self.client.post("/analytics/hit/", {"path": path, "referrer": referrer},
+                                HTTP_USER_AGENT=ua, **extra)
 
     def home(self):
         with translation.override("fa"):
@@ -28,22 +34,53 @@ class TrackingTests(TestCase):
         self.assertEqual(detect_browser(IPHONE), "Safari")
 
     def test_page_view_is_recorded_without_personal_data(self):
-        self.get(self.home(), HTTP_REFERER="https://www.google.com/search?q=x")
+        self.client.get(self.home(), HTTP_USER_AGENT=CHROME_PC, HTTP_ACCEPT="text/html")
+        self.assertEqual(self.hit(self.home(), referrer="https://www.google.com/search?q=x").status_code, 204)
         view = PageView.objects.get()
         self.assertEqual(view.referrer_host, "www.google.com")
         self.assertEqual(len(view.visitor), 16)
         self.assertEqual(view.language, "fa")
 
-    def test_same_visitor_across_pages(self):
+    def test_every_language_and_encoded_persian_addresses(self):
+        self.client.get(self.home(), HTTP_USER_AGENT=CHROME_PC, HTTP_ACCEPT="text/html")
+        self.hit("/en/about/")
+        self.hit("/fa/article/%D8%AA%D8%B3%D8%AA/")
+        self.assertEqual(sorted(PageView.objects.values_list("path", "language")),
+                         [("/en/about/", "en"), ("/fa/article/تست/", "fa")])
+
+    def test_loading_a_page_without_javascript_is_not_counted(self):
+        self.client.get(self.home(), HTTP_USER_AGENT=CHROME_PC, HTTP_ACCEPT="text/html")
+        self.assertEqual(PageView.objects.count(), 0)
+
+    def test_client_without_cookie_is_not_counted(self):
+        self.hit(self.home())
+        self.assertEqual(PageView.objects.count(), 0)
+
+    def test_reload_counts_once_and_other_pages_count(self):
+        with translation.override("fa"):
+            about = reverse("about")
         self.get(self.home())
         self.get(self.home())
+        self.get(about)
         self.assertEqual(PageView.objects.count(), 2)
         self.assertEqual(PageView.objects.values("visitor").distinct().count(), 1)
 
-    def test_bots_ajax_and_panel_are_ignored(self):
+    def test_login_does_not_create_a_second_visitor(self):
+        self.get(self.home())
+        user = get_user_model().objects.create_user("c", "c@x.com", "pw12345678")
+        self.client.force_login(user)
+        with translation.override("fa"):
+            self.get(reverse("about"))
+        self.assertEqual(PageView.objects.values("visitor").distinct().count(), 1)
+
+    def test_bots_panel_unknown_pages_and_other_sites_are_ignored(self):
         self.get(self.home(), ua="Googlebot/2.1")
-        self.client.get(self.home(), HTTP_USER_AGENT=CHROME_PC, HTTP_ACCEPT="application/json")
-        self.get("/panel/login/")
+        self.get(self.home(), ua="python-requests/2.31")
+        self.get(self.home())
+        PageView.objects.all().delete()
+        self.hit("/panel/login/")
+        self.hit("/fa/no-such-page/")
+        self.hit(self.home(), HTTP_ORIGIN="https://evil.example")
         self.assertEqual(PageView.objects.count(), 0)
 
     def test_staff_traffic_is_ignored(self):

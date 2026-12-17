@@ -3,7 +3,8 @@ Allow-list HTML sanitizer for the rich text written in the panel (articles, prod
 
 Nothing from the input is copied through: the output is rebuilt from the allowed tags and attributes only, and all
 text and attribute values are escaped again. Unknown tags are removed (their text stays); script, style, SVG and
-other active content is removed together with what is inside it.
+other active content is removed together with what is inside it. The one exception: product descriptions pass
+`css_scope`, which keeps <style> blocks after limiting every rule to that part of the page.
 """
 import re
 from html import escape
@@ -59,8 +60,14 @@ STYLE_PROPERTIES = {
     "padding", "padding-top", "padding-bottom", "padding-left", "padding-right",
     "border", "border-top", "border-bottom", "border-left", "border-right", "border-radius", "border-collapse",
     "border-color", "border-style", "border-width",
+    "background", "box-shadow", "text-shadow", "opacity", "overflow", "overflow-x", "overflow-y", "box-sizing",
+    "font", "font-family", "letter-spacing", "word-spacing", "text-transform", "white-space", "list-style",
+    "gap", "row-gap", "column-gap", "flex", "flex-direction", "flex-wrap", "flex-grow", "flex-shrink", "flex-basis",
+    "justify-content", "align-items", "align-self", "align-content", "order", "grid-template-columns",
+    "grid-template-rows", "grid-column", "grid-row", "columns", "column-count", "transform", "transition",
+    "animation", "cursor", "content", "border-spacing",
 }
-_BAD_STYLE_VALUE = re.compile(r"url\s*\(|expression|javascript:|image-set|@|\\|<|/\*", re.I)
+_BAD_STYLE_VALUE = re.compile(r"url\s*\(|src\s*\(|image\s*\(|expression|javascript:|image-set|@|\\|<|/\*", re.I)
 _SCHEME = re.compile(r"^([a-z][a-z0-9+.\-]*):", re.I)
 _DATA_IMAGE = re.compile(r"^data:image/(png|jpe?g|gif|webp);base64,[a-z0-9+/=]+$", re.I)
 
@@ -107,6 +114,134 @@ def safe_style(value):
     return "; ".join(kept)
 
 
+# --- <style> blocks (only where the caller passes `css_scope`) ---------------
+# Every selector is prefixed with the scope, so the CSS cannot restyle the rest of the page, and the declarations go
+# through the same allow-list as style="" attributes. Anything unusual is dropped rather than repaired.
+
+def _css_balanced(text):
+    """Quotes and brackets are closed, so the text cannot swallow what follows it."""
+    quote, stack = None, []
+    for char in text:
+        if quote:
+            if char in "\r\n\f":
+                return False
+            if char == quote:
+                quote = None
+        elif char in "\"'":
+            quote = char
+        elif char in "([":
+            stack.append(")" if char == "(" else "]")
+        elif char in ")]":
+            if not stack or stack.pop() != char:
+                return False
+    return not quote and not stack
+
+
+def _css_split(text, separator):
+    """Split at `separator`, ignoring the ones inside quotes or brackets."""
+    parts, current, quote, depth = [], "", None, 0
+    for char in text:
+        if quote:
+            quote = None if char == quote else quote
+        elif char in "\"'":
+            quote = char
+        elif char in "([":
+            depth += 1
+        elif char in ")]":
+            depth -= 1
+        elif char == separator and depth <= 0:
+            parts.append(current)
+            current = ""
+            continue
+        current += char
+    parts.append(current)
+    return parts
+
+
+def _css_rules(css):
+    """[(prelude, body), ...] of the top-level `prelude { body }` rules."""
+    rules, prelude, body, quote, depth = [], "", "", None, 0
+    for char in css:
+        if quote:
+            if char == quote or char in "\r\n\f":
+                quote = None
+        elif char in "\"'":
+            quote = char
+        elif char == "{":
+            depth += 1
+            if depth == 1:
+                continue
+        elif char == "}":
+            depth -= 1
+            if depth == 0:
+                rules.append((prelude.strip(), body))
+                prelude, body = "", ""
+                continue
+            if depth < 0:
+                prelude, depth = "", 0
+                continue
+        elif char == ";" and depth == 0:
+            prelude = ""                    # @import, @charset ... are dropped
+            continue
+        if depth:
+            body += char
+        else:
+            prelude += char
+    return rules
+
+
+def _scope_selector(selector, scope):
+    selector = " ".join(selector.split())
+    if not selector or not _css_balanced(selector) or any(c in selector for c in "{};@"):
+        return None
+    root = re.match(r"^(?:(?:html|body|:root)(?![\w\-])\s*)+", selector, re.I)
+    if root:
+        selector = selector[root.end():]
+    if not selector:
+        return scope
+    if selector[0] in "~+":                 # would reach the siblings of the description
+        return None
+    if root and selector[0] in ".#[:":      # body.rtl, :root:hover ...
+        return None
+    return f"{scope} {selector}"
+
+
+def _scope_css(css, scope, depth=0):
+    out = []
+    for prelude, body in _css_rules(css):
+        lower = prelude.lower()
+        if lower.startswith(("@media", "@supports")):
+            inner = _scope_css(body, scope, depth + 1) if depth < 3 else ""
+            if inner and _css_balanced(prelude) and ";" not in prelude:
+                out.append(f"{prelude} {{ {inner} }}")
+        elif re.match(r"^@keyframes\s+[\w\-]+$", prelude, re.I):
+            frames = []
+            for step, declarations in _css_rules(body):
+                style = safe_style(declarations)
+                if re.match(r"^(from|to|[\d.]+%)(\s*,\s*(from|to|[\d.]+%))*$", step, re.I) and _css_safe(style):
+                    frames.append(f"{step} {{ {style} }}")
+            if frames:
+                out.append(f"{prelude} {{ {' '.join(frames)} }}")
+        elif not prelude.startswith("@"):
+            selectors = [s for s in (_scope_selector(p, scope) for p in _css_split(prelude, ",")) if s]
+            style = "; ".join(filter(_css_safe, (safe_style(d) for d in _css_split(body, ";"))))
+            if selectors and style:
+                out.append(f"{', '.join(selectors)} {{ {style} }}")
+    return " ".join(out)
+
+
+def _css_safe(declarations):
+    return bool(declarations) and _css_balanced(declarations) and not any(c in declarations for c in "{}")
+
+
+def safe_stylesheet(css, scope):
+    """The CSS of a <style> block, limited to the elements inside `scope`."""
+    css = re.sub(r"/\*.*?\*/", " ", css, flags=re.S)
+    if "\\" in css or "<" in css or "/*" in css:     # escapes could hide what a value really says
+        return ""
+    return _scope_css(css, scope)
+
+
 def _attributes(tag, attrs):
     allowed = GLOBAL_ATTRS | TAG_ATTRS.get(tag, set())
     out = {}
@@ -127,13 +262,18 @@ def _attributes(tag, attrs):
 
 
 class _Sanitizer(HTMLParser):
-    def __init__(self):
+    def __init__(self, css_scope=None):
         super().__init__(convert_charrefs=True)
+        self.css_scope = css_scope
+        self.css = None           # text of the <style> block being read
         self.out = []
         self.open = []          # allowed tags that are open in the output
         self.skip = []          # DROP_CONTENT tags we are inside of
 
     def handle_starttag(self, tag, attrs):
+        if tag == "style" and self.css_scope and not self.skip:
+            self.css = []
+            return
         if tag in DROP_CONTENT:
             self.skip.append(tag)
             return
@@ -161,6 +301,12 @@ class _Sanitizer(HTMLParser):
             self.handle_endtag(tag)
 
     def handle_endtag(self, tag):
+        if tag == "style" and self.css is not None:
+            css = safe_stylesheet("".join(self.css), self.css_scope)
+            self.css = None
+            if css:
+                self.out.append(f"<style>{css}</style>")
+            return
         if self.skip:
             if tag in self.skip:
                 del self.skip[len(self.skip) - 1 - self.skip[::-1].index(tag):]
@@ -169,7 +315,9 @@ class _Sanitizer(HTMLParser):
             self._close_until(tag)
 
     def handle_data(self, data):
-        if not self.skip:
+        if self.css is not None:
+            self.css.append(data)
+        elif not self.skip:
             self.out.append(escape(data, quote=False))
 
     def _close_until(self, tag):
@@ -197,11 +345,14 @@ class _Sanitizer(HTMLParser):
         return "".join(self.out)
 
 
-def sanitize_html(value):
-    """A safe version of the HTML fragment `value` (a plain str; the caller marks it safe)."""
+def sanitize_html(value, css_scope=None):
+    """
+    A safe version of the HTML fragment `value` (a plain str; the caller marks it safe).
+    With `css_scope` (a CSS selector), <style> blocks are kept and limited to it.
+    """
     if not value:
         return ""
-    parser = _Sanitizer()
+    parser = _Sanitizer(css_scope)
     parser.feed(str(value))
     parser.close()
     return parser.result()

@@ -47,5 +47,25 @@ class SanitizerTests(unittest.TestCase):
         self.assertIn('rel="noopener"', clean('<a href="https://x.example" target="_blank">x</a>'))
 
 
+class ScopedStylesheetTests(unittest.TestCase):
+    def test_rules_are_kept_and_limited_to_the_scope(self):
+        out = clean('<style>h3, body { color: red; gap: 8px } @media (max-width: 600px) { .a { width: 100% } }</style>',
+                    css_scope=".d")
+        self.assertEqual(out, "<style>.d h3, .d { color: red; gap: 8px } "
+                              "@media (max-width: 600px) { .d .a { width: 100% } }</style>")
+
+    def test_unsafe_css_is_dropped(self):
+        for css in ('@import "//evil.example/a.css";', 'p { background: url(//evil.example) }',
+                    'p { position: fixed }', 'body ~ footer { display: none }', '+ div { display: none }',
+                    'p { width: ex\\70 ression(1) }', 'p { color: red } </style><script>x</script>',
+                    'p[a="} { } body { color: red }'):
+            out = clean(f"<style>{css}</style>", css_scope=".d")
+            for bad in ("evil", "url(", "position", "<script", "~", "+", "expression", "\\"):
+                self.assertNotIn(bad, out, css)
+
+    def test_style_blocks_are_removed_without_a_scope(self):
+        self.assertEqual(clean("<style>p { color: red }</style><p>x</p>"), "<p>x</p>")
+
+
 if __name__ == "__main__":
     unittest.main()

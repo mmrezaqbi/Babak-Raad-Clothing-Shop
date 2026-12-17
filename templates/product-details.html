@@ -40,6 +40,7 @@
     .product-details .low-stock-sizes b { display: inline-block; min-width: 30px; margin-inline-end: .3rem; padding: .1rem .5rem; text-align: center; border-radius: 6px; background: #fff; border: 1px solid #e3b95f; }
     .product-details .action-buttons button:disabled { opacity: .5; cursor: not-allowed; }
     .product-details #cart-feedback:empty { display: none; }
+    .product-details .description-html { contain: paint; }   /* custom CSS stays inside this box */
     .product-details .description-html img, .product-details .description-html video { max-width: 100%; height: auto; }
     .product-details .size-chart-table { overflow-x: auto; }
     .product-details .size-chart-title { margin: 1.25rem 1.5rem .75rem; font-size: 1rem; font-weight: 700; color: var(--heading-color); }
@@ -66,6 +67,7 @@
     .product-details .pd-card { background: var(--surface-color); border-radius: 16px; overflow: hidden;
       box-shadow: 0 4px 20px rgba(0, 0, 0, .08); border: 1px solid color-mix(in srgb, var(--default-color), transparent 92%); }
     .product-details .pd-card + .pd-card { margin-top: 1.75rem; }
+    .product-details .overview-content + .pd-card { margin-top: 1.75rem; }
     .product-details .pd-card-head { display: flex; align-items: center; gap: .75rem; padding: 1rem 1.5rem;
       background: linear-gradient(135deg, var(--accent-color), color-mix(in srgb, var(--accent-color), #000 15%)); color: var(--contrast-color); }
     .product-details .pd-card-head i { display: inline-flex; align-items: center; justify-content: center; width: 2.25rem; height: 2.25rem;
@@ -432,7 +434,7 @@
               {% with spec_rows=product.spec_rows %}
               <nav class="tabs-navigation nav">
                 <button class="nav-link{% if not reviews_open %} active{% endif %}" data-bs-toggle="tab" data-bs-target="#pd-overview" type="button">{% trans 'Overview' %}</button>
-                {% if spec_rows or size_charts %}<button class="nav-link" data-bs-toggle="tab" data-bs-target="#pd-specs" type="button">{% trans 'Specifications' %}</button>{% endif %}
+                {% if spec_rows %}<button class="nav-link" data-bs-toggle="tab" data-bs-target="#pd-specs" type="button">{% trans 'Specifications' %}</button>{% endif %}
                 {% if product.try_on_video %}<button class="nav-link" data-bs-toggle="tab" data-bs-target="#pd-video" type="button">{% trans 'Try-on Video' %}</button>{% endif %}
                 <button class="nav-link{% if reviews_open %} active{% endif %}" id="reviews-tab" data-bs-toggle="tab" data-bs-target="#reviews" type="button">{% trans 'Reviews' %}{% if rating.count %} ({{ rating.count }}){% endif %}</button>
               </nav>
@@ -444,23 +446,6 @@
                       {% if product.localized_description %}<div class="description-html">{{ product.description_html }}</div>{% endif %}
                     </div>
                   </div>
-                </div>
-
-                {% if spec_rows or size_charts %}
-                <div class="tab-pane fade" id="pd-specs">
-                  {% if spec_rows %}
-                  <div class="pd-card">
-                    <div class="pd-card-head"><i class="bi bi-card-checklist" aria-hidden="true"></i><h3>{% trans 'Specifications' %}</h3></div>
-                    <table class="spec-table">
-                      <tbody>
-                        {% for label, value in spec_rows %}
-                        <tr><th scope="row">{{ label }}</th><td>{{ value }}</td></tr>
-                        {% endfor %}
-                      </tbody>
-                    </table>
-                  </div>
-                  {% endif %}
-
                   {% if size_charts %}
                   <div class="pd-card">
                     <div class="pd-card-head"><i class="bi bi-rulers" aria-hidden="true"></i><h3>{% trans 'Size Guide' %}</h3></div>
@@ -479,6 +464,20 @@
                     {% endfor %}
                   </div>
                   {% endif %}
+                </div>
+
+                {% if spec_rows %}
+                <div class="tab-pane fade" id="pd-specs">
+                  <div class="pd-card">
+                    <div class="pd-card-head"><i class="bi bi-card-checklist" aria-hidden="true"></i><h3>{% trans 'Specifications' %}</h3></div>
+                    <table class="spec-table">
+                      <tbody>
+                        {% for label, value in spec_rows %}
+                        <tr><th scope="row">{{ label }}</th><td>{{ value }}</td></tr>
+                        {% endfor %}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
                 {% endif %}
 

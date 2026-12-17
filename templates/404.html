@@ -5,6 +5,7 @@
 {# An error page must never be indexed and has no language alternates. #}
 {% block robots %}noindex{% endblock %}
 {% block seo_links %}{% endblock %}
+{% block visit_counter %}{% endblock %}   {# a missing page is not a visit #}
 
 {% block content %}
   <main class="main">

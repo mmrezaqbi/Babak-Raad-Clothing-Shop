@@ -555,7 +555,7 @@ msgid "Buy Now"
 msgstr "خرید فوری"
 
 msgid "Overview"
-msgstr "معرفی"
+msgstr "مشخصات"
 
 msgid "Try-on Video"
 msgstr "ویدیو تن‌خور"
