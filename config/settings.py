@@ -77,6 +77,7 @@ INSTALLED_APPS = [
     'redirects.apps.RedirectsConfig',     # 301/302 rules and the 404 report
     'searchconsole.apps.SearchConsoleConfig',   # Google Search Console report of the panel
     'fibonacci_api.apps.FibonacciApiConfig',  # signed stock API for the Fibonacci warehouse app
+    'sms.apps.SmsConfig',                     # Melipayamak SMS panel: order messages + manual sending
 ]
 
 MIDDLEWARE = [
@@ -95,8 +96,12 @@ MIDDLEWARE = [
     'analytics.middleware.PageViewMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
-    'django.middleware.csp.ContentSecurityPolicyMiddleware',
 ]
+
+# The CSP middleware exists only in Django 6+; on Django 5 the headers below are simply not sent.
+import django  # noqa: E402
+if django.VERSION >= (6, 0):
+    MIDDLEWARE.append('django.middleware.csp.ContentSecurityPolicyMiddleware')
 
 ROOT_URLCONF = 'config.urls'
 

@@ -137,6 +137,7 @@
   <script src="{% static 'js/mobile-popups.js' %}"></script>
   {% if IS_RTL %}<script src="{% static 'js/rtl-digits.js' %}"></script>{% endif %}
   {% block extra_js %}{% endblock %}
+  {% block visit_counter %}<script src="{% static 'js/visit.js' %}" defer></script>{% endblock %}
 
   {{ site.body_end_code|safe }}
 </body>

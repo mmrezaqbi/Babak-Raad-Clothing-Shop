@@ -1,0 +1,61 @@
+{% extends "dashboard/base.html" %}
+{% load panel_i18n %}
+{% block title %}{{ "ارسال پیامک"|pt }}{% endblock %}
+{% block heading %}<i class="bi bi-send"></i> {{ "ارسال پیامک"|pt }}{% endblock %}
+{% block content %}
+<section class="panel">
+  <div class="kv"><span>{{ "وضعیت اتصال"|pt }}</span>
+    <b>{% if state == "ready" %}<span class="badge" data-v="approved">{{ "فعال و آماده"|pt }}</span>{% elif state == "off" %}<span class="badge" data-v="pending">{{ "خاموش است"|pt }}</span>{% else %}<span class="badge" data-v="failed">{{ "اطلاعات اتصال کامل نیست"|pt }}</span>{% endif %}</b></div>
+  <div class="actions" style="margin-top:12px">
+    {% if can_settings %}<a class="btn ghost sm" href="{{ settings_url }}"><i class="bi bi-gear"></i>{{ "تنظیمات پنل پیامک"|pt }}</a>{% endif %}
+    {% if can_send and cfg.is_configured %}<form method="post" style="display:inline">{% csrf_token %}<input type="hidden" name="action" value="credit"><button class="btn ghost sm" type="submit"><i class="bi bi-coin"></i>{{ "نمایش اعتبار"|pt }}</button></form>{% endif %}
+  </div>
+</section>
+
+{% if can_send %}
+<section class="panel">
+  <h2><i class="bi bi-send"></i> {{ "ارسال پیامک"|pt }}</h2>
+  <form method="post" novalidate>{% csrf_token %}<input type="hidden" name="action" value="send">
+    <div class="grid">
+      {% for f in form %}
+      <div class="fld wide{% if f.errors %} bad{% endif %}"><label for="{{ f.id_for_label }}">{{ f.label|pt }}</label>{{ f }}
+        {% if f.help_text %}<small>{{ f.help_text|pt }}</small>{% endif %}
+        {% for e in f.errors %}<em>{{ e }}</em>{% endfor %}</div>
+      {% endfor %}
+    </div>
+    <div class="actions" style="margin-top:14px"><button class="btn primary" type="submit"><i class="bi bi-send"></i>{{ "ارسال"|pt }}</button></div>
+  </form>
+</section>
+{% endif %}
+
+{% if failed %}
+<section class="panel">
+  <h2>{{ "پیامک‌های ناموفق"|pt }}</h2>
+  <div class="tbl-wrap"><table class="tbl cardify">
+    <thead><tr><th>{{ "گیرنده"|pt }}</th><th>{{ "متن"|pt }}</th><th>{{ "خطا"|pt }}</th><th></th></tr></thead>
+    <tbody>
+    {% for m in failed %}
+    <tr><td class="c-title" dir="ltr">{{ m.to }}</td><td data-label="{{ 'متن'|pt }}" dir="auto">{{ m.text|truncatechars:60 }}</td><td data-label="{{ 'خطا'|pt }}" dir="auto">{{ m.error }}</td>
+      <td>{% if can_send %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="retry"><input type="hidden" name="id" value="{{ m.pk }}"><button class="btn ghost sm" type="submit"><i class="bi bi-arrow-repeat"></i>{{ "ارسال دوباره"|pt }}</button></form>{% endif %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% if can_send %}<form method="post" style="margin-top:12px">{% csrf_token %}<input type="hidden" name="action" value="retry_all"><button class="btn ghost sm" type="submit"><i class="bi bi-arrow-repeat"></i>{{ "ارسال دوبارهٔ ناموفق‌های ۲۴ ساعت اخیر"|pt }}</button></form>{% endif %}
+</section>
+{% endif %}
+
+<section class="panel">
+  <h2>{{ "آخرین پیامک‌ها"|pt }}</h2>
+  <div class="tbl-wrap"><table class="tbl cardify">
+    <thead><tr><th>{{ "گیرنده"|pt }}</th><th>{{ "متن"|pt }}</th><th>{{ "وضعیت"|pt }}</th></tr></thead>
+    <tbody>
+    {% for m in latest %}
+    <tr><td class="c-title" dir="ltr">{{ m.to }}</td><td data-label="{{ 'متن'|pt }}" dir="auto">{{ m.text|truncatechars:60 }}</td>
+      <td data-label="{{ 'وضعیت'|pt }}"><span class="badge" data-v="{{ m.status }}">{{ m.get_status_display|pt }}</span></td></tr>
+    {% empty %}<tr><td colspan="3" class="empty">{{ "هنوز پیامکی ثبت نشده است."|pt }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  <p><a href="{% url 'dashboard:list' 'sms-log' %}">{{ "همهٔ گزارش‌ها"|pt }}</a></p>
+</section>
+{% endblock %}

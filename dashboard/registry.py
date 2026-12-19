@@ -367,6 +367,15 @@ GROUPS.insert(len(GROUPS) - 1, ("سئو", "bi-graph-up", ("redirects", "not-foun
 for _key, _value in _redirect_panel.TEXTS.items():
     _panel_i18n.TEXTS.setdefault(_key, _value)
 
+# ---- SMS panel (sms/panel.py): settings, templates, log; the "send SMS" screen has its own view -------------------
+from sms import panel as _sms_panel                       # noqa: E402
+
+RESOURCES.extend(_sms_panel.resources(Resource))
+REGISTRY.update({r.key: r for r in RESOURCES})
+GROUPS.insert(len(GROUPS) - 1, ("پیامک", "bi-chat-dots", ("sms-settings", "sms-templates", "sms-log")))
+for _key, _value in _sms_panel.TEXTS.items():
+    _panel_i18n.TEXTS.setdefault(_key, _value)
+
 # ---- SEO report (searchconsole/): only its texts, the screen has its own view ---------------------------------
 from searchconsole.panel import TEXTS as _SEARCH_CONSOLE_TEXTS    # noqa: E402
 for _key, _value in _SEARCH_CONSOLE_TEXTS.items():
