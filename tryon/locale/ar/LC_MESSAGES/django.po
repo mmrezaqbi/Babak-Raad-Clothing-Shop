@@ -1,0 +1,117 @@
+# Virtual try-on - ar translations
+msgid ""
+msgstr ""
+"Project-Id-Version: babakraad-tryon\n"
+"Language: ar\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=6; plural=n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 && n%100<=10 ? 3 : n%100>=11 ? 4 : 5;\n"
+
+msgid "Bottom (trousers, skirt)"
+msgstr "سفلي (بنطال، تنورة)"
+
+msgid "Choose a photo"
+msgstr "اختر صورة"
+
+msgid "Connection problem. Please try again."
+msgstr "مشكلة في الاتصال. يرجى المحاولة مرة أخرى."
+
+msgid "Creating your try-on image…"
+msgstr "جارٍ إنشاء صورة القياس…"
+
+msgid "Full outfit (dress, suit)"
+msgstr "طقم كامل (فستان، بدلة)"
+
+msgid "Good light and a plain background"
+msgstr "إضاءة جيدة وخلفية بسيطة"
+
+msgid "I agree that my photo is sent to our try-on partner (tryonlive.ir) to create the image."
+msgstr "أوافق على إرسال صورتي إلى شريك القياس الافتراضي (tryonlive.ir) لإنشاء الصورة."
+
+msgid "Log in to try this on yourself."
+msgstr "سجّل الدخول لتجربة هذا المنتج على نفسك."
+
+msgid "Only one person in the photo, wearing simple fitted clothes"
+msgstr "شخص واحد فقط في الصورة، بملابس بسيطة وضيقة"
+
+msgid "Open image"
+msgstr "فتح الصورة"
+
+msgid "Please choose a photo."
+msgstr "يرجى اختيار صورة."
+
+msgid "Please choose what you are trying on."
+msgstr "يرجى اختيار ما تريد قياسه."
+
+msgid "Please confirm that you agree to send your photo."
+msgstr "يرجى تأكيد موافقتك على إرسال صورتك."
+
+msgid "Please log in to use the virtual try-on."
+msgstr "يرجى تسجيل الدخول لاستخدام القياس الافتراضي."
+
+msgid "See how it looks on you with your own photo."
+msgstr "شاهد كيف يبدو عليك بصورتك الشخصية."
+
+msgid "Stand straight, facing the camera"
+msgstr "قف بشكل مستقيم أمام الكاميرا"
+
+msgid "The result image is no longer available. Please try again."
+msgstr "صورة النتيجة لم تعد متاحة. يرجى المحاولة مرة أخرى."
+
+msgid "The result is made by AI and may differ slightly from the real product."
+msgstr "يتم إنشاء النتيجة بالذكاء الاصطناعي وقد تختلف قليلاً عن المنتج الحقيقي."
+
+msgid "The service could not use this photo. Please try a clearer photo of one person."
+msgstr "لم تتمكن الخدمة من استخدام هذه الصورة. يرجى اختيار صورة أوضح لشخص واحد."
+
+msgid "The try-on could not be completed. Please try again with another photo."
+msgstr "تعذّر إكمال القياس. يرجى المحاولة بصورة أخرى."
+
+msgid "This file is not a usable photo. Please upload a JPG, PNG or WebP image."
+msgstr "هذا الملف ليس صورة صالحة. يرجى رفع صورة بصيغة JPG أو PNG أو WebP."
+
+msgid "This is taking longer than usual. Please try again in a few minutes."
+msgstr "يستغرق الأمر وقتاً أطول من المعتاد. يرجى المحاولة بعد بضع دقائق."
+
+msgid "This photo is too big. Please choose one under 15 MB."
+msgstr "حجم هذه الصورة كبير. يرجى اختيار صورة أقل من 15 ميغابايت."
+
+msgid "This photo is too small. Please use a larger photo (at least 300 pixels on each side)."
+msgstr "الصورة صغيرة جداً. يرجى اختيار صورة أكبر (300 بكسل على الأقل لكل جانب)."
+
+msgid "This product cannot be tried on."
+msgstr "لا يمكن قياس هذا المنتج."
+
+msgid "This usually takes less than a minute. Please do not leave this page."
+msgstr "يستغرق ذلك عادةً أقل من دقيقة. يرجى عدم مغادرة هذه الصفحة."
+
+msgid "Too many try-on requests. Please try again later."
+msgstr "عدد طلبات القياس كبير جداً. يرجى المحاولة لاحقاً."
+
+msgid "Top (shirt, sweater, jacket)"
+msgstr "علوي (قميص، كنزة، جاكيت)"
+
+msgid "Try another photo"
+msgstr "جرّب صورة أخرى"
+
+msgid "Try it on"
+msgstr "جرّب الآن"
+
+msgid "Upload a clear photo of yourself and we will show you wearing this product."
+msgstr "ارفع صورة واضحة لك لنُظهر لك وأنت ترتدي هذا المنتج."
+
+msgid "Virtual Try-On"
+msgstr "القياس الافتراضي"
+
+msgid "Virtual try-on is temporarily unavailable. Please try again later."
+msgstr "القياس الافتراضي غير متاح مؤقتاً. يرجى المحاولة لاحقاً."
+
+msgid "We do not store your photo. The service deletes it right after processing, and the result image stays available for 24 hours at most."
+msgstr "لا نحتفظ بصورتك. تحذفها الخدمة فور المعالجة، وتبقى صورة النتيجة متاحة 24 ساعة كحد أقصى."
+
+msgid "What are you trying on?"
+msgstr "ماذا تريد أن تقيس؟"
+
+msgid "Your try-on result"
+msgstr "نتيجة القياس"

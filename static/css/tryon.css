@@ -1,0 +1,46 @@
+/* Virtual try-on: button under the buy buttons + its window. Follows the theme colours. */
+.tryon-cta { margin: 1rem 0 0; display: grid; gap: .35rem; }
+.tryon-open { display: flex; align-items: center; justify-content: center; gap: .5rem; width: 100%; min-height: 48px; padding: .5rem 1rem;
+  font-weight: 700; border-radius: 12px; text-decoration: none;
+  color: var(--accent-color); background: color-mix(in srgb, var(--accent-color), transparent 90%);
+  border: 1px solid color-mix(in srgb, var(--accent-color), transparent 55%); transition: background .2s ease, color .2s ease; }
+.tryon-open:hover, .tryon-open:focus-visible { color: var(--contrast-color); background: var(--accent-color); border-color: var(--accent-color); }
+.tryon-cta__hint { text-align: center; color: color-mix(in srgb, var(--default-color), transparent 40%); }
+
+.tryon-modal .modal-content { background: var(--surface-color); color: var(--default-color); border-radius: 18px; border: 0; }
+.tryon-modal .modal-title { color: var(--heading-color); display: flex; align-items: center; gap: .5rem; }
+.tryon-lead { margin-bottom: .75rem; }
+.tryon-tips { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; gap: .25rem; font-size: .9rem; }
+.tryon-tips i { color: var(--accent-color); margin-inline-end: .25rem; }
+
+.tryon-drop { display: grid; place-items: center; width: 100%; min-height: 160px; margin-bottom: 1rem; padding: .5rem; cursor: pointer; overflow: hidden;
+  border: 2px dashed color-mix(in srgb, var(--accent-color), transparent 40%); border-radius: 14px;
+  background: color-mix(in srgb, var(--accent-color), transparent 94%); }
+.tryon-drop img { display: block; max-width: 100%; max-height: 46vh; border-radius: 10px; object-fit: contain; }
+.tryon-drop__hint { display: grid; justify-items: center; gap: .25rem; text-align: center; }
+.tryon-drop__hint i { font-size: 2rem; color: var(--accent-color); }
+.tryon-drop__hint small { color: color-mix(in srgb, var(--default-color), transparent 40%); }
+#tryon-photo:focus-visible + .tryon-drop { outline: 2px solid var(--accent-color); outline-offset: 2px; }
+
+.tryon-privacy { margin: .5rem 0 1rem; font-size: .82rem; color: color-mix(in srgb, var(--default-color), transparent 35%); }
+.tryon-privacy i { margin-inline-end: .25rem; color: var(--accent-color); }
+
+.tryon-submit { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; width: 100%; min-height: 48px; font-weight: 700; border: 0; border-radius: 12px;
+  color: var(--contrast-color); background: linear-gradient(135deg, var(--accent-color), color-mix(in srgb, var(--accent-color), #000 15%)); }
+.tryon-submit:hover, .tryon-submit:focus-visible { color: var(--contrast-color); filter: brightness(1.05); }
+.tryon-submit:disabled { opacity: .55; }
+.tryon-again { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; width: 100%; min-height: 48px; border-radius: 12px; font-weight: 600;
+  color: var(--heading-color); background: transparent; border: 1px solid color-mix(in srgb, var(--default-color), transparent 75%); }
+
+.tryon-working { display: grid; justify-items: center; gap: .5rem; padding: 2.5rem 0; text-align: center; }
+.tryon-working .spinner-border { width: 3rem; height: 3rem; color: var(--accent-color); }
+.tryon-working__title { margin: .75rem 0 0; font-weight: 700; color: var(--heading-color); }
+.tryon-working__hint { margin: 0; font-size: .9rem; color: color-mix(in srgb, var(--default-color), transparent 35%); }
+
+.tryon-done { display: grid; gap: .75rem; text-align: center; }
+.tryon-done__title { margin: 0; font-size: 1.05rem; color: var(--heading-color); }
+.tryon-result { display: block; max-width: 100%; max-height: 62vh; margin-inline: auto; border-radius: 14px; object-fit: contain; background: #000; }
+.tryon-note { margin: 0; font-size: .8rem; color: color-mix(in srgb, var(--default-color), transparent 40%); }
+.tryon-actions { display: grid; gap: .5rem; }
+
+@media (prefers-reduced-motion: reduce) { .tryon-open { transition: none; } }

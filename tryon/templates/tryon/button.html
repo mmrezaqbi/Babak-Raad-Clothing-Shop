@@ -1,0 +1,89 @@
+{% load i18n static %}{% if enabled %}
+<div class="tryon-cta">
+  {% if login_required %}
+  <a class="btn tryon-open" href="{{ login_url }}"><i class="bi bi-person-bounding-box" aria-hidden="true"></i> <span>{% trans 'Virtual Try-On' %}</span></a>
+  <small class="tryon-cta__hint">{% trans 'Log in to try this on yourself.' %}</small>
+  {% else %}
+  <button type="button" class="btn tryon-open" data-tryon-open aria-haspopup="dialog" aria-controls="tryon-modal">
+    <i class="bi bi-person-bounding-box" aria-hidden="true"></i> <span>{% trans 'Virtual Try-On' %}</span>
+  </button>
+  <small class="tryon-cta__hint">{% trans 'See how it looks on you with your own photo.' %}</small>
+  {% endif %}
+</div>
+{% if not login_required %}
+<link rel="stylesheet" href="{% static 'css/tryon.css' %}">
+
+{# moved to <body> by tryon.js (position: fixed must mean the screen) #}
+<div class="modal fade tryon-modal" id="tryon-modal" tabindex="-1" aria-labelledby="tryon-title" aria-hidden="true"
+     data-status-url="{{ status_url }}"
+     data-msg-choose="{% trans 'Please choose a photo.' %}"
+     data-msg-too-big="{% trans 'This photo is too big. Please choose one under 15 MB.' %}"
+     data-msg-consent="{% trans 'Please confirm that you agree to send your photo.' %}"
+     data-msg-network="{% trans 'Connection problem. Please try again.' %}"
+     data-msg-timeout="{% trans 'This is taking longer than usual. Please try again in a few minutes.' %}"
+     data-msg-expired="{% trans 'The result image is no longer available. Please try again.' %}">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title fs-5" id="tryon-title"><i class="bi bi-person-bounding-box" aria-hidden="true"></i> {% trans 'Virtual Try-On' %}</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{% trans 'Close' %}"></button>
+      </div>
+      <div class="modal-body">
+
+        <form id="tryon-form" data-step="form" method="post" action="{{ start_url }}" enctype="multipart/form-data" novalidate>
+          {% csrf_token %}
+          <p class="tryon-lead">{% trans 'Upload a clear photo of yourself and we will show you wearing this product.' %}</p>
+          <ul class="tryon-tips">
+            <li><i class="bi bi-check2" aria-hidden="true"></i> {% trans 'Stand straight, facing the camera' %}</li>
+            <li><i class="bi bi-check2" aria-hidden="true"></i> {% trans 'Good light and a plain background' %}</li>
+            <li><i class="bi bi-check2" aria-hidden="true"></i> {% trans 'Only one person in the photo, wearing simple fitted clothes' %}</li>
+          </ul>
+
+          <input type="file" id="tryon-photo" name="photo" accept="image/*" class="visually-hidden">
+          <label class="tryon-drop" for="tryon-photo">
+            <img id="tryon-preview" alt="" hidden>
+            <span class="tryon-drop__hint" id="tryon-drop-hint"><i class="bi bi-cloud-arrow-up" aria-hidden="true"></i><b>{% trans 'Choose a photo' %}</b><small>JPG, PNG, WebP</small></span>
+          </label>
+
+          <div class="mb-3">
+            <label class="form-label" for="tryon-type">{% trans 'What are you trying on?' %}</label>
+            <select class="form-select" id="tryon-type" name="garment_type">
+              <option value="upper">{% trans 'Top (shirt, sweater, jacket)' %}</option>
+              <option value="lower">{% trans 'Bottom (trousers, skirt)' %}</option>
+              <option value="full">{% trans 'Full outfit (dress, suit)' %}</option>
+            </select>
+          </div>
+
+          <div class="form-check mb-2">
+            <input class="form-check-input" type="checkbox" name="consent" value="1" id="tryon-consent">
+            <label class="form-check-label" for="tryon-consent">{% trans 'I agree that my photo is sent to our try-on partner (tryonlive.ir) to create the image.' %}</label>
+          </div>
+          <p class="tryon-privacy"><i class="bi bi-shield-lock" aria-hidden="true"></i> {% trans 'We do not store your photo. The service deletes it right after processing, and the result image stays available for 24 hours at most.' %}</p>
+
+          <div class="alert alert-danger py-2" id="tryon-error" role="alert" hidden></div>
+          <button type="submit" class="btn tryon-submit"><i class="bi bi-magic" aria-hidden="true"></i> {% trans 'Try it on' %}</button>
+        </form>
+
+        <div data-step="working" class="tryon-working" role="status" aria-live="polite" hidden>
+          <div class="spinner-border" aria-hidden="true"></div>
+          <p class="tryon-working__title">{% trans 'Creating your try-on image…' %}</p>
+          <p class="tryon-working__hint">{% trans 'This usually takes less than a minute. Please do not leave this page.' %}</p>
+        </div>
+
+        <div data-step="done" class="tryon-done" hidden>
+          <h3 class="tryon-done__title">{% trans 'Your try-on result' %}</h3>
+          <img id="tryon-result" class="tryon-result" alt="{% trans 'Your try-on result' %}">
+          <p class="tryon-note">{% trans 'The result is made by AI and may differ slightly from the real product.' %}</p>
+          <div class="tryon-actions">
+            <a class="btn tryon-submit" id="tryon-open-image" href="#" target="_blank" rel="noopener noreferrer"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> {% trans 'Open image' %}</a>
+            <button type="button" class="btn tryon-again" id="tryon-again"><i class="bi bi-arrow-repeat" aria-hidden="true"></i> {% trans 'Try another photo' %}</button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+<script src="{% static 'js/tryon.js' %}" defer></script>
+{% endif %}
+{% endif %}

@@ -1,0 +1,1333 @@
+diff --git a/config/settings.py b/config/settings.py
+index 46d12d7..c679508 100644
+--- a/config/settings.py
++++ b/config/settings.py
+@@ -77,6 +77,7 @@ INSTALLED_APPS = [
+     'redirects.apps.RedirectsConfig',     # 301/302 rules and the 404 report
+     'searchconsole.apps.SearchConsoleConfig',   # Google Search Console report of the panel
+     'fibonacci_api.apps.FibonacciApiConfig',  # signed stock API for the Fibonacci warehouse app
++    'tryon.apps.TryonConfig',             # virtual try-on button of the product page (tryonlive.ir)
+ ]
+ 
+ MIDDLEWARE = [
+@@ -224,6 +225,16 @@ PAYMENT_ENCRYPTION_KEYS = [k.strip() for k in os.environ.get('PAYMENT_ENCRYPTION
+ # Sandbox gateways mark orders paid without money: only on development / test servers.
+ PAYMENT_SANDBOX_ALLOWED = _env_bool('PAYMENT_SANDBOX_ALLOWED', DEBUG)
+ 
++# --- Virtual try-on (tryonlive.ir) ---------------------------------------------------------------------------
++# The shop's API token (panel: راهنمای API). Empty = the try-on button is not shown. Server side only: never in templates / JS.
++TRYON_API_TOKEN = os.environ.get('TRYON_API_TOKEN', '').strip()
++TRYON_API_BASE = os.environ.get('TRYON_API_BASE', 'https://www.tryonlive.ir/api/v1').rstrip('/')
++# True: only logged-in customers may try on (every try-on costs 1 credit).
++TRYON_LOGIN_REQUIRED = _env_bool('TRYON_LOGIN_REQUIRED', False)
++# Limits that protect the credit: tries per visitor per hour and for the whole shop per day (0 = no limit).
++TRYON_LIMIT_PER_HOUR = int(os.environ.get('TRYON_LIMIT_PER_HOUR', '5'))
++TRYON_DAILY_CAP = int(os.environ.get('TRYON_DAILY_CAP', '200'))
++
+ CSRF_TRUSTED_ORIGINS = [o.strip() for o in os.environ.get('CSRF_TRUSTED_ORIGINS', '').split(',') if o.strip()]
+ 
+ SECURE_SSL_REDIRECT = _env_bool('SECURE_SSL_REDIRECT', not DEBUG)        # http:// -> https:// (301)
+diff --git a/config/urls.py b/config/urls.py
+index 4dea421..12ea043 100644
+--- a/config/urls.py
++++ b/config/urls.py
+@@ -38,6 +38,7 @@ def robots_txt(request):
+         "Disallow: /*/wishlist/",
+         "Disallow: /*/compare/",
+         "Disallow: /*/search/",
++        "Disallow: /*/tryon/",
+         "",
+         f"Sitemap: {settings.SITE_URL.rstrip('/')}/sitemap.xml",
+     ]
+@@ -80,6 +81,7 @@ urlpatterns += i18n_patterns(
+     path('', include('wishlist.urls')),
+     path('orders/', include('orders.urls')),
+     path('accounts/', include('accounts.urls')),
++    path('tryon/', include('tryon.urls')),
+     prefix_default_language=True,
+ )
+ 
+diff --git a/env.example b/env.example
+index 243fc9a..e8cec90 100644
+--- a/env.example
++++ b/env.example
+@@ -30,6 +30,13 @@ DB_PORT=5432
+ # FIBONACCI_API_SECRET=
+ # FIBONACCI_API_ALLOWED_IPS=
+ 
++# --- Virtual try-on (tryonlive.ir) ---
++# Token from the tryonlive.ir panel (راهنمای API). Empty = no try-on button. Server side only: never put it in JS or templates.
++# TRYON_API_TOKEN=tol_xxxxxxxxxxxxxxxxxxxxxxxx
++# TRYON_LOGIN_REQUIRED=False             # True: only logged-in customers may try on
++# TRYON_LIMIT_PER_HOUR=5                 # per visitor; every try-on costs 1 credit
++# TRYON_DAILY_CAP=200                    # whole shop per day; 0 = no limit
++
+ # --- Performance (all optional) ---
+ # REDIS_URL=redis://127.0.0.1:6379/1     # shared cache for all workers (recommended in production)
+ # SHOP_CACHE_SECONDS=60                  # shop sidebar counts; 0 = no caching
+diff --git a/requirements.txt b/requirements.txt
+index 9b8ec60..8b741cf 100644
+--- a/requirements.txt
++++ b/requirements.txt
+@@ -10,3 +10,4 @@ sqlparse==0.6.1
+ tzdata==2026.6
+ psycopg-pool==3.3.4
+ redis==8.2.0
++requests==2.34.2
+diff --git a/static/css/tryon.css b/static/css/tryon.css
+new file mode 100644
+index 0000000..47d9572
+--- /dev/null
++++ b/static/css/tryon.css
+@@ -0,0 +1,46 @@
++/* Virtual try-on: button under the buy buttons + its window. Follows the theme colours. */
++.tryon-cta { margin: 1rem 0 0; display: grid; gap: .35rem; }
++.tryon-open { display: flex; align-items: center; justify-content: center; gap: .5rem; width: 100%; min-height: 48px; padding: .5rem 1rem;
++  font-weight: 700; border-radius: 12px; text-decoration: none;
++  color: var(--accent-color); background: color-mix(in srgb, var(--accent-color), transparent 90%);
++  border: 1px solid color-mix(in srgb, var(--accent-color), transparent 55%); transition: background .2s ease, color .2s ease; }
++.tryon-open:hover, .tryon-open:focus-visible { color: var(--contrast-color); background: var(--accent-color); border-color: var(--accent-color); }
++.tryon-cta__hint { text-align: center; color: color-mix(in srgb, var(--default-color), transparent 40%); }
++
++.tryon-modal .modal-content { background: var(--surface-color); color: var(--default-color); border-radius: 18px; border: 0; }
++.tryon-modal .modal-title { color: var(--heading-color); display: flex; align-items: center; gap: .5rem; }
++.tryon-lead { margin-bottom: .75rem; }
++.tryon-tips { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; gap: .25rem; font-size: .9rem; }
++.tryon-tips i { color: var(--accent-color); margin-inline-end: .25rem; }
++
++.tryon-drop { display: grid; place-items: center; width: 100%; min-height: 160px; margin-bottom: 1rem; padding: .5rem; cursor: pointer; overflow: hidden;
++  border: 2px dashed color-mix(in srgb, var(--accent-color), transparent 40%); border-radius: 14px;
++  background: color-mix(in srgb, var(--accent-color), transparent 94%); }
++.tryon-drop img { display: block; max-width: 100%; max-height: 46vh; border-radius: 10px; object-fit: contain; }
++.tryon-drop__hint { display: grid; justify-items: center; gap: .25rem; text-align: center; }
++.tryon-drop__hint i { font-size: 2rem; color: var(--accent-color); }
++.tryon-drop__hint small { color: color-mix(in srgb, var(--default-color), transparent 40%); }
++#tryon-photo:focus-visible + .tryon-drop { outline: 2px solid var(--accent-color); outline-offset: 2px; }
++
++.tryon-privacy { margin: .5rem 0 1rem; font-size: .82rem; color: color-mix(in srgb, var(--default-color), transparent 35%); }
++.tryon-privacy i { margin-inline-end: .25rem; color: var(--accent-color); }
++
++.tryon-submit { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; width: 100%; min-height: 48px; font-weight: 700; border: 0; border-radius: 12px;
++  color: var(--contrast-color); background: linear-gradient(135deg, var(--accent-color), color-mix(in srgb, var(--accent-color), #000 15%)); }
++.tryon-submit:hover, .tryon-submit:focus-visible { color: var(--contrast-color); filter: brightness(1.05); }
++.tryon-submit:disabled { opacity: .55; }
++.tryon-again { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; width: 100%; min-height: 48px; border-radius: 12px; font-weight: 600;
++  color: var(--heading-color); background: transparent; border: 1px solid color-mix(in srgb, var(--default-color), transparent 75%); }
++
++.tryon-working { display: grid; justify-items: center; gap: .5rem; padding: 2.5rem 0; text-align: center; }
++.tryon-working .spinner-border { width: 3rem; height: 3rem; color: var(--accent-color); }
++.tryon-working__title { margin: .75rem 0 0; font-weight: 700; color: var(--heading-color); }
++.tryon-working__hint { margin: 0; font-size: .9rem; color: color-mix(in srgb, var(--default-color), transparent 35%); }
++
++.tryon-done { display: grid; gap: .75rem; text-align: center; }
++.tryon-done__title { margin: 0; font-size: 1.05rem; color: var(--heading-color); }
++.tryon-result { display: block; max-width: 100%; max-height: 62vh; margin-inline: auto; border-radius: 14px; object-fit: contain; background: #000; }
++.tryon-note { margin: 0; font-size: .8rem; color: color-mix(in srgb, var(--default-color), transparent 40%); }
++.tryon-actions { display: grid; gap: .5rem; }
++
++@media (prefers-reduced-motion: reduce) { .tryon-open { transition: none; } }
+diff --git a/static/js/tryon.js b/static/js/tryon.js
+new file mode 100644
+index 0000000..57d2ab2
+--- /dev/null
++++ b/static/js/tryon.js
+@@ -0,0 +1,110 @@
++/* Virtual try-on window of the product page (tryon/templates/tryon/button.html). */
++(function () {
++  'use strict';
++  var modalEl = document.getElementById('tryon-modal');
++  if (!modalEl) return;
++  document.body.appendChild(modalEl);          // out of animated / transformed wrappers: "fixed" means the screen
++
++  var MSG = modalEl.dataset;
++  var POLL_MS = 4000, FIRST_POLL_MS = 3000, MAX_WAIT_MS = 4 * 60 * 1000, MAX_BYTES = 15 * 1024 * 1024;
++
++  var form = document.getElementById('tryon-form');
++  var photo = document.getElementById('tryon-photo');
++  var preview = document.getElementById('tryon-preview');
++  var dropHint = document.getElementById('tryon-drop-hint');
++  var consent = document.getElementById('tryon-consent');
++  var errorBox = document.getElementById('tryon-error');
++  var resultImg = document.getElementById('tryon-result');
++  var resultLink = document.getElementById('tryon-open-image');
++  var submitBtn = form.querySelector('[type="submit"]');
++  var steps = [].slice.call(modalEl.querySelectorAll('[data-step]'));
++  var previewUrl = null, timer = null, busy = false;
++
++  function show(step) {
++    steps.forEach(function (el) { el.hidden = el.getAttribute('data-step') !== step; });
++  }
++  function showError(message) {
++    errorBox.textContent = message;
++    errorBox.hidden = false;
++  }
++  function backToForm(message) {
++    busy = false;
++    clearTimeout(timer);
++    submitBtn.disabled = false;
++    show('form');
++    if (message) showError(message);
++  }
++  function json(response) {
++    return response.json().catch(function () { return { ok: false }; });
++  }
++
++  // open from every "Virtual Try-On" button (bootstrap is looked up at click time: it may load after this file)
++  [].forEach.call(document.querySelectorAll('[data-tryon-open]'), function (button) {
++    button.addEventListener('click', function () {
++      if (window.bootstrap) window.bootstrap.Modal.getOrCreateInstance(modalEl).show();
++    });
++  });
++
++  // preview of the chosen photo (stays on this device; nothing is uploaded before "Try it on")
++  photo.addEventListener('change', function () {
++    if (previewUrl) URL.revokeObjectURL(previewUrl);
++    var file = photo.files[0];
++    errorBox.hidden = true;
++    if (!file) { previewUrl = null; preview.hidden = true; dropHint.hidden = false; return; }
++    previewUrl = URL.createObjectURL(file);
++    preview.src = previewUrl;
++    preview.hidden = false;
++    dropHint.hidden = true;
++  });
++
++  form.addEventListener('submit', function (event) {
++    event.preventDefault();
++    if (busy) return;
++    errorBox.hidden = true;
++    var file = photo.files[0];
++    if (!file) return showError(MSG.msgChoose);
++    if (file.size > MAX_BYTES) return showError(MSG.msgTooBig);
++    if (!consent.checked) return showError(MSG.msgConsent);
++
++    busy = true;
++    submitBtn.disabled = true;
++    show('working');
++    fetch(form.action, {
++      method: 'POST', body: new FormData(form), credentials: 'same-origin',
++      headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
++    }).then(json).then(function (data) {
++      if (!data.ok) return backToForm(data.error || MSG.msgNetwork);
++      poll(data.request_id, Date.now(), FIRST_POLL_MS);
++    }).catch(function () { backToForm(MSG.msgNetwork); });
++  });
++
++  function statusUrl(id) { return MSG.statusUrl.replace(/0\/$/, id + '/'); }
++
++  // The service answers within a minute or so; we ask our own server (which asks the service) every few seconds.
++  function poll(id, startedAt, delay) {
++    timer = setTimeout(function () {
++      if (Date.now() - startedAt > MAX_WAIT_MS) return backToForm(MSG.msgTimeout);
++      fetch(statusUrl(id), { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
++        .then(json).then(function (data) {
++          if (data.ok === false) return backToForm(data.error || MSG.msgNetwork);
++          if (data.state === 'done') return finish(data.result_url);
++          if (data.state === 'error') return backToForm(data.error);
++          poll(id, startedAt, POLL_MS);
++        }).catch(function () { poll(id, startedAt, POLL_MS); });          // a lost connection: keep trying until the time is up
++    }, delay);
++  }
++
++  function finish(url) {
++    busy = false;
++    submitBtn.disabled = false;
++    resultImg.onerror = function () { backToForm(MSG.msgExpired); };
++    resultImg.src = url;
++    resultLink.href = url;
++    show('done');
++  }
++
++  document.getElementById('tryon-again').addEventListener('click', function () {
++    resultImg.removeAttribute('src');
++    backToForm();
++  });
++})();
+diff --git a/templates/product-details.html b/templates/product-details.html
+index 64deee8..3cdce29 100644
+--- a/templates/product-details.html
++++ b/templates/product-details.html
+@@ -1,5 +1,5 @@
+ {% extends "base.html" %}
+-{% load static i18n money local_dates seo_tags images %}
++{% load static i18n money local_dates seo_tags images tryon_tags %}
+ 
+ {% block title %}{{ product.seo_title_or_name }} - {{ site.site_name }}{% endblock %}
+ {% block meta_description %}{{ product.meta_description_or_excerpt }}{% endblock %}
+@@ -407,6 +407,8 @@
+                 </div>
+               </form>
+ 
++              {% tryon_button product %}
++
+               <div class="product-extra-actions">
+                 <form method="post" action="{% url 'wishlist:toggle' product.pk %}" class="js-toggle-form">
+                   {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+diff --git a/tryon/__init__.py b/tryon/__init__.py
+new file mode 100644
+index 0000000..e69de29
+diff --git a/tryon/apps.py b/tryon/apps.py
+new file mode 100644
+index 0000000..e1811ae
+--- /dev/null
++++ b/tryon/apps.py
+@@ -0,0 +1,7 @@
++from django.apps import AppConfig
++
++
++class TryonConfig(AppConfig):
++    default_auto_field = "django.db.models.BigAutoField"
++    name = "tryon"
++    verbose_name = "Virtual try-on (tryonlive.ir)"
+diff --git a/tryon/client.py b/tryon/client.py
+new file mode 100644
+index 0000000..4a7ad5b
+--- /dev/null
++++ b/tryon/client.py
+@@ -0,0 +1,83 @@
++"""
++Client of the tryonlive.ir API (https://www.tryonlive.ir/api/v1).
++
++The token is a secret of the shop: it is only used here, on the server, and never sent to the browser.
++We use the polling flow of the API docs (GET /tryon/<id>) instead of the callback, so there is nothing to store and
++no webhook address to protect.
++"""
++import logging
++
++import requests
++from django.conf import settings
++
++log = logging.getLogger(__name__)
++
++CONNECT_TIMEOUT = 5
++READ_TIMEOUT = 40          # uploading the photos is the slow part; the result itself comes later (HTTP 202)
++
++
++class TryOnError(Exception):
++    """An error answer of the API (or no usable answer at all)."""
++
++    def __init__(self, code, message="", status=0):
++        super().__init__(f"{code}: {message}")
++        self.code = code
++        self.message = message
++        self.status = status
++
++    @property
++    def transient(self):
++        """Worth retrying later (the service is down / busy); the credit is not charged for these."""
++        return self.status in (502, 503) or self.code in ("provider_error", "service_unavailable", "network_error")
++
++
++def configured():
++    return bool(settings.TRYON_API_TOKEN)
++
++
++def _headers():
++    return {"Authorization": f"Bearer {settings.TRYON_API_TOKEN}", "Accept": "application/json"}
++
++
++def _body(response):
++    try:
++        data = response.json()
++    except ValueError:
++        data = None
++    if response.status_code >= 400 or not isinstance(data, dict) or data.get("success") is False:
++        error = data.get("error") if isinstance(data, dict) and isinstance(data.get("error"), dict) else {}
++        raise TryOnError(error.get("code") or "service_unavailable", error.get("message") or "", response.status_code)
++    return data
++
++
++def _payload(data):
++    """The request object itself (top level, or wrapped as {"request": {...}} / {"data": {...}})."""
++    for key in ("request", "data"):
++        if isinstance(data.get(key), dict):
++            return data[key]
++    return data
++
++
++def _call(method, path, **kwargs):
++    try:
++        response = requests.request(method, f"{settings.TRYON_API_BASE}{path}", headers=_headers(),
++                                    timeout=(CONNECT_TIMEOUT, READ_TIMEOUT), **kwargs)
++    except requests.RequestException as exc:
++        raise TryOnError("network_error", str(exc)) from exc
++    return _payload(_body(response))
++
++
++def create_request(person, garments, *, garment_type, description="", product_id="", product_name="", external_id=""):
++    """
++    person: (filename, bytes, content_type); garments: [(filename, bytes, content_type)] (1 to 4).
++    Returns the answer of the API (request_id, status "processing", credit_remaining ...).
++    """
++    files = [("person_image", person)] + [("garment_images[]", g) for g in garments]
++    data = {"garment_type": garment_type, "description": description[:80], "product_id": str(product_id),
++            "product_name": product_name[:150], "external_id": external_id}
++    return _call("POST", "/tryon", data={k: v for k, v in data.items() if v}, files=files)
++
++
++def get_request(request_id):
++    """status is "processing", "done" (result_url is set) or "error"."""
++    return _call("GET", f"/tryon/{int(request_id)}")
+diff --git a/tryon/images.py b/tryon/images.py
+new file mode 100644
+index 0000000..26183b4
+--- /dev/null
++++ b/tryon/images.py
+@@ -0,0 +1,84 @@
++"""
++Pictures sent to the try-on service. The customer's photo is only held in memory: it is checked, rotated by its
++EXIF tag, stripped of all metadata (GPS position ...) and shrunk, then sent on. It is never saved on our server.
++"""
++from io import BytesIO
++
++from PIL import Image, ImageOps
++
++MAX_UPLOAD_BYTES = 15 * 1024 * 1024      # what a customer may upload (phone cameras make big files)
++MAX_API_BYTES = 10 * 1024 * 1024         # the API's limit per picture
++MAX_PIXELS = 60_000_000                  # refuse absurdly big pictures before decoding them
++ALLOWED_FORMATS = {"JPEG", "PNG", "WEBP"}
++PERSON_MAX_SIDE = 2048
++GARMENT_MAX_SIDE = 1600
++PERSON_MIN_SIDE = 300
++
++
++class ImageProblem(ValueError):
++    """The picture cannot be used. `code` is one of: unreadable, format, too_big, too_small."""
++
++    def __init__(self, code):
++        super().__init__(code)
++        self.code = code
++
++
++def normalize(fileobj, *, max_side, min_side=0, name="image"):
++    """A checked, upright, metadata-free JPEG: (filename, bytes, content_type). Raises ImageProblem."""
++    try:
++        probe = Image.open(fileobj)
++        fmt, (width, height) = probe.format, probe.size
++        probe.verify()
++    except Exception as exc:                       # any parser error means "not a usable picture"
++        raise ImageProblem("unreadable") from exc
++    if fmt not in ALLOWED_FORMATS:
++        raise ImageProblem("format")
++    if width * height > MAX_PIXELS:
++        raise ImageProblem("too_big")
++    if min(width, height) < min_side:
++        raise ImageProblem("too_small")
++
++    try:
++        fileobj.seek(0)
++        image = Image.open(fileobj)
++        image.load()
++        image = ImageOps.exif_transpose(image)
++        if image.mode in ("RGBA", "LA", "P"):      # transparency -> white background
++            image = image.convert("RGBA")
++            flat = Image.new("RGB", image.size, "white")
++            flat.paste(image, mask=image.split()[-1])
++            image = flat
++        else:
++            image = image.convert("RGB")
++        image.thumbnail((max_side, max_side), Image.Resampling.LANCZOS)
++        out = BytesIO()
++        image.save(out, "JPEG", quality=90, optimize=True)      # a new file: no EXIF / GPS data is carried over
++    except Exception as exc:
++        raise ImageProblem("unreadable") from exc
++    data = out.getvalue()
++    if len(data) > MAX_API_BYTES:
++        raise ImageProblem("too_big")
++    return f"{name}.jpg", data, "image/jpeg"
++
++
++def person_photo(uploaded):
++    if uploaded.size > MAX_UPLOAD_BYTES:
++        raise ImageProblem("too_big")
++    return normalize(uploaded, max_side=PERSON_MAX_SIDE, min_side=PERSON_MIN_SIDE, name="person")
++
++
++def garment_photos(product, limit=3):
++    """The product's own pictures (active language first), as [(filename, bytes, content_type)]. Unusable ones are skipped."""
++    photos = []
++    for file, _alt in product.gallery_images():
++        if len(photos) >= limit:
++            break
++        try:
++            with file.storage.open(file.name, "rb") as handle:
++                data = handle.read(MAX_UPLOAD_BYTES + 1)
++            if len(data) > MAX_UPLOAD_BYTES:
++                continue
++            photos.append(normalize(BytesIO(data), max_side=GARMENT_MAX_SIDE, name=f"garment-{len(photos) + 1}"))
++        except (ImageProblem, OSError):
++            continue
++    return photos
+diff --git a/tryon/locale/ar/LC_MESSAGES/django.po b/tryon/locale/ar/LC_MESSAGES/django.po
+new file mode 100644
+index 0000000..7e9f914
+--- /dev/null
++++ b/tryon/locale/ar/LC_MESSAGES/django.po
+@@ -0,0 +1,118 @@
++# Virtual try-on - ar translations
++msgid ""
++msgstr ""
++"Project-Id-Version: babakraad-tryon\n"
++"Language: ar\n"
++"MIME-Version: 1.0\n"
++"Content-Type: text/plain; charset=UTF-8\n"
++"Content-Transfer-Encoding: 8bit\n"
++"Plural-Forms: nplurals=6; plural=n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 && n%100<=10 ? 3 : n%100>=11 ? 4 : 5;\n"
++
++msgid "Bottom (trousers, skirt)"
++msgstr "سفلي (بنطال، تنورة)"
++
++msgid "Choose a photo"
++msgstr "اختر صورة"
++
++msgid "Connection problem. Please try again."
++msgstr "مشكلة في الاتصال. يرجى المحاولة مرة أخرى."
++
++msgid "Creating your try-on image…"
++msgstr "جارٍ إنشاء صورة القياس…"
++
++msgid "Full outfit (dress, suit)"
++msgstr "طقم كامل (فستان، بدلة)"
++
++msgid "Good light and a plain background"
++msgstr "إضاءة جيدة وخلفية بسيطة"
++
++msgid "I agree that my photo is sent to our try-on partner (tryonlive.ir) to create the image."
++msgstr "أوافق على إرسال صورتي إلى شريك القياس الافتراضي (tryonlive.ir) لإنشاء الصورة."
++
++msgid "Log in to try this on yourself."
++msgstr "سجّل الدخول لتجربة هذا المنتج على نفسك."
++
++msgid "Only one person in the photo, wearing simple fitted clothes"
++msgstr "شخص واحد فقط في الصورة، بملابس بسيطة وضيقة"
++
++msgid "Open image"
++msgstr "فتح الصورة"
++
++msgid "Please choose a photo."
++msgstr "يرجى اختيار صورة."
++
++msgid "Please choose what you are trying on."
++msgstr "يرجى اختيار ما تريد قياسه."
++
++msgid "Please confirm that you agree to send your photo."
++msgstr "يرجى تأكيد موافقتك على إرسال صورتك."
++
++msgid "Please log in to use the virtual try-on."
++msgstr "يرجى تسجيل الدخول لاستخدام القياس الافتراضي."
++
++msgid "See how it looks on you with your own photo."
++msgstr "شاهد كيف يبدو عليك بصورتك الشخصية."
++
++msgid "Stand straight, facing the camera"
++msgstr "قف بشكل مستقيم أمام الكاميرا"
++
++msgid "The result image is no longer available. Please try again."
++msgstr "صورة النتيجة لم تعد متاحة. يرجى المحاولة مرة أخرى."
++
++msgid "The result is made by AI and may differ slightly from the real product."
++msgstr "يتم إنشاء النتيجة بالذكاء الاصطناعي وقد تختلف قليلاً عن المنتج الحقيقي."
++
++msgid "The service could not use this photo. Please try a clearer photo of one person."
++msgstr "لم تتمكن الخدمة من استخدام هذه الصورة. يرجى اختيار صورة أوضح لشخص واحد."
++
++msgid "The try-on could not be completed. Please try again with another photo."
++msgstr "تعذّر إكمال القياس. يرجى المحاولة بصورة أخرى."
++
++msgid "This file is not a usable photo. Please upload a JPG, PNG or WebP image."
++msgstr "هذا الملف ليس صورة صالحة. يرجى رفع صورة بصيغة JPG أو PNG أو WebP."
++
++msgid "This is taking longer than usual. Please try again in a few minutes."
++msgstr "يستغرق الأمر وقتاً أطول من المعتاد. يرجى المحاولة بعد بضع دقائق."
++
++msgid "This photo is too big. Please choose one under 15 MB."
++msgstr "حجم هذه الصورة كبير. يرجى اختيار صورة أقل من 15 ميغابايت."
++
++msgid "This photo is too small. Please use a larger photo (at least 300 pixels on each side)."
++msgstr "الصورة صغيرة جداً. يرجى اختيار صورة أكبر (300 بكسل على الأقل لكل جانب)."
++
++msgid "This product cannot be tried on."
++msgstr "لا يمكن قياس هذا المنتج."
++
++msgid "This usually takes less than a minute. Please do not leave this page."
++msgstr "يستغرق ذلك عادةً أقل من دقيقة. يرجى عدم مغادرة هذه الصفحة."
++
++msgid "Too many try-on requests. Please try again later."
++msgstr "عدد طلبات القياس كبير جداً. يرجى المحاولة لاحقاً."
++
++msgid "Top (shirt, sweater, jacket)"
++msgstr "علوي (قميص، كنزة، جاكيت)"
++
++msgid "Try another photo"
++msgstr "جرّب صورة أخرى"
++
++msgid "Try it on"
++msgstr "جرّب الآن"
++
++msgid "Upload a clear photo of yourself and we will show you wearing this product."
++msgstr "ارفع صورة واضحة لك لنُظهر لك وأنت ترتدي هذا المنتج."
++
++msgid "Virtual Try-On"
++msgstr "القياس الافتراضي"
++
++msgid "Virtual try-on is temporarily unavailable. Please try again later."
++msgstr "القياس الافتراضي غير متاح مؤقتاً. يرجى المحاولة لاحقاً."
++
++msgid "We do not store your photo. The service deletes it right after processing, and the result image stays available for 24 hours at most."
++msgstr "لا نحتفظ بصورتك. تحذفها الخدمة فور المعالجة، وتبقى صورة النتيجة متاحة 24 ساعة كحد أقصى."
++
++msgid "What are you trying on?"
++msgstr "ماذا تريد أن تقيس؟"
++
++msgid "Your try-on result"
++msgstr "نتيجة القياس"
++
+diff --git a/tryon/locale/fa/LC_MESSAGES/django.po b/tryon/locale/fa/LC_MESSAGES/django.po
+new file mode 100644
+index 0000000..b3af798
+--- /dev/null
++++ b/tryon/locale/fa/LC_MESSAGES/django.po
+@@ -0,0 +1,118 @@
++# Virtual try-on - fa translations
++msgid ""
++msgstr ""
++"Project-Id-Version: babakraad-tryon\n"
++"Language: fa\n"
++"MIME-Version: 1.0\n"
++"Content-Type: text/plain; charset=UTF-8\n"
++"Content-Transfer-Encoding: 8bit\n"
++"Plural-Forms: nplurals=2; plural=(n > 1);\n"
++
++msgid "Bottom (trousers, skirt)"
++msgstr "پایین‌تنه (شلوار، دامن)"
++
++msgid "Choose a photo"
++msgstr "انتخاب عکس"
++
++msgid "Connection problem. Please try again."
++msgstr "مشکل در اتصال. لطفاً دوباره تلاش کنید."
++
++msgid "Creating your try-on image…"
++msgstr "در حال ساخت تصویر پروی شما…"
++
++msgid "Full outfit (dress, suit)"
++msgstr "ست کامل (پیراهن بلند، کت‌وشلوار)"
++
++msgid "Good light and a plain background"
++msgstr "نور مناسب و پس‌زمینهٔ ساده"
++
++msgid "I agree that my photo is sent to our try-on partner (tryonlive.ir) to create the image."
++msgstr "موافقم که عکس من برای ساخت تصویر به شریک پروی مجازی ما (tryonlive.ir) ارسال شود."
++
++msgid "Log in to try this on yourself."
++msgstr "برای پرو کردن این محصول وارد حساب خود شوید."
++
++msgid "Only one person in the photo, wearing simple fitted clothes"
++msgstr "فقط یک نفر در عکس باشد و لباس ساده و اندامی بپوشد"
++
++msgid "Open image"
++msgstr "باز کردن تصویر"
++
++msgid "Please choose a photo."
++msgstr "لطفاً یک عکس انتخاب کنید."
++
++msgid "Please choose what you are trying on."
++msgstr "لطفاً انتخاب کنید چه چیزی را پرو می‌کنید."
++
++msgid "Please confirm that you agree to send your photo."
++msgstr "لطفاً تأیید کنید که با ارسال عکس خود موافقید."
++
++msgid "Please log in to use the virtual try-on."
++msgstr "برای استفاده از پرو مجازی وارد حساب خود شوید."
++
++msgid "See how it looks on you with your own photo."
++msgstr "با عکس خودتان ببینید این محصول روی شما چطور می‌نشیند."
++
++msgid "Stand straight, facing the camera"
++msgstr "صاف و رو به دوربین بایستید"
++
++msgid "The result image is no longer available. Please try again."
++msgstr "تصویر نتیجه دیگر در دسترس نیست. لطفاً دوباره تلاش کنید."
++
++msgid "The result is made by AI and may differ slightly from the real product."
++msgstr "نتیجه با هوش مصنوعی ساخته می‌شود و ممکن است کمی با محصول واقعی تفاوت داشته باشد."
++
++msgid "The service could not use this photo. Please try a clearer photo of one person."
++msgstr "سرویس نتوانست از این عکس استفاده کند. لطفاً عکس واضح‌تری از یک نفر انتخاب کنید."
++
++msgid "The try-on could not be completed. Please try again with another photo."
++msgstr "پرو انجام نشد. لطفاً با عکس دیگری دوباره تلاش کنید."
++
++msgid "This file is not a usable photo. Please upload a JPG, PNG or WebP image."
++msgstr "این فایل عکس قابل‌استفاده‌ای نیست. لطفاً تصویری با فرمت JPG، PNG یا WebP بارگذاری کنید."
++
++msgid "This is taking longer than usual. Please try again in a few minutes."
++msgstr "این کار بیش از حد معمول طول کشید. لطفاً چند دقیقه دیگر دوباره تلاش کنید."
++
++msgid "This photo is too big. Please choose one under 15 MB."
++msgstr "حجم این عکس زیاد است. لطفاً عکسی کمتر از ۱۵ مگابایت انتخاب کنید."
++
++msgid "This photo is too small. Please use a larger photo (at least 300 pixels on each side)."
++msgstr "عکس بسیار کوچک است. لطفاً عکس بزرگ‌تری انتخاب کنید (هر ضلع حداقل ۳۰۰ پیکسل)."
++
++msgid "This product cannot be tried on."
++msgstr "پرو این محصول ممکن نیست."
++
++msgid "This usually takes less than a minute. Please do not leave this page."
++msgstr "معمولاً کمتر از یک دقیقه طول می‌کشد. لطفاً از این صفحه خارج نشوید."
++
++msgid "Too many try-on requests. Please try again later."
++msgstr "تعداد درخواست‌های پرو بیش از حد مجاز است. لطفاً بعداً دوباره تلاش کنید."
++
++msgid "Top (shirt, sweater, jacket)"
++msgstr "بالاتنه (پیراهن، پلیور، کت)"
++
++msgid "Try another photo"
++msgstr "امتحان با عکس دیگر"
++
++msgid "Try it on"
++msgstr "پرو کن"
++
++msgid "Upload a clear photo of yourself and we will show you wearing this product."
++msgstr "یک عکس واضح از خودتان بارگذاری کنید تا این محصول را روی شما نشان دهیم."
++
++msgid "Virtual Try-On"
++msgstr "پرو مجازی"
++
++msgid "Virtual try-on is temporarily unavailable. Please try again later."
++msgstr "پرو مجازی موقتاً در دسترس نیست. لطفاً بعداً دوباره تلاش کنید."
++
++msgid "We do not store your photo. The service deletes it right after processing, and the result image stays available for 24 hours at most."
++msgstr "ما عکس شما را ذخیره نمی‌کنیم. سرویس پرو آن را بلافاصله پس از پردازش حذف می‌کند و تصویر نتیجه حداکثر ۲۴ ساعت در دسترس می‌ماند."
++
++msgid "What are you trying on?"
++msgstr "چه چیزی را پرو می‌کنید؟"
++
++msgid "Your try-on result"
++msgstr "نتیجهٔ پروی شما"
++
+diff --git a/tryon/templates/tryon/button.html b/tryon/templates/tryon/button.html
+new file mode 100644
+index 0000000..64ea276
+--- /dev/null
++++ b/tryon/templates/tryon/button.html
+@@ -0,0 +1,89 @@
++{% load i18n static %}{% if enabled %}
++<div class="tryon-cta">
++  {% if login_required %}
++  <a class="btn tryon-open" href="{{ login_url }}"><i class="bi bi-person-bounding-box" aria-hidden="true"></i> <span>{% trans 'Virtual Try-On' %}</span></a>
++  <small class="tryon-cta__hint">{% trans 'Log in to try this on yourself.' %}</small>
++  {% else %}
++  <button type="button" class="btn tryon-open" data-tryon-open aria-haspopup="dialog" aria-controls="tryon-modal">
++    <i class="bi bi-person-bounding-box" aria-hidden="true"></i> <span>{% trans 'Virtual Try-On' %}</span>
++  </button>
++  <small class="tryon-cta__hint">{% trans 'See how it looks on you with your own photo.' %}</small>
++  {% endif %}
++</div>
++{% if not login_required %}
++<link rel="stylesheet" href="{% static 'css/tryon.css' %}">
++
++{# moved to <body> by tryon.js (position: fixed must mean the screen) #}
++<div class="modal fade tryon-modal" id="tryon-modal" tabindex="-1" aria-labelledby="tryon-title" aria-hidden="true"
++     data-status-url="{{ status_url }}"
++     data-msg-choose="{% trans 'Please choose a photo.' %}"
++     data-msg-too-big="{% trans 'This photo is too big. Please choose one under 15 MB.' %}"
++     data-msg-consent="{% trans 'Please confirm that you agree to send your photo.' %}"
++     data-msg-network="{% trans 'Connection problem. Please try again.' %}"
++     data-msg-timeout="{% trans 'This is taking longer than usual. Please try again in a few minutes.' %}"
++     data-msg-expired="{% trans 'The result image is no longer available. Please try again.' %}">
++  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
++    <div class="modal-content">
++      <div class="modal-header">
++        <h2 class="modal-title fs-5" id="tryon-title"><i class="bi bi-person-bounding-box" aria-hidden="true"></i> {% trans 'Virtual Try-On' %}</h2>
++        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{% trans 'Close' %}"></button>
++      </div>
++      <div class="modal-body">
++
++        <form id="tryon-form" data-step="form" method="post" action="{{ start_url }}" enctype="multipart/form-data" novalidate>
++          {% csrf_token %}
++          <p class="tryon-lead">{% trans 'Upload a clear photo of yourself and we will show you wearing this product.' %}</p>
++          <ul class="tryon-tips">
++            <li><i class="bi bi-check2" aria-hidden="true"></i> {% trans 'Stand straight, facing the camera' %}</li>
++            <li><i class="bi bi-check2" aria-hidden="true"></i> {% trans 'Good light and a plain background' %}</li>
++            <li><i class="bi bi-check2" aria-hidden="true"></i> {% trans 'Only one person in the photo, wearing simple fitted clothes' %}</li>
++          </ul>
++
++          <input type="file" id="tryon-photo" name="photo" accept="image/*" class="visually-hidden">
++          <label class="tryon-drop" for="tryon-photo">
++            <img id="tryon-preview" alt="" hidden>
++            <span class="tryon-drop__hint" id="tryon-drop-hint"><i class="bi bi-cloud-arrow-up" aria-hidden="true"></i><b>{% trans 'Choose a photo' %}</b><small>JPG, PNG, WebP</small></span>
++          </label>
++
++          <div class="mb-3">
++            <label class="form-label" for="tryon-type">{% trans 'What are you trying on?' %}</label>
++            <select class="form-select" id="tryon-type" name="garment_type">
++              <option value="upper">{% trans 'Top (shirt, sweater, jacket)' %}</option>
++              <option value="lower">{% trans 'Bottom (trousers, skirt)' %}</option>
++              <option value="full">{% trans 'Full outfit (dress, suit)' %}</option>
++            </select>
++          </div>
++
++          <div class="form-check mb-2">
++            <input class="form-check-input" type="checkbox" name="consent" value="1" id="tryon-consent">
++            <label class="form-check-label" for="tryon-consent">{% trans 'I agree that my photo is sent to our try-on partner (tryonlive.ir) to create the image.' %}</label>
++          </div>
++          <p class="tryon-privacy"><i class="bi bi-shield-lock" aria-hidden="true"></i> {% trans 'We do not store your photo. The service deletes it right after processing, and the result image stays available for 24 hours at most.' %}</p>
++
++          <div class="alert alert-danger py-2" id="tryon-error" role="alert" hidden></div>
++          <button type="submit" class="btn tryon-submit"><i class="bi bi-magic" aria-hidden="true"></i> {% trans 'Try it on' %}</button>
++        </form>
++
++        <div data-step="working" class="tryon-working" role="status" aria-live="polite" hidden>
++          <div class="spinner-border" aria-hidden="true"></div>
++          <p class="tryon-working__title">{% trans 'Creating your try-on image…' %}</p>
++          <p class="tryon-working__hint">{% trans 'This usually takes less than a minute. Please do not leave this page.' %}</p>
++        </div>
++
++        <div data-step="done" class="tryon-done" hidden>
++          <h3 class="tryon-done__title">{% trans 'Your try-on result' %}</h3>
++          <img id="tryon-result" class="tryon-result" alt="{% trans 'Your try-on result' %}">
++          <p class="tryon-note">{% trans 'The result is made by AI and may differ slightly from the real product.' %}</p>
++          <div class="tryon-actions">
++            <a class="btn tryon-submit" id="tryon-open-image" href="#" target="_blank" rel="noopener noreferrer"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> {% trans 'Open image' %}</a>
++            <button type="button" class="btn tryon-again" id="tryon-again"><i class="bi bi-arrow-repeat" aria-hidden="true"></i> {% trans 'Try another photo' %}</button>
++          </div>
++        </div>
++
++      </div>
++    </div>
++  </div>
++</div>
++<script src="{% static 'js/tryon.js' %}" defer></script>
++{% endif %}
++{% endif %}
+diff --git a/tryon/templatetags/__init__.py b/tryon/templatetags/__init__.py
+new file mode 100644
+index 0000000..e69de29
+diff --git a/tryon/templatetags/tryon_tags.py b/tryon/templatetags/tryon_tags.py
+new file mode 100644
+index 0000000..894036f
+--- /dev/null
++++ b/tryon/templatetags/tryon_tags.py
+@@ -0,0 +1,28 @@
++from django import template
++from django.conf import settings
++from django.urls import reverse
++from django.utils.http import urlencode
++
++from .. import client
++
++register = template.Library()
++
++
++@register.inclusion_tag("tryon/button.html", takes_context=True)
++def tryon_button(context, product):
++    """
++    "Virtual try-on" button + its window for the product page. Renders nothing unless TRYON_API_TOKEN is set
++    and the product has a picture to try on.
++    """
++    request = context.get("request")
++    enabled = client.configured() and request is not None and bool(product.gallery_images())
++    data = {"enabled": enabled, "csrf_token": context.get("csrf_token")}
++    if enabled:
++        login_required = settings.TRYON_LOGIN_REQUIRED and not request.user.is_authenticated
++        data.update({
++            "login_required": login_required,
++            "login_url": f"{reverse('accounts:login')}?{urlencode({'next': product.get_absolute_url()})}",
++            "start_url": reverse("tryon:start", args=[product.slug]),
++            "status_url": reverse("tryon:status", args=[0]),
++        })
++    return data
+diff --git a/tryon/tests.py b/tryon/tests.py
+new file mode 100644
+index 0000000..56cd49f
+--- /dev/null
++++ b/tryon/tests.py
+@@ -0,0 +1,307 @@
++import shutil
++import tempfile
++from io import BytesIO
++from unittest import mock
++
++from django.contrib.auth import get_user_model
++from django.core.cache import cache
++from django.core.files.uploadedfile import SimpleUploadedFile
++from django.test import SimpleTestCase, TestCase, override_settings
++from django.urls import reverse
++from PIL import Image
++
++from shop.models import Product
++
++from . import client, images, views
++
++MEDIA = tempfile.mkdtemp(prefix="tryon-test-media-")
++
++
++def picture(fmt="PNG", size=(600, 900), color=(200, 30, 30), mode="RGB", exif=None):
++    buffer = BytesIO()
++    image = Image.new(mode, size, color if mode == "RGB" else color + (255,))
++    kwargs = {"exif": exif} if exif else {}
++    image.save(buffer, fmt, **kwargs)
++    return buffer.getvalue()
++
++
++def upload(data=None, name="me.png", content_type="image/png"):
++    return SimpleUploadedFile(name, data if data is not None else picture(), content_type=content_type)
++
++
++class ImageTests(SimpleTestCase):
++    def test_person_photo_becomes_a_clean_jpeg(self):
++        name, data, content_type = images.person_photo(upload(picture("PNG", mode="RGBA")))
++        self.assertEqual((name, content_type), ("person.jpg", "image/jpeg"))
++        result = Image.open(BytesIO(data))
++        self.assertEqual(result.format, "JPEG")
++        self.assertEqual(result.mode, "RGB")
++
++    def test_exif_orientation_is_applied_and_metadata_removed(self):
++        exif = Image.Exif()
++        exif[0x0112] = 6                                 # rotated 90 degrees
++        exif[0x010F] = "SecretPhoneMaker"
++        _name, data, _type = images.person_photo(upload(picture("JPEG", size=(600, 400), exif=exif.tobytes()), "me.jpg", "image/jpeg"))
++        result = Image.open(BytesIO(data))
++        self.assertEqual(result.size, (400, 600))        # turned upright
++        self.assertNotIn(b"SecretPhoneMaker", data)
++        self.assertFalse(result.getexif())
++
++    def test_big_photo_is_shrunk(self):
++        _n, data, _t = images.person_photo(upload(picture("JPEG", size=(4000, 3000)), "me.jpg"))
++        self.assertLessEqual(max(Image.open(BytesIO(data)).size), images.PERSON_MAX_SIDE)
++
++    def test_not_an_image(self):
++        with self.assertRaises(images.ImageProblem) as ctx:
++            images.person_photo(upload(b"<html>not a picture</html>", "me.png"))
++        self.assertEqual(ctx.exception.code, "unreadable")
++
++    def test_gif_is_refused(self):
++        with self.assertRaises(images.ImageProblem) as ctx:
++            images.person_photo(upload(picture("GIF"), "me.gif", "image/gif"))
++        self.assertEqual(ctx.exception.code, "format")
++
++    def test_too_small(self):
++        with self.assertRaises(images.ImageProblem) as ctx:
++            images.person_photo(upload(picture(size=(100, 100))))
++        self.assertEqual(ctx.exception.code, "too_small")
++
++    def test_too_many_pixels(self):
++        with mock.patch.object(images, "MAX_PIXELS", 1000), self.assertRaises(images.ImageProblem) as ctx:
++            images.person_photo(upload())
++        self.assertEqual(ctx.exception.code, "too_big")
++
++    def test_too_many_bytes(self):
++        file = upload()
++        with mock.patch.object(images, "MAX_UPLOAD_BYTES", 10), self.assertRaises(images.ImageProblem) as ctx:
++            images.person_photo(file)
++        self.assertEqual(ctx.exception.code, "too_big")
++
++
++def fake_response(status=200, body=None):
++    response = mock.Mock(status_code=status)
++    if body is None:
++        response.json.side_effect = ValueError
++    else:
++        response.json.return_value = body
++    return response
++
++
++@override_settings(TRYON_API_TOKEN="tol_secret", TRYON_API_BASE="https://api.example.test/v1")
++class ClientTests(SimpleTestCase):
++    def test_create_request_sends_token_files_and_fields(self):
++        answer = {"success": True, "request_id": 128, "status": "processing", "credit_remaining": 249}
++        with mock.patch("tryon.client.requests.request", return_value=fake_response(202, answer)) as call:
++            result = client.create_request(("p.jpg", b"1", "image/jpeg"), [("g1.jpg", b"2", "image/jpeg"), ("g2.jpg", b"3", "image/jpeg")],
++                                           garment_type="upper", description="cotton", product_id=7, product_name="Shirt", external_id="7-abc")
++        self.assertEqual(result["request_id"], 128)
++        args, kwargs = call.call_args
++        self.assertEqual(args, ("POST", "https://api.example.test/v1/tryon"))
++        self.assertEqual(kwargs["headers"]["Authorization"], "Bearer tol_secret")
++        self.assertEqual([name for name, _ in kwargs["files"]], ["person_image", "garment_images[]", "garment_images[]"])
++        self.assertEqual(kwargs["data"], {"garment_type": "upper", "description": "cotton", "product_id": "7",
++                                          "product_name": "Shirt", "external_id": "7-abc"})
++
++    def test_description_is_cut_to_80_characters(self):
++        with mock.patch("tryon.client.requests.request", return_value=fake_response(202, {"request_id": 1})) as call:
++            client.create_request(("p.jpg", b"1", "image/jpeg"), [], garment_type="full", description="x" * 200)
++        self.assertEqual(len(call.call_args.kwargs["data"]["description"]), 80)
++
++    def test_error_answer(self):
++        body = {"success": False, "error": {"code": "insufficient_credit", "message": "no credit"}}
++        with mock.patch("tryon.client.requests.request", return_value=fake_response(402, body)):
++            with self.assertRaises(client.TryOnError) as ctx:
++                client.get_request(5)
++        self.assertEqual((ctx.exception.code, ctx.exception.status, ctx.exception.transient), ("insufficient_credit", 402, False))
++
++    def test_service_down_is_transient(self):
++        with mock.patch("tryon.client.requests.request", return_value=fake_response(503)):
++            with self.assertRaises(client.TryOnError) as ctx:
++                client.get_request(5)
++        self.assertTrue(ctx.exception.transient)
++
++    def test_network_error(self):
++        with mock.patch("tryon.client.requests.request", side_effect=client.requests.ConnectionError("down")):
++            with self.assertRaises(client.TryOnError) as ctx:
++                client.get_request(5)
++        self.assertEqual(ctx.exception.code, "network_error")
++        self.assertTrue(ctx.exception.transient)
++
++    def test_wrapped_answer_is_unwrapped(self):
++        with mock.patch("tryon.client.requests.request", return_value=fake_response(200, {"success": True, "data": {"status": "done"}})):
++            self.assertEqual(client.get_request(5), {"status": "done"})
++
++
++@override_settings(MEDIA_ROOT=MEDIA, TRYON_API_TOKEN="tol_secret", TRYON_LOGIN_REQUIRED=False,
++                   TRYON_LIMIT_PER_HOUR=5, TRYON_DAILY_CAP=100, SHOP_CACHE_SECONDS=0, SECURE_SSL_REDIRECT=False,
++                   ALLOWED_HOSTS=["testserver"])
++class ViewTests(TestCase):
++    @classmethod
++    def setUpClass(cls):
++        super().setUpClass()
++        cls.addClassCleanup(shutil.rmtree, MEDIA, True)
++
++    def setUp(self):
++        cache.clear()
++        self.product = Product(name="Test Shirt", price=100, fabric="Cotton")
++        self.product.featured_image.save("shirt.png", SimpleUploadedFile("shirt.png", picture(size=(800, 1000)), "image/png"), save=False)
++        self.product.save()
++        self.start_url = reverse("tryon:start", args=[self.product.slug])
++
++    def post(self, **extra):
++        data = {"photo": upload(), "garment_type": "upper", "consent": "1"}
++        data.update(extra)
++        data = {k: v for k, v in data.items() if v is not None}
++        return self.client.post(self.start_url, data)
++
++    ok_answer = {"request_id": 128, "status": "processing", "credit_remaining": 249}
++
++    def test_start_success_sends_photos_and_remembers_the_request(self):
++        with mock.patch("tryon.views.client.create_request", return_value=self.ok_answer) as create:
++            response = self.post()
++        self.assertEqual(response.status_code, 200, response.content)
++        self.assertEqual(response.json(), {"ok": True, "request_id": 128})
++        self.assertEqual(self.client.session[views.SESSION_KEY], [128])
++        person, garments = create.call_args.args
++        self.assertEqual(person[0], "person.jpg")
++        self.assertEqual(len(garments), 1)
++        self.assertEqual(create.call_args.kwargs["garment_type"], "upper")
++        self.assertEqual(create.call_args.kwargs["description"], "Cotton")
++        self.assertEqual(create.call_args.kwargs["product_id"], self.product.pk)
++        self.assertEqual(response["Cache-Control"], "no-store")
++
++    def test_get_is_not_allowed(self):
++        self.assertEqual(self.client.get(self.start_url).status_code, 405)
++
++    def test_not_configured(self):
++        with override_settings(TRYON_API_TOKEN=""):
++            self.assertEqual(self.post().status_code, 503)
++
++    def test_login_required(self):
++        with override_settings(TRYON_LOGIN_REQUIRED=True):
++            self.assertEqual(self.post().status_code, 401)
++            get_user_model().objects.create_user("u", "u@example.com", "pw12345678")
++            self.client.login(username="u", password="pw12345678")
++            with mock.patch("tryon.views.client.create_request", return_value=self.ok_answer):
++                self.assertEqual(self.post().status_code, 200)
++
++    def test_missing_photo_consent_or_type(self):
++        for extra in ({"photo": None}, {"consent": None}, {"garment_type": "hat"}):
++            with mock.patch("tryon.views.client.create_request") as create:
++                self.assertEqual(self.post(**extra).status_code, 400, extra)
++            create.assert_not_called()
++
++    def test_bad_photo(self):
++        with mock.patch("tryon.views.client.create_request") as create:
++            response = self.post(photo=upload(b"nope", "me.png"))
++        self.assertEqual(response.status_code, 400)
++        create.assert_not_called()
++
++    def test_inactive_or_unknown_product(self):
++        Product.objects.filter(pk=self.product.pk).update(is_active=False)
++        self.assertEqual(self.post().status_code, 404)
++
++    def test_product_without_pictures(self):
++        bare = Product.objects.create(name="Bare", price=1)
++        response = self.client.post(reverse("tryon:start", args=[bare.slug]), {"photo": upload(), "garment_type": "upper", "consent": "1"})
++        self.assertEqual(response.status_code, 400)
++
++    def test_api_errors_are_not_shown_to_the_customer(self):
++        error = client.TryOnError("insufficient_credit", "no credit left", 402)
++        with mock.patch("tryon.views.client.create_request", side_effect=error), self.assertLogs("tryon.views", "ERROR"):
++            response = self.post()
++        self.assertEqual(response.status_code, 503)
++        self.assertNotIn("credit", response.json()["error"].lower())
++
++    def test_validation_error_asks_for_another_photo(self):
++        with mock.patch("tryon.views.client.create_request", side_effect=client.TryOnError("validation_error", "bad", 422)), \
++                self.assertLogs("tryon.views", "WARNING"):
++            self.assertEqual(self.post().status_code, 422)
++
++    def test_hourly_limit(self):
++        with override_settings(TRYON_LIMIT_PER_HOUR=2), mock.patch("tryon.views.client.create_request", return_value=self.ok_answer):
++            self.assertEqual([self.post().status_code for _ in range(3)], [200, 200, 429])
++
++    def test_daily_cap(self):
++        with override_settings(TRYON_DAILY_CAP=1), mock.patch("tryon.views.client.create_request", return_value=self.ok_answer):
++            self.assertEqual([self.post().status_code for _ in range(2)], [200, 429])
++
++    def test_low_credit_is_logged(self):
++        with mock.patch("tryon.views.client.create_request", return_value={**self.ok_answer, "credit_remaining": 3}), \
++                self.assertLogs("tryon.views", "WARNING") as logs:
++            self.post()
++        self.assertIn("3 credits", logs.output[0])
++
++    # --- status ---------------------------------------------------------------------------------------------
++    def start_request(self, request_id=128):
++        with mock.patch("tryon.views.client.create_request", return_value={**self.ok_answer, "request_id": request_id}):
++            self.post()
++
++    def status(self, request_id, answer=None, error=None):
++        url = reverse("tryon:status", args=[request_id])
++        with mock.patch("tryon.views.client.get_request", return_value=answer, side_effect=error):
++            return self.client.get(url)
++
++    def test_status_of_a_foreign_request_is_refused(self):
++        with mock.patch("tryon.views.client.get_request") as get:
++            response = self.client.get(reverse("tryon:status", args=[999]))
++        self.assertEqual(response.status_code, 404)
++        get.assert_not_called()
++
++    def test_status_processing_done_and_error(self):
++        self.start_request()
++        self.assertEqual(self.status(128, {"status": "processing"}).json(), {"ok": True, "state": "processing"})
++        cache.clear()
++        done = self.status(128, {"status": "done", "result_url": "https://www.tryonlive.ir/r/1.png"}).json()
++        self.assertEqual(done, {"ok": True, "state": "done", "result_url": "https://www.tryonlive.ir/r/1.png"})
++        cache.clear()
++        with self.assertLogs("tryon.views", "WARNING"):
++            failed = self.status(128, {"status": "error", "error": "no person found"}).json()
++        self.assertEqual(failed["state"], "error")
++        self.assertNotIn("no person found", failed["error"])
++
++    def test_result_url_must_be_http(self):
++        self.start_request()
++        answer = self.status(128, {"status": "done", "result_url": "javascript:alert(1)"}).json()
++        self.assertEqual(answer["state"], "error")
++        self.assertNotIn("result_url", answer)
++
++    def test_status_keeps_asking_when_the_service_is_down(self):
++        self.start_request()
++        with self.assertLogs("tryon.views", "WARNING"):
++            response = self.status(128, error=client.TryOnError("service_unavailable", "", 503))
++        self.assertEqual(response.json(), {"ok": True, "state": "processing"})
++
++    # --- product page ---------------------------------------------------------------------------------------
++    def page(self):
++        return self.client.get(self.product.get_absolute_url())
++
++    def test_product_page_shows_the_button_and_window(self):
++        html = self.page().content.decode()
++        self.assertIn('data-tryon-open', html)
++        self.assertIn('id="tryon-modal"', html)
++        self.assertIn(self.start_url, html)
++        self.assertIn('js/tryon.js', html)
++        self.assertNotIn("tol_secret", html)             # the token never reaches the browser
++
++    def test_product_page_without_token_has_no_button(self):
++        with override_settings(TRYON_API_TOKEN=""):
++            html = self.page().content.decode()
++        for marker in ("data-tryon-open", 'id="tryon-modal"', "js/tryon.js", "css/tryon.css"):
++            self.assertNotIn(marker, html)
++
++    def test_persian_page_is_translated(self):
++        # needs compiled catalogs (python manage.py compilemessages); skipped where they are not built yet
++        from django.utils import translation
++        with translation.override("fa"):
++            if translation.gettext("Virtual Try-On") == "Virtual Try-On":
++                self.skipTest("run compilemessages first")
++        html = self.page().content.decode()
++        self.assertIn("پرو مجازی", html)
++
++    def test_guest_sees_a_login_link_when_login_is_required(self):
++        with override_settings(TRYON_LOGIN_REQUIRED=True):
++            html = self.page().content.decode()
++        self.assertIn("tryon-open", html)
++        self.assertNotIn('id="tryon-modal"', html)
++        self.assertIn(reverse("accounts:login"), html)
+diff --git a/tryon/urls.py b/tryon/urls.py
+new file mode 100644
+index 0000000..8f0f195
+--- /dev/null
++++ b/tryon/urls.py
+@@ -0,0 +1,11 @@
++from django.urls import path
++
++from . import views
++
++app_name = "tryon"
++
++urlpatterns = [
++    # str (not slug): product slugs may be Persian / Arabic
++    path("product/<str:slug>/start/", views.start, name="start"),
++    path("status/<int:request_id>/", views.status, name="status"),
++]
+diff --git a/tryon/views.py b/tryon/views.py
+new file mode 100644
+index 0000000..a821565
+--- /dev/null
++++ b/tryon/views.py
+@@ -0,0 +1,158 @@
++"""
++Virtual try-on endpoints of the product page (both answer JSON for static/js/tryon.js):
++  POST /<lang>/tryon/product/<slug>/start/   photo + garment type -> request_id
++  GET  /<lang>/tryon/status/<request_id>/    state: processing | done (result_url) | error
++
++The customer's photo is checked and re-encoded in memory and sent straight to tryonlive.ir; nothing is saved here.
++Only the request ids started in the visitor's own session can be asked for, so nobody can look at another
++customer's result by counting ids.
++"""
++import logging
++import uuid
++from urllib.parse import urlsplit
++
++from django.conf import settings
++from django.core.cache import cache
++from django.http import JsonResponse
++from django.shortcuts import get_object_or_404
++from django.utils import timezone
++from django.utils.translation import gettext as _
++from django.views.decorators.http import require_GET, require_POST
++
++from accounts.throttle import client_ip
++from shop.models import Product
++
++from . import client, images
++
++log = logging.getLogger(__name__)
++
++SESSION_KEY = "tryon_requests"
++KEEP_IN_SESSION = 10
++GARMENT_TYPES = ("upper", "lower", "full")
++LOW_CREDIT = 20
++# API errors that the shop owner has to fix (token, account, credit): logged as errors
++OWNER_PROBLEMS = {"missing_token", "invalid_token", "token_expired", "shop_inactive", "account_unverified",
++                  "insufficient_credit"}
++
++
++def _json(payload, status=200):
++    response = JsonResponse(payload, status=status)
++    response["Cache-Control"] = "no-store"
++    return response
++
++
++def _fail(message, status=400):
++    return _json({"ok": False, "error": message}, status)
++
++
++def _within_limit(key, limit, seconds):
++    if limit <= 0:                                   # 0 = no limit
++        return True
++    cache.add(key, 0, seconds)
++    try:
++        return cache.incr(key) <= limit
++    except ValueError:                               # the key expired between add() and incr()
++        cache.set(key, 1, seconds)
++        return True
++
++
++def _allowed(request):
++    """Per visitor (account, or address for guests) per hour, and a daily cap for the whole shop: every try-on costs credit."""
++    who = f"u{request.user.pk}" if request.user.is_authenticated else f"ip{client_ip(request) or 'unknown'}"
++    day = timezone.now().strftime("%Y%m%d")
++    return (_within_limit(f"tryon:hour:{who}", settings.TRYON_LIMIT_PER_HOUR, 3600)
++            and _within_limit(f"tryon:day:{day}", settings.TRYON_DAILY_CAP, 86400))
++
++
++IMAGE_MESSAGES = {
++    "unreadable": lambda: _("This file is not a usable photo. Please upload a JPG, PNG or WebP image."),
++    "format": lambda: _("This file is not a usable photo. Please upload a JPG, PNG or WebP image."),
++    "too_big": lambda: _("This photo is too big. Please choose one under 15 MB."),
++    "too_small": lambda: _("This photo is too small. Please use a larger photo (at least 300 pixels on each side)."),
++}
++
++
++@require_POST
++def start(request, slug):
++    if not client.configured():
++        return _fail(_("Virtual try-on is temporarily unavailable. Please try again later."), 503)
++    if settings.TRYON_LOGIN_REQUIRED and not request.user.is_authenticated:
++        return _fail(_("Please log in to use the virtual try-on."), 401)
++
++    product = get_object_or_404(Product.objects.filter(is_active=True).prefetch_related("gallery"), slug=slug)
++
++    uploaded = request.FILES.get("photo")
++    if not uploaded:
++        return _fail(_("Please choose a photo."))
++    if not request.POST.get("consent"):
++        return _fail(_("Please confirm that you agree to send your photo."))
++    garment_type = request.POST.get("garment_type", "")
++    if garment_type not in GARMENT_TYPES:
++        return _fail(_("Please choose what you are trying on."))
++
++    try:
++        person = images.person_photo(uploaded)
++    except images.ImageProblem as problem:
++        return _fail(IMAGE_MESSAGES[problem.code]())
++    garments = images.garment_photos(product)
++    if not garments:
++        return _fail(_("This product cannot be tried on."))
++
++    if not _allowed(request):
++        return _fail(_("Too many try-on requests. Please try again later."), 429)
++
++    try:
++        result = client.create_request(
++            person, garments, garment_type=garment_type, description=product.localized_fabric or "",
++            product_id=product.pk, product_name=product.localized_name,
++            external_id=f"{product.pk}-{uuid.uuid4().hex[:12]}",
++        )
++    except client.TryOnError as error:
++        log.log(logging.ERROR if error.code in OWNER_PROBLEMS else logging.WARNING,
++                "tryon: API error %s (HTTP %s): %s", error.code, error.status, error.message)
++        if error.code == "validation_error":
++            return _fail(_("The service could not use this photo. Please try a clearer photo of one person."), 422)
++        return _fail(_("Virtual try-on is temporarily unavailable. Please try again later."), 503)
++    try:
++        request_id = int(result["request_id"])
++    except (KeyError, TypeError, ValueError):
++        log.error("tryon: unexpected answer of the API: %r", result)
++        return _fail(_("Virtual try-on is temporarily unavailable. Please try again later."), 503)
++
++    remaining = result.get("credit_remaining")
++    if isinstance(remaining, int) and remaining < LOW_CREDIT:
++        log.warning("tryon: only %s credits left at tryonlive.ir - top up soon", remaining)
++
++    request.session[SESSION_KEY] = (request.session.get(SESSION_KEY, []) + [request_id])[-KEEP_IN_SESSION:]
++    return _json({"ok": True, "request_id": request_id})
++
++
++def _public_state(raw):
++    status = str(raw.get("status", "")).lower()
++    if status == "done":
++        url = raw.get("result_url") or ""
++        if urlsplit(url).scheme in ("http", "https"):
++            return {"ok": True, "state": "done", "result_url": url}
++        return {"ok": True, "state": "error", "error": _("The try-on could not be completed. Please try again with another photo.")}
++    if status == "error":
++        log.warning("tryon: request failed at the service: %s", raw.get("error"))
++        return {"ok": True, "state": "error", "error": _("The try-on could not be completed. Please try again with another photo.")}
++    return {"ok": True, "state": "processing"}
++
++
++@require_GET
++def status(request, request_id):
++    if request_id not in request.session.get(SESSION_KEY, []):
++        return _fail(_("The try-on could not be completed. Please try again with another photo."), 404)
++    key = f"tryon:status:{request_id}"
++    state = cache.get(key)                           # several tabs / quick polls share one call to the API
++    if state is None:
++        try:
++            state = _public_state(client.get_request(request_id))
++        except client.TryOnError as error:
++            log.log(logging.WARNING if error.transient else logging.ERROR, "tryon: status %s failed: %s", request_id, error)
++            if error.transient:
++                return _json({"ok": True, "state": "processing"})       # the page keeps asking
++            return _fail(_("Virtual try-on is temporarily unavailable. Please try again later."), 503)
++        cache.set(key, state, 3)
++    return _json(state)

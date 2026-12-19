@@ -38,6 +38,7 @@ def robots_txt(request):
         "Disallow: /*/wishlist/",
         "Disallow: /*/compare/",
         "Disallow: /*/search/",
+        "Disallow: /*/tryon/",
         "",
         f"Sitemap: {settings.SITE_URL.rstrip('/')}/sitemap.xml",
     ]
@@ -80,6 +81,7 @@ urlpatterns += i18n_patterns(
     path('', include('wishlist.urls')),
     path('orders/', include('orders.urls')),
     path('accounts/', include('accounts.urls')),
+    path('tryon/', include('tryon.urls')),
     prefix_default_language=True,
 )
 

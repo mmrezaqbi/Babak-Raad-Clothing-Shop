@@ -1,0 +1,9 @@
+diff a/config/settings.py b/config/settings.py	(rejected hunks)
+@@ -77,6 +77,7 @@ INSTALLED_APPS = [
+     'redirects.apps.RedirectsConfig',     # 301/302 rules and the 404 report
+     'searchconsole.apps.SearchConsoleConfig',   # Google Search Console report of the panel
+     'fibonacci_api.apps.FibonacciApiConfig',  # signed stock API for the Fibonacci warehouse app
++    'tryon.apps.TryonConfig',             # virtual try-on button of the product page (tryonlive.ir)
+ ]
+ 
+ MIDDLEWARE = [
