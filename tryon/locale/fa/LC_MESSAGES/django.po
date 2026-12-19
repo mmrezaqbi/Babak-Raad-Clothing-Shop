@@ -1,0 +1,117 @@
+# Virtual try-on - fa translations
+msgid ""
+msgstr ""
+"Project-Id-Version: babakraad-tryon\n"
+"Language: fa\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+msgid "Bottom (trousers, skirt)"
+msgstr "پایین‌تنه (شلوار، دامن)"
+
+msgid "Choose a photo"
+msgstr "انتخاب عکس"
+
+msgid "Connection problem. Please try again."
+msgstr "مشکل در اتصال. لطفاً دوباره تلاش کنید."
+
+msgid "Creating your try-on image…"
+msgstr "در حال ساخت تصویر پروی شما…"
+
+msgid "Full outfit (dress, suit)"
+msgstr "ست کامل (پیراهن بلند، کت‌وشلوار)"
+
+msgid "Good light and a plain background"
+msgstr "نور مناسب و پس‌زمینهٔ ساده"
+
+msgid "I agree that my photo is sent to our try-on partner (tryonlive.ir) to create the image."
+msgstr "موافقم که عکس من برای ساخت تصویر به شریک پروی مجازی ما (tryonlive.ir) ارسال شود."
+
+msgid "Log in to try this on yourself."
+msgstr "برای پرو کردن این محصول وارد حساب خود شوید."
+
+msgid "Only one person in the photo, wearing simple fitted clothes"
+msgstr "فقط یک نفر در عکس باشد و لباس ساده و اندامی بپوشد"
+
+msgid "Open image"
+msgstr "باز کردن تصویر"
+
+msgid "Please choose a photo."
+msgstr "لطفاً یک عکس انتخاب کنید."
+
+msgid "Please choose what you are trying on."
+msgstr "لطفاً انتخاب کنید چه چیزی را پرو می‌کنید."
+
+msgid "Please confirm that you agree to send your photo."
+msgstr "لطفاً تأیید کنید که با ارسال عکس خود موافقید."
+
+msgid "Please log in to use the virtual try-on."
+msgstr "برای استفاده از پرو مجازی وارد حساب خود شوید."
+
+msgid "See how it looks on you with your own photo."
+msgstr "با عکس خودتان ببینید این محصول روی شما چطور می‌نشیند."
+
+msgid "Stand straight, facing the camera"
+msgstr "صاف و رو به دوربین بایستید"
+
+msgid "The result image is no longer available. Please try again."
+msgstr "تصویر نتیجه دیگر در دسترس نیست. لطفاً دوباره تلاش کنید."
+
+msgid "The result is made by AI and may differ slightly from the real product."
+msgstr "نتیجه با هوش مصنوعی ساخته می‌شود و ممکن است کمی با محصول واقعی تفاوت داشته باشد."
+
+msgid "The service could not use this photo. Please try a clearer photo of one person."
+msgstr "سرویس نتوانست از این عکس استفاده کند. لطفاً عکس واضح‌تری از یک نفر انتخاب کنید."
+
+msgid "The try-on could not be completed. Please try again with another photo."
+msgstr "پرو انجام نشد. لطفاً با عکس دیگری دوباره تلاش کنید."
+
+msgid "This file is not a usable photo. Please upload a JPG, PNG or WebP image."
+msgstr "این فایل عکس قابل‌استفاده‌ای نیست. لطفاً تصویری با فرمت JPG، PNG یا WebP بارگذاری کنید."
+
+msgid "This is taking longer than usual. Please try again in a few minutes."
+msgstr "این کار بیش از حد معمول طول کشید. لطفاً چند دقیقه دیگر دوباره تلاش کنید."
+
+msgid "This photo is too big. Please choose one under 15 MB."
+msgstr "حجم این عکس زیاد است. لطفاً عکسی کمتر از ۱۵ مگابایت انتخاب کنید."
+
+msgid "This photo is too small. Please use a larger photo (at least 300 pixels on each side)."
+msgstr "عکس بسیار کوچک است. لطفاً عکس بزرگ‌تری انتخاب کنید (هر ضلع حداقل ۳۰۰ پیکسل)."
+
+msgid "This product cannot be tried on."
+msgstr "پرو این محصول ممکن نیست."
+
+msgid "This usually takes less than a minute. Please do not leave this page."
+msgstr "معمولاً کمتر از یک دقیقه طول می‌کشد. لطفاً از این صفحه خارج نشوید."
+
+msgid "Too many try-on requests. Please try again later."
+msgstr "تعداد درخواست‌های پرو بیش از حد مجاز است. لطفاً بعداً دوباره تلاش کنید."
+
+msgid "Top (shirt, sweater, jacket)"
+msgstr "بالاتنه (پیراهن، پلیور، کت)"
+
+msgid "Try another photo"
+msgstr "امتحان با عکس دیگر"
+
+msgid "Try it on"
+msgstr "پرو کن"
+
+msgid "Upload a clear photo of yourself and we will show you wearing this product."
+msgstr "یک عکس واضح از خودتان بارگذاری کنید تا این محصول را روی شما نشان دهیم."
+
+msgid "Virtual Try-On"
+msgstr "پرو مجازی"
+
+msgid "Virtual try-on is temporarily unavailable. Please try again later."
+msgstr "پرو مجازی موقتاً در دسترس نیست. لطفاً بعداً دوباره تلاش کنید."
+
+msgid "We do not store your photo. The service deletes it right after processing, and the result image stays available for 24 hours at most."
+msgstr "ما عکس شما را ذخیره نمی‌کنیم. سرویس پرو آن را بلافاصله پس از پردازش حذف می‌کند و تصویر نتیجه حداکثر ۲۴ ساعت در دسترس می‌ماند."
+
+msgid "What are you trying on?"
+msgstr "چه چیزی را پرو می‌کنید؟"
+
+msgid "Your try-on result"
+msgstr "نتیجهٔ پروی شما"

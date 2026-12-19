@@ -578,6 +578,8 @@ TEXTS = {
 
 
 TEXTS.update({
+    "چاپ آدرس‌های این صفحه": ("Print addresses on this page", "طباعة عناوين هذه الصفحة"),
+    "چاپ آدرس (۶×۴)": ("Print address (6×4 in)", "طباعة العنوان (6×4 بوصة)"),
     "کپی لینک همهٔ محصولات": ("Copy all product links", "نسخ روابط جميع المنتجات"),
     "لینک {n} محصول کپی شد": ("Links of {n} products copied", "تم نسخ روابط {n} منتج"),
     "کپی نشد؛ متن زیر را دستی کپی کنید.": ("Could not copy; copy the text below by hand.", "تعذّر النسخ؛ انسخ النص أدناه يدويًا."),

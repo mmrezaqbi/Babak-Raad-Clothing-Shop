@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static i18n money local_dates seo_tags images %}
+{% load static i18n money local_dates seo_tags images tryon_tags %}
 
 {% block title %}{{ product.seo_title_or_name }} - {{ site.site_name }}{% endblock %}
 {% block meta_description %}{{ product.meta_description_or_excerpt }}{% endblock %}
@@ -408,6 +408,8 @@
                   </div>
                 </div>
               </form>
+
+              {% tryon_button product %}
 
               <div class="product-extra-actions">
                 <form method="post" action="{% url 'wishlist:toggle' product.pk %}" class="js-toggle-form">

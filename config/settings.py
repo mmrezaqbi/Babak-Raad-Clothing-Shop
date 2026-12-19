@@ -78,6 +78,7 @@ INSTALLED_APPS = [
     'searchconsole.apps.SearchConsoleConfig',   # Google Search Console report of the panel
     'fibonacci_api.apps.FibonacciApiConfig',  # signed stock API for the Fibonacci warehouse app
     'sms.apps.SmsConfig',                     # Melipayamak SMS panel: order messages + manual sending
+    'tryon.apps.TryonConfig',             # virtual try-on button of the product page (tryonlive.ir)
 ]
 
 MIDDLEWARE = [
@@ -228,6 +229,16 @@ if BEHIND_PROXY:
 PAYMENT_ENCRYPTION_KEYS = [k.strip() for k in os.environ.get('PAYMENT_ENCRYPTION_KEYS', '').split(',') if k.strip()]
 # Sandbox gateways mark orders paid without money: only on development / test servers.
 PAYMENT_SANDBOX_ALLOWED = _env_bool('PAYMENT_SANDBOX_ALLOWED', DEBUG)
+
+# --- Virtual try-on (tryonlive.ir) ---------------------------------------------------------------------------
+# The shop's API token (panel: راهنمای API). Empty = the try-on button is not shown. Server side only: never in templates / JS.
+TRYON_API_TOKEN = os.environ.get('TRYON_API_TOKEN', '').strip()
+TRYON_API_BASE = os.environ.get('TRYON_API_BASE', 'https://www.tryonlive.ir/api/v1').rstrip('/')
+# True: only logged-in customers may try on (every try-on costs 1 credit).
+TRYON_LOGIN_REQUIRED = _env_bool('TRYON_LOGIN_REQUIRED', False)
+# Limits that protect the credit: tries per visitor per hour and for the whole shop per day (0 = no limit).
+TRYON_LIMIT_PER_HOUR = int(os.environ.get('TRYON_LIMIT_PER_HOUR', '5'))
+TRYON_DAILY_CAP = int(os.environ.get('TRYON_DAILY_CAP', '200'))
 
 CSRF_TRUSTED_ORIGINS = [o.strip() for o in os.environ.get('CSRF_TRUSTED_ORIGINS', '').split(',') if o.strip()]
 

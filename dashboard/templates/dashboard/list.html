@@ -12,6 +12,7 @@
     {% endfor %}
     <button class="btn ghost sm" type="submit"><i class="bi bi-search"></i>{{ "اعمال"|pt }}</button>
     {% if share_count %}<button class="btn ghost sm" type="button" id="copyLinks" data-done="{% ptf 'لینک {n} محصول کپی شد' n=share_count %}" data-fail="{{ 'کپی نشد؛ متن زیر را دستی کپی کنید.'|pt }}"><i class="bi bi-clipboard"></i><span>{{ "کپی لینک همهٔ محصولات"|pt }}</span></button>{% endif %}
+    {% if print_ids %}<a class="btn ghost sm" href="{% url 'dashboard:order_labels' %}?ids={{ print_ids }}" target="_blank" rel="noopener"><i class="bi bi-printer"></i><span>{{ "چاپ آدرس‌های این صفحه"|pt }}</span></a>{% endif %}
     {% if can_add %}<a class="btn primary sm push" href="{% url 'dashboard:new' res.key %}"><i class="bi bi-plus-lg"></i>{{ "افزودن"|pt }}</a>{% endif %}
   </form>
   {% if share_count %}
@@ -58,6 +59,7 @@
           <button class="icon-btn" type="submit" title="{{ label }}" aria-label="{{ label }}"><i class="bi {{ icon }}"></i></button>
         </form>
         {% endfor %}
+        {% if res.key == "orders" %}<a class="icon-btn" href="{% url 'dashboard:order_label' row.obj.pk %}" target="_blank" rel="noopener" title="{{ 'چاپ آدرس (۶×۴)'|pt }}" aria-label="{{ 'چاپ آدرس (۶×۴)'|pt }}"><i class="bi bi-printer"></i></a>{% endif %}
         <a class="icon-btn" href="{% url 'dashboard:edit' res.key row.obj.pk %}" aria-label="{{ 'ویرایش'|pt }}"><i class="bi bi-pencil"></i></a></td>
     </tr>
     {% empty %}<tr><td colspan="{{ cols|length|add:1 }}" class="empty">{{ "موردی پیدا نشد."|pt }}{% if can_add %} <a href="{% url 'dashboard:new' res.key %}">{{ "اولین مورد را بسازید"|pt }}</a>{% endif %}</td></tr>

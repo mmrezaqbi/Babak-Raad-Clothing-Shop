@@ -27,6 +27,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from accounts.throttle import seconds_locked
+from orders.labels import LABEL_TEMPLATE, MAX_LABELS, address_label_context
 from orders.models import Channel, Order
 from orders.reports import sales_by_channel
 from payments.models import PaymentGateway
@@ -470,8 +471,26 @@ def resource_list(request, key):
              "quick": [(f, v, t(label), icon) for f, v, label, icon in res.quick if getattr(o, f) != v]} for o in pg]
     keep = "&".join(f"{k}={quote(v)}" for k, v in request.GET.items() if k != "page" and v)
     share_text, share_count = product_share_text(request) if res.model is Product else ("", 0)
-    return page(request, "dashboard/list.html", res=res, cols=cols, rows=rows, pg=pg, q=q, filters=filters, keep=keep,
+    print_ids = ",".join(str(o.pk) for o in pg) if res.model is Order else ""   # "print this page's addresses"
+    return page(request, "dashboard/list.html", res=res, print_ids=print_ids, cols=cols, rows=rows, pg=pg, q=q, filters=filters, keep=keep,
                 can_add=res.can_add and can(request.user, res, "add"), share_text=share_text, share_count=share_count)
+
+
+@panel_required
+def order_labels(request, pk=None):
+    """Printable 6x4 inch address labels: one order (pk) or several (?ids=1,2,3)."""
+    res = REGISTRY["orders"]
+    need(request.user, res, "view", "change")
+    orders = res.queryset().prefetch_related("items")
+    if pk is not None:
+        orders = orders.filter(pk=pk)
+    else:
+        ids = [int(i) for i in request.GET.get("ids", "").split(",")[:MAX_LABELS] if i.strip().isdigit()]
+        orders = orders.filter(pk__in=ids).order_by("created_at")
+    orders = list(orders)
+    if not orders:
+        raise Http404
+    return render(request, LABEL_TEMPLATE, {"title": "چاپ آدرس", **address_label_context(orders)})
 
 
 @panel_required

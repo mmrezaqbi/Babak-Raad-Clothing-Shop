@@ -62,6 +62,7 @@
   <div class="actions">
     <button class="btn primary" type="submit" title="{{ 'ذخیره (Ctrl+S)'|pt }}"><i class="bi bi-check2"></i><span>{{ "ذخیره"|pt }}</span></button>
     {% if not res.singleton %}<a class="btn ghost" href="{% url 'dashboard:list' res.key %}"><i class="bi bi-arrow-return-left"></i><span>{{ "بازگشت"|pt }}</span></a>{% endif %}
+    {% if res.key == "orders" and not creating %}<a class="btn ghost" href="{% url 'dashboard:order_label' obj.pk %}" target="_blank" rel="noopener"><i class="bi bi-printer"></i><span>{{ "چاپ آدرس (۶×۴)"|pt }}</span></a>{% endif %}
     <span class="dirty-note" role="status"><i class="bi bi-dot"></i>{{ "تغییرات ذخیره‌نشده"|pt }}</span>
     {% if can_delete %}<a class="btn danger push" href="{% url 'dashboard:delete' res.key obj.pk %}"><i class="bi bi-trash"></i><span>{{ "حذف"|pt }}</span></a>{% endif %}
   </div>

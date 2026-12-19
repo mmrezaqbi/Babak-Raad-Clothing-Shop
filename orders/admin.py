@@ -1,5 +1,12 @@
 from django.contrib import admin
+from django.contrib.admin.utils import unquote
+from django.core.exceptions import PermissionDenied
+from django.http import Http404
+from django.shortcuts import render
+from django.urls import path, reverse
+from django.utils.html import format_html
 
+from .labels import LABEL_TEMPLATE, address_label_context
 from .models import Order, OrderItem, ShippingMethod, ShippingRate, SourceRule, TrafficSource
 
 
@@ -59,12 +66,13 @@ ATTRIBUTION_FIELDS = (
 
 @admin.register(Order)
 class OrderAdmin(admin.ModelAdmin):
-    list_display = ("number", "full_name", "phone", "total", "currency", "status", "payment_status", "source", "channel", "created_at")
+    list_display = ("number", "full_name", "phone", "total", "currency", "status", "payment_status", "source", "channel", "created_at", "print_address_link")
     list_filter = ("currency", "status", "payment_status", "payment_method", "channel", "source", "first_channel", "created_via", "created_at")
     search_fields = ("number", "first_name", "last_name", "phone", "email", "campaign")
     date_hierarchy = "created_at"
     inlines = [OrderItemInline]
-    actions = ["mark_paid", "mark_shipped", "cancel_orders"]
+    actions = ["mark_paid", "mark_shipped", "cancel_orders", "print_address_labels"]
+    change_form_template = "admin/orders/order/change_form.html"
     fieldsets = (
         ("سفارش", {"fields": ("number", "created_via", "user", "status", "payment_status", "payment_method", "paid_at")}),
         ("مشتری و ارسال", {"fields": ("first_name", "last_name", "phone", "email", "country", "province", "city", "address", "address_line2", "postal_code", "note", "shipping_method", "shipping_method_name", "shipping_delivery_time", "tracking_number", "tracking_url", "shipped_at")}),
@@ -116,3 +124,35 @@ class OrderAdmin(admin.ModelAdmin):
         for order in queryset.exclude(status__in=Order.EXCLUDED_FROM_REVENUE):
             order.status = Order.Status.SHIPPED
             order.save()
+
+    # --- Address labels (6 x 4 inch) ---------------------------------------------------------------
+
+    def get_urls(self):
+        info = self.opts.app_label, self.opts.model_name
+        custom = [
+            path("<path:object_id>/print-address/", self.admin_site.admin_view(self.print_address_view),
+                 name="%s_%s_print_address" % info),
+        ]
+        return custom + super().get_urls()      # before the catch-all "<object_id>/" route
+
+    @admin.display(description="چاپ آدرس")
+    def print_address_link(self, obj):
+        url = reverse("admin:%s_%s_print_address" % (self.opts.app_label, self.opts.model_name), args=[obj.pk])
+        return format_html('<a href="{}" target="_blank" rel="noopener">🖨️ چاپ</a>', url)
+
+    def print_address_view(self, request, object_id):
+        order = self.get_object(request, unquote(object_id))
+        if order is None:
+            raise Http404
+        if not self.has_view_permission(request, order):
+            raise PermissionDenied
+        return self._address_labels_response(request, [order])
+
+    @admin.action(description="چاپ آدرس (برچسب ۶×۴ اینچ)", permissions=["view"])
+    def print_address_labels(self, request, queryset):
+        return self._address_labels_response(request, list(queryset.prefetch_related("items").order_by("created_at")))
+
+    def _address_labels_response(self, request, orders):
+        """One 6x4 in page per order, printed from the browser (window.print)."""
+        context = {**self.admin_site.each_context(request), "title": "چاپ آدرس", **address_label_context(orders)}
+        return render(request, LABEL_TEMPLATE, context)

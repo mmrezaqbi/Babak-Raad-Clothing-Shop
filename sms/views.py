@@ -6,7 +6,7 @@ from django.urls import reverse
 
 from dashboard.panel_i18n import t
 from dashboard.views import page, panel_required
-
+from dashboard.views import panel_required, page
 from . import services
 from .client import SmsError
 from .forms import SendForm
@@ -54,3 +54,10 @@ def center(request):
                 can_settings=user.is_superuser, settings_url=reverse("dashboard:list", args=["sms-settings"]),
                 failed=SmsMessage.objects.filter(status=Status.FAILED)[:20],
                 latest=SmsMessage.objects.all()[:10])
+
+@panel_required
+def panel(request):
+    if not request.user.has_perm("sms.view_smsmessage"):
+        raise PermissionDenied
+    ...
+    return page(request, "dashboard/sms.html", ...)  
